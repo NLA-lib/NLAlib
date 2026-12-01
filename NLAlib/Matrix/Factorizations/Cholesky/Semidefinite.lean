@@ -17,6 +17,14 @@ Each zero pivot writes a zero factor suffix without division; each positive pivo
 ordinary right-looking scalar column and saved-pivot update. The specification includes
 singular and empty matrices and does not use the strict-positive-diagonal `IsCholesky` predicate.
 
+## LAPACK correspondence
+
+This is an unpivoted semidefinite extension, not `DPOTRF`: a zero residual pivot writes a
+zero column suffix and skips division, then the outer loop continues. POTRF instead reports
+the first nonpositive leading minor and stops. No tolerance, numerical rank or `INFO` is
+returned here. It is also not `DPSTRF`, which selects diagonal pivots and has a rank tolerance.
+<https://raw.githubusercontent.com/Reference-LAPACK/lapack/v3.12.1/SRC/dpotrf.f>
+
 ## Main results
 
 * `NLAlib.Cholesky.semidefiniteRightLooking_meets`: the actual canonical semidefinite factor,

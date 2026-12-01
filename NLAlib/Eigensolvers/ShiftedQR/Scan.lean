@@ -17,6 +17,15 @@ The scan forms each squared modulus with two scalar multiplications and an addit
 it with the supplied squared threshold, and writes a flag and the last qualifying index. The
 five-word output view contains three arithmetic temporaries, the flag, and the index.
 
+The related LAPACK operation is the negligible-subdiagonal search in
+[DLAHQR](https://github.com/Reference-LAPACK/lapack/blob/v3.12.1/SRC/dlahqr.f)
+and [ZLAHQR](https://github.com/Reference-LAPACK/lapack/blob/v3.12.1/SRC/zlahqr.f).
+Those searches use machine safe-minimum and precision parameters, local diagonal scales and
+the Ahues–Tisseur refinement. This BGS scan instead tests a supplied absolute squared
+threshold. It retains the last qualifying index in increasing order, whereas LAPACK searches
+downward and stops at the first accepted index. Its unscaled component squares provide no
+LAPACK-style finite-range protection; the standard relative model does not establish it.
+
 ## Main results
 
 * `NLAlib.ShiftedQR.scan`: the computable scalar traversal.
@@ -184,7 +193,10 @@ def scanLoop : Stmt Op Tst := ops% [N] (A, threshold) → (R) {
   }
 }
 
-/-- Initialize flag/index and inspect every actual subdiagonal entry. -/
+/-- Initialize flag/index and inspect every actual subdiagonal entry. A passing comparison
+includes equality and overwrites the previous reported index, yielding the last passing index.
+The criterion is the BGS absolute squared threshold, not the local machine-dependent
+negligibility test of LAPACK `DLAHQR` or `ZLAHQR`; see the source links in the module header. -/
 def scan : Stmt Op Tst := ops% [N] (A, threshold) → (R) {
   call (Has.inj IndexOp.lit) [0] () → (R[3]);
   call (Has.inj IndexOp.lit) [0] () → (R[4]);

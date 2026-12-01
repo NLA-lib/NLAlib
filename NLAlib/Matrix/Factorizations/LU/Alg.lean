@@ -21,6 +21,14 @@ by scalar routines; there is no factorization operation in the signature. The or
 is read only. The factors are initialized with literal zeros, so each iteration only writes
 its lower diagonal and tail and its upper row tail.
 
+## LAPACK correspondence
+
+This no-pivot routine is not a `DGETRF`/`DGETF2` replacement: those entry points perform
+partial row pivoting. Its exact specification instead requires every canonical Gaussian
+pivot to be nonzero, which is stronger than nonsingularity of the original matrix. Factors
+are separate outputs with a stored unit lower diagonal; there is no overwritten packed
+factor matrix, pivot array or `INFO` argument. Use the partial-pivot family for that policy.
+
 ## Main definitions
 
 * `NLAlib.LU.factor`: the fixed scalar routine.

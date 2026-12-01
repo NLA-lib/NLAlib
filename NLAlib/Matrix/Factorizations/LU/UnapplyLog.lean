@@ -14,6 +14,16 @@ Bounded queries read the same actual current-position choices in reverse order. 
 vector exchanges undo their forward composition exactly as words. Complete-pivot solves use
 this tree to restore original column coordinates after solving through the stored factors.
 
+## LAPACK correspondence
+
+Reverse replay corresponds to `DLASWP` with negative history increment, specialized to a
+contiguous full log and one vector. It reads the same zero-based exchange partners in reverse
+execution order; reversing the final row-order vector would not be the same operation.
+The routine has no general `K1`/`K2` interval, history stride or leading-dimension interface.
+
+Corresponding source:
+<https://raw.githubusercontent.com/Reference-LAPACK/lapack/v3.12.1/SRC/dlaswp.f>
+
 ## Main results
 
 * `NLAlib.LU.unapplyLog_meets`: actual inverse pivot-log permutation of a stored vector.
@@ -27,7 +37,9 @@ open Ops
 
 variable {K Op Tst : Type} [Has ScalarOp Op] [Has IdxTst Tst]
 
-/-- Read actual stored choices in reverse order and undo their vector exchanges. -/
+/-- Read actual stored choices in reverse order and undo their vector exchanges.
+This is the one-vector, full-log action corresponding to negative-increment `DLASWP` after
+index-base conversion; it reverses exchanges, not the final row-order vector. -/
 def unapplyLog : Routine Op Tst := routine% [n] (H : n, x : n) → (x) {
   for i < n {
     let row ← index (Has.inj IdxTst.toNat) (H[n - 1 - i]) ≤ n - 1;

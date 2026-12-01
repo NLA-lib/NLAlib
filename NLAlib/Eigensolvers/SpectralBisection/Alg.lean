@@ -29,6 +29,13 @@ half at offsets zero to four. The node frame receives dimensions `[n, L, F, d, l
 operands `[par, Lv, Su, Sg, Ma, Qa, Sz, Kd, Kp, c]`, in that order. Its parent has already tested
 that `k > 1` and that the node's stopping window is larger than the requested tolerance.
 
+The stopping decision belongs to Shah's spectral bisection, not Hessenberg QR. The related
+LAPACK eigenvalue driver
+[DHSEQR](https://github.com/Reference-LAPACK/lapack/blob/v3.12.1/SRC/dhseqr.f)
+uses QR convergence and deflation decisions rather than the radius/tolerance test here.
+Neither `xLAHQR` negligible-subdiagonal conditions nor `xLAQR3` spike acceptance can replace
+this test without changing the algorithm and its spectral error analysis.
+
 ## Main results
 
 * `NLAlib.SpectralBisection.downLevel`: parameter computation, samples, leaves and node frames.
@@ -74,7 +81,10 @@ def levelParameters : Stmt Op Tst := ops% [L, d] (c, Lv, t) → (Lv, t) {
   call (Has.inj ScalarOp.mul) [] (t[3], Lv[2 * d + 1]) → (Lv[2 * (d + 1) + 1])
 }
 
-/-- Dispatch a slot of size at least two using the actual rounded tolerance comparison. -/
+/-- Dispatch a slot of size at least two using the actual rounded tolerance comparison.
+The current radius is compared, including equality, to the machine product of the current
+tolerance and the original radius. A passing comparison returns an identity basis and zero
+local eigenvalues. This is Shah's radius stopping rule, not a LAPACK QR deflation test. -/
 def downLarge (node : Stmt Op Tst) : Stmt Op Tst :=
     ops% [n, L, F, d, lo, k] (par, Lv, Su, Sg, Ma, Ua, Qa, Ea, Sz, Kd, Kp, c, t) → () {
   call (Has.inj ScalarOp.mul) [] (Lv[2 * d + 1], par) → (t[4]);

@@ -18,6 +18,18 @@ The scalar negative reciprocal and the actual column multiply-add routine then u
 whole residual. The word judgment is total for any scalar machine; exact arithmetic gives
 Gaussian elimination at a nonzero pivot, and rounded analyses use the same computed words.
 
+## LAPACK correspondence
+
+This saved-vector update serves the rank-one elimination role of `DGETF2`'s `DGER`, but its
+instruction order is different: it explicitly forms the negative pivot reciprocal and
+updates the full residual, rather than updating only the trailing block from a materialized
+multiplier column. Exact arithmetic identifies the same elimination step. Relative-error
+proofs concern this tree; they do not establish LAPACK's safe-minimum division strategy or
+finite-range safety of that reciprocal. The guarded entry point skips a decoded zero pivot.
+
+Corresponding source:
+<https://raw.githubusercontent.com/Reference-LAPACK/lapack/v3.12.1/SRC/dgetf2.f>
+
 ## Main results
 
 * `NLAlib.LU.schurStep_meets`: actual stored saved-pivot elimination.

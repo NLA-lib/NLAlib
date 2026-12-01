@@ -12,30 +12,45 @@ public import NLAlib.Ops.Logic.RoutineIntro
 /-!
 # Test case: classical Gram–Schmidt in finite precision
 
-`NLAlib.Ops.Examples.cgs` computes the factorization `A ≈ Q R` of an `n × p` matrix stored by
-columns, by `p` runs of `NLAlib.Ops.Examples.cgsCol`, with a scratch cell and a work vector.
+`NLAlib.Ops.Examples.cgs` computes factors
+$\mathbf{A} \approx \mathbf{Q}\mathbf{R}$ of an $n\times p$ matrix stored by columns,
+by $p$ runs of `NLAlib.Ops.Examples.cgsCol`, with a scratch cell and a work vector.
+
+## LAPACK correspondence
+
+This is classical Gram--Schmidt: coefficients use the original input column before
+projection updates. The program writes explicit Q and the upper triangle of a separate R,
+preserving R below its diagonal. LAPACK `GEQRF` instead stores R and compact Householder
+vectors together in A, with coefficients in `TAU`; `GEQP3` adds column pivoting and `JPVT`.
+This example has no pivoting or zero-residual deflation branch. Its backward-error premise
+on nonzero computed R diagonals is not a computed LAPACK status.
+<https://raw.githubusercontent.com/Reference-LAPACK/lapack/v3.12.1/SRC/dgeqrf.f>
 
 ## Main results
 
 * The certificate (`NLAlib.Ops.Examples.cgs_satisfies`): for every interpretation satisfying the
-  contracts of scalar arithmetic and of the level-1 operations at `ε`, `cgs` satisfies its contract
+  contracts of scalar arithmetic and of the level-1 operations at $\varepsilon$, `cgs` satisfies
+  its contract
   in operand form (`NLAlib.Ops.Examples.cgsRel`); proved in the program logic
   (`NLAlib.Ops.Logic`) from the column `NLAlib.Ops.Examples.cgsCol_writes`.
 * Abstract theorem (`NLAlib.Ops.Examples.runs_cgs_rounded`): for every interpretation satisfying
-  the contracts of scalar arithmetic and of the level-1 operations at `ε`, the run terminates
+  the contracts of scalar arithmetic and of the level-1 operations at $\varepsilon$, the run
+  terminates
   within `NLAlib.Ops.Examples.cgsCount n p` calls, writes only the blocks `Q` and `R`, and every
   column of the computed factors satisfies `NLAlib.Ops.Examples.CgsCol`
   (`NLAlib.Ops.Examples.CgsFactored`).
-* Backward error (`NLAlib.Ops.Examples.CgsOut.backward`, mathematics): if no diagonal entry
-  of `R̂` is zero, `|A - Q̂ R̂| ≤ ((1 + ε_scal) (1 + ε_axpy) ^ j - 1) (|A| + |Q̂| |R̂|)` entry by
-  entry in column `j` (the last factor without the diagonal term).
+* Backward error (`NLAlib.Ops.Examples.CgsOut.backward`, mathematics): for column $j$ with a
+  nonzero decoded diagonal, the componentwise reconstruction error is at most
+  $((1+\varepsilon_{\mathrm{scal}})(1+\varepsilon_{\mathrm{axpy}})^j-1)$ times the sum of the
+  input magnitude and the magnitudes of the computed off-diagonal products in that column.
 * Corollaries (`NLAlib.Ops.Examples.runs_cgs_link_seq`,
   `NLAlib.Ops.Examples.runs_cgs_link_pairwise`): the linked programs over scalar arithmetic
-  meeting the standard model at `u`, where the backward error constant is
-  `(1 + u) ^ (2 j + 1) - 1` for both; one application of the certificate each.
+  meeting the standard model at $u$, where the backward error constant is
+  $(1+u)^{2j+1}-1$ for both; one application of the certificate each.
 
-Not proved: a bound on `|Q̂| |R̂|` in terms of the columns of `A`, and the loss of
-orthogonality in terms of `κ(A) u`.
+Not proved: a bound on
+$\lvert\widehat{\mathbf{Q}}\rvert\lvert\widehat{\mathbf{R}}\rvert$ solely in terms of the
+input columns, or a condition-number-dependent estimate for loss of orthogonality.
 -/
 
 @[expose] public section
@@ -49,7 +64,8 @@ variable {K Op Tst : Type} [Has ScalarOp Op] [Has Blas1Op Op]
 /-- **Classical Gram–Schmidt.** Two inputs `A`, `R` and two outputs `Q`, `R`: the upper triangle
 of `R` is written, the rest of `R` is kept. Index variables: `n`, `p`, the offsets of `A`, `R`,
 `Q`, `R`, then the column index; buffer variables: `A`, `R`, `Q`, `R`, the scratch cell, the
-work vector. -/
+work vector.
+This is an explicit classical Gram--Schmidt listing, not GEQRF or GEQP3. -/
 def cgs : Stmt Op Tst := .alloc (.const 1) (.alloc (.var 0) (.loop (.var 1) cgsCol))
 
 variable [Inhabited K]

@@ -22,6 +22,17 @@ the pivot. A zero pivot writes literal zeros without performing a division. The 
 the existing scalar copy, fill and division loops; its word-level judgment is independent of
 any arithmetic error model.
 
+## LAPACK correspondence
+
+This is the multiplier/materialization phase of a `DGETF2`-style step. A nonzero pivot uses
+one actual division per lower entry; a zero pivot writes zero multipliers without division.
+The unit lower diagonal and upper-row tail are stored in separate output factors. No `INFO`
+word is emitted. Reference `DGETF2` chooses between reciprocal scaling and individual division
+using the machine safe minimum; that finite-range strategy is not implemented here.
+
+Corresponding source:
+<https://raw.githubusercontent.com/Reference-LAPACK/lapack/v3.12.1/SRC/dgetf2.f>
+
 ## Main results
 
 * `NLAlib.LU.normalizeColumn_meets`: the actual column words for any scalar machine with exact

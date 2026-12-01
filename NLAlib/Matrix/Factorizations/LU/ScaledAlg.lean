@@ -17,6 +17,14 @@ zero-filling factors. Fixed row norms are initialized once from that original co
 follow actual row exchanges. Every active step records its actual selected current row.
 A dimension-only outer guard makes order zero skip all calls, frames and allocations.
 
+## LAPACK correspondence
+
+Fixed-original-row-scale selection is a separate pivot policy, not standard `DGETRF` partial
+pivoting. Its cached infinity row norms follow row exchanges; they are not recomputed from
+active residual rows. The row log remains zero-based current-position exchanges, as in the
+other LU variants, and factors are separate outputs. No unweighted multiplier bound, LAPACK
+`INFO` status, or exceptional-value/range compatibility is asserted.
+
 ## Main results
 
 * `NLAlib.LU.scaledLoop`: the actual bounded stored pivot loop.

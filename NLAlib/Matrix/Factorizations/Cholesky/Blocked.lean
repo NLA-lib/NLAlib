@@ -17,6 +17,15 @@ pivots. Actual square-root column scaling gives the canonical Cholesky factor an
 upper zeros. The source is copied before output initialization, so it may overlap the output.
 The upper workspace is scoped; a dimension-only guard bypasses every frame at order zero.
 
+## LAPACK correspondence
+
+The exact lower factor agrees mathematically with `DPOTRF` on positive-definite input.
+This is a blocked LU followed by square-root column scaling, not LAPACK's Cholesky panel,
+SYRK/GEMM update and triangular-solve algorithm. The block size is supplied explicitly;
+there is no ILAENV tuning, selected-triangle interface or `INFO` failure return. The scalar
+matrix-product lowering and its own resource proof are the implementation certified here.
+<https://raw.githubusercontent.com/Reference-LAPACK/lapack/v3.12.1/SRC/dpotrf.f>
+
 ## Main results
 
 * `NLAlib.Cholesky.factorBlocked_writes`: full success, exact factor and source-overlap frame.

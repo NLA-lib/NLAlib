@@ -20,6 +20,14 @@ are stored inputs; the threshold and all literals are computed by the program.
 The loop returns its current iterate at the cap. Numerical convergence must be proved from
 explicit precision, input, and cap assumptions; exhausting the cap never asserts convergence.
 
+This is the Newton–Schulz matrix-sign iteration used by Shah spectral bisection. Its
+entrywise residual test has no corresponding negligible-subdiagonal or Schur-window spike
+test in LAPACK
+[DLAHQR](https://github.com/Reference-LAPACK/lapack/blob/v3.12.1/SRC/dlahqr.f)
+or [DLAQR3](https://github.com/Reference-LAPACK/lapack/blob/v3.12.1/SRC/dlaqr3.f).
+The cap and stored threshold are parameters of this proved iteration, not LAPACK QR
+machine constants or an `INFO` convergence convention.
+
 ## Main results
 
 * `NLAlib.Sign.test` computes the squared iterate and its entrywise stopping test.

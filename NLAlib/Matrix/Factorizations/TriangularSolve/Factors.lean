@@ -16,6 +16,17 @@ substitution. Both factors and the original right-hand side are retained. The sp
 uses their actual decoded product, so it can be composed with a factorization judgment
 without admitting a matrix that is absent from the input buffers.
 
+## LAPACK correspondence
+
+This is the no-pivot triangular product-solve phase underlying the single-RHS, no-transpose
+`DGETRS` action, on separate lower/upper buffers. Row-history application is supplied by the
+pivoted solve family. Although the lower factor is mathematically unit triangular, the
+forward routine reads its stored diagonal and divides by it; it does not implement the
+`DIAG='U'` convention that omits diagonal reads. There is no `INFO` status or overflow scaling.
+
+Corresponding solve-driver source:
+<https://raw.githubusercontent.com/Reference-LAPACK/lapack/v3.12.1/SRC/dgetrs.f>
+
 ## Main results
 
 * `NLAlib.TriangularSolve.factors_meets`: the scalar routine solves the product system exactly.

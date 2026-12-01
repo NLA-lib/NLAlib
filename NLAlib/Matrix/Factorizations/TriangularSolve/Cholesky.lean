@@ -15,6 +15,15 @@ Forward substitution and transposed-lower back substitution solve the Gram syste
 stored lower factor. A copy of the right-hand side is the only caller output, and no matrix
 transpose is materialized. The specification uses the actual decoded factor's Gram matrix.
 
+## LAPACK correspondence
+
+The two substitutions correspond mathematically to lower `DPOTRS` for one right-hand side:
+solve with the nonunit lower factor, then its transpose. The original right-hand side is
+retained and a separate output is written. Nonzero stored factor diagonals are a hypothesis;
+POTRS also assumes a factorization has already succeeded rather than testing definiteness.
+This scalar routine is not LAPACK's multi-RHS TRSM implementation or its flag interface.
+<https://raw.githubusercontent.com/Reference-LAPACK/lapack/v3.12.1/SRC/dpotrs.f>
+
 ## Main results
 
 * `NLAlib.TriangularSolve.cholesky_meets`: the actual scalar loops solve the Gram system.

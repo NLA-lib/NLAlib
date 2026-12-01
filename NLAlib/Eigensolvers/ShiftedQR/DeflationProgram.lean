@@ -16,6 +16,14 @@ norm, stores its prepared parameters in scoped storage, and executes the allocat
 The supplied inputs are the raw matrix and `[B,theta,alpha,gamma,delta]` words; output slots
 and all internal work arrays need no initialized contents.
 
+The LAPACK driver serving a related Hessenberg eigenvalue task is
+[DHSEQR](https://github.com/Reference-LAPACK/lapack/blob/v3.12.1/SRC/dhseqr.f).
+This program implements BGS instead: its split tolerance is the supplied relative tolerance
+times the original Frobenius norm, not LAPACK's local precision/safe-minimum acceptance.
+The scalar scan and trial-potential acceptance retain their own proved contracts. Splitting
+retains the physical subdiagonal and charges its mathematical removal as a perturbation,
+whereas LAPACK's `DLAHQR` explicitly writes an accepted subdiagonal to zero.
+
 ## Main results
 
 * `NLAlib.ShiftedQR.solve`: raw-parameter exact deflation with explicit scalar initialization.
@@ -67,7 +75,9 @@ variable {O Q : Type} [Has ScalarOp O] [Has IndexOp O] [Has EigenvalueKernelOp O
   [Has CmpTst Q] [Has IdxTst Q]
 
 /-- Compute all prepared parameters from raw words before mutating the global matrix.
-The decoupling body is one fixed scalar implementation supplied at construction time. -/
+The decoupling body is one fixed scalar implementation supplied at construction time.
+The prepared tolerance is input-derived; this BGS driver does not inherit `DHSEQR`'s tuning,
+machine-dependent deflation decisions, iteration limits or fallback behavior. -/
 def solve (D : Stmt O Q) : Stmt O Q := ops% [N, m, k, F, M] (A, Raw) → (Out) {
   let Params ← alloc 5;
   run (initializeParameters (Op := O) (Tst := Q)) [N] (A, Raw, Params);

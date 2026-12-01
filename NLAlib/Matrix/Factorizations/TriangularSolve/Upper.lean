@@ -14,6 +14,17 @@ The existing back-substitution routine reads the transpose of a stored lower fac
 This routine reads an upper factor directly, in the same column-major representation used
 by LU. Its judgment reuses the shared substitution-loop proof; no transpose copy is made.
 
+## LAPACK correspondence
+
+The mathematical solve is the upper/no-transpose/non-unit-diagonal action of `DTRSV`, with
+one contiguous RHS and packed leading dimension equal to the order. Only the stored upper
+triangle is read. The nonzero decoded diagonal is a theorem precondition; unlike `DTRTRS`,
+this routine does not scan for a singular diagonal or return an `INFO` status. No overflow
+scaling or exceptional IEEE-value convention is supplied by the scalar rounding model.
+
+Corresponding checked-driver source:
+<https://raw.githubusercontent.com/Reference-LAPACK/lapack/v3.12.1/SRC/dtrtrs.f>
+
 ## Main results
 
 * `NLAlib.TriangularSolve.upper_meets`: the direct upper solve gives its rounding trace.
@@ -28,7 +39,9 @@ open Ops Computation
 variable {K Op Tst : Type} [Has ScalarOp Op]
 
 /-- Back substitution on the upper triangle of a packed matrix, in place on the right-hand
-side. One scoped scratch cell holds each product. -/
+side. One scoped scratch cell holds each product. This specializes the mathematical
+upper/no-transpose/non-unit-diagonal action of `DTRSV` to unit increment and packed storage.
+Nonzero decoded diagonal entries are preconditions; the routine does not return `INFO`. -/
 def upper : Routine Op Tst := routine% [n] (U : n * n, x : n) → (x) {
   let t ← alloc 1;
   for i < n {

@@ -16,6 +16,17 @@ The bounded row and column exchanges retain every word exactly. Equal selected i
 execute no scalar operations. Both use the existing three-copy strided exchange, with one
 scoped scalar temporary, rather than a matrix permutation primitive.
 
+## LAPACK correspondence
+
+The row exchange is the elementary interchange used by `DLASWP`, specialized to a packed
+square matrix and one supplied pair of zero-based positions. `DLASWP` instead consumes a
+one-based pivot array over a chosen row interval, with a signed history increment and an
+explicit leading dimension. Neither that full interface nor LAPACK argument diagnostics are
+provided by these single-exchange routines. The column exchange is the analogous word copy.
+
+Corresponding source:
+<https://raw.githubusercontent.com/Reference-LAPACK/lapack/v3.12.1/SRC/dlaswp.f>
+
 ## Main results
 
 * `NLAlib.LU.swapRows_meets`: actual word exchange of two bounded matrix rows.

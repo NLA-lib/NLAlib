@@ -17,6 +17,16 @@ upper factor in scoped scratch. The ordinary diagonal-copy loop then materialize
 vector. Hermitian symmetry gives the LDL Gram identity from these actual outputs. The input
 condition permits indefinite Hermitian matrices with nonzero canonical pivots.
 
+## LAPACK correspondence
+
+This unpivoted one-by-one diagonal factorization is not `DSYTRF`/`ZHETRF`. LAPACK's
+indefinite drivers use symmetric interchanges and one-by-one or two-by-two diagonal blocks;
+the Bunch--Kaufman pivot tests and their `IPIV` encoding are absent here. Nonzero original
+Gaussian pivots are an input hypothesis. A nonsingular indefinite matrix with a zero first
+pivot is therefore outside this routine's factorization guarantee. Separate lower and
+diagonal outputs are retained rather than LAPACK's combined overwritten storage.
+<https://raw.githubusercontent.com/Reference-LAPACK/lapack/v3.12.1/SRC/dsytrf.f>
+
 ## Main results
 
 * `NLAlib.LDL.factor`: the actual scalar factor and pivot-vector computation.
@@ -31,7 +41,9 @@ open Ops
 
 variable {K Op Tst : Type} [Has ScalarOp Op] [Has CmpTst Tst]
 
-/-- Compute the unit lower factor and diagonal pivots, releasing the temporary upper factor. -/
+/-- Compute the unit lower factor and diagonal pivots, releasing the temporary upper factor.
+This is unpivoted scalar LDL under nonzero Gaussian pivots, not SYTRF's block-diagonal
+Bunch--Kaufman factorization and pivot policy. -/
 def factor : Routine Op Tst := routine% [n] (A : n * n) → (L : n * n, d : n) {
   ifPos n {
     let U ← alloc (n * n);

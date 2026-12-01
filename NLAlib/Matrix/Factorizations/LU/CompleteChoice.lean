@@ -14,6 +14,16 @@ Each active column is scanned by `completeColumn`. The incumbent changes only on
 magnitude improvement. Both selected indices are actual stored words, with ties ordered by
 column first and then row. No host-selected pivot or assumed successful scan is used.
 
+## LAPACK correspondence
+
+This active-square scan uses the same column-major search domain as `DGETC2`. Its strict
+improvement retains the first maximum; the reference `DGETC2` comparison accepts equality
+and therefore retains the last maximum. No claim of matching LAPACK pivot logs at ties is
+made. Pivot safeguarding and `INFO` handling are outside this selector.
+
+Corresponding source:
+<https://raw.githubusercontent.com/Reference-LAPACK/lapack/v3.12.1/SRC/dgetc2.f>
+
 ## Main results
 
 * `NLAlib.LU.completeChoice_meets` proves actual success and the stated stored-output guarantee.
@@ -53,7 +63,9 @@ def advanceComplete : Routine Op Tst :=
   }
 
 /-- Scan all active columns, retaining the first column-major maximum. Each candidate row
-comes from an actual bounded query of the shared line selector's stored output. -/
+comes from an actual bounded query of the shared line selector's stored output.
+Reference LAPACK `DGETC2` instead accepts equal magnitudes while scanning, selecting the last
+column-major maximum; this stable-first policy is a deliberate semantic difference. -/
 def completeChoice : Routine Op Tst := routine% [n, k] (R : n * n) → (p : 2) {
   let best ← alloc 1;
   run completeColumn [n, k, k] (R, p, best);

@@ -20,6 +20,16 @@ $\mathbf{x}$ to a multiple of the coordinate vector $\mathbf{e}_{i_0}$;
 Householder QR applies such reflectors to clear the columns of a matrix below the diagonal. It is
 defined for matrices indexed by `Fin m` and `Fin n` and never breaks down.
 
+## LAPACK correspondence
+
+The elementary matrices have the rank-one form used by LARFG/GEQR2, but this generator chooses
+Hermitian reflectors over both real and complex fields. Complex LAPACK LARFG instead chooses a
+real cleared coordinate and generally complex TAU, clearing with the adjoint reflector. For a
+real vector already supported at the pivot, LAPACK LARFG returns TAU zero and the identity;
+`householderVector` may instead flip the pivot. Thus the exact QR theorem below does not assert
+identical LAPACK factors or packed storage. GEQRF's blocked updates, compact tails/TAU storage,
+workspace queries and safe-minimum scaling are not implemented by this mathematical recursion.
+
 ## Main definitions
 
 * `NLAlib.householder`: the reflector of a vector (the identity for the zero vector).

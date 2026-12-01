@@ -18,6 +18,16 @@ only at a strict improvement, so equal scores retain the first index. Magnitudes
 sign comparisons and machine negation, and the selected index is written by a dimension
 literal. The containing factorization consumes this actual stored index.
 
+## LAPACK correspondence
+
+On decoded real values, the stable maximum is the first-maximum policy of BLAS `IDAMAX`,
+used by LAPACK `DGETF2`. Indices here start at zero; the scan requires a nonempty input,
+whereas `IDAMAX` returns zero for an invalid length or increment. NaN/Inf behavior is outside
+the real-decoding contracts here; no exceptional-value compatibility is claimed.
+
+Corresponding source:
+<https://raw.githubusercontent.com/Reference-LAPACK/lapack/v3.12.1/BLAS/SRC/idamax.f>
+
 ## Main definitions
 
 * `NLAlib.LU.argmaxAbs`: the fixed scalar selector.
@@ -37,7 +47,9 @@ open Ops
 variable {K Op Tst : Type} [Has ScalarOp Op] [Has IndexOp Op] [Has CmpTst Tst]
 
 /-- Select the first index with largest decoded absolute value. Two scratch words hold the
-incumbent and candidate magnitudes; the caller's output holds the actual selected index. -/
+incumbent and candidate magnitudes; the caller's output holds the actual selected index.
+This is the finite-real first-maximum policy of `IDAMAX`, using zero-based indices and
+a nonempty-input precondition instead of the BLAS zero-index invalid-input convention. -/
 def argmaxAbs : Routine Op Tst := routine% [n] (x : n) → (j : 1) {
   let best ← alloc 1;
   let candidate ← alloc 1;

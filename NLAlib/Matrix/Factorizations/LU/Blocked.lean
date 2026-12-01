@@ -17,6 +17,17 @@ One trailing correction then packs the stored factor blocks, computes their scal
 product, and subtracts it from the residual. The source is copied before either output is
 initialized. There is no matrix-product or factorization primitive in the signature.
 
+## LAPACK correspondence
+
+Deferring a trailing matrix-product update has the BLAS-3 structure of blocked `DGETRF`,
+but this is an unpivoted algorithm, not that LAPACK entry point. It requires nonzero canonical
+Gaussian pivots and emits separate lower/upper factors, with no `IPIV` or `INFO`. The matrix
+products here expand into scalar operations rather than calling a vendor `DGEMM`. Panel
+clipping and storage guarantees do not imply LAPACK's panel algorithm or arithmetic order.
+
+Corresponding blocked-driver source:
+<https://raw.githubusercontent.com/Reference-LAPACK/lapack/v3.12.1/SRC/dgetrf.f>
+
 ## Main results
 
 * `NLAlib.LU.eval_factorBlocked_zero`: empty raw execution is handle- and model-independent.

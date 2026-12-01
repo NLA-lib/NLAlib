@@ -16,6 +16,13 @@ Two actual scalar zero tests determine whether a stored complex pivot vanishes. 
 sets the supplied flag; a nonzero pivot retains its initial zero flag. This permits a solver
 to return a singular result and skip subsequent divisions.
 
+This flag classifies an exact zero pivot in a row solve. It is not a small-subdiagonal
+decision such as the machine-dependent acceptance in
+[ZLAHQR](https://github.com/Reference-LAPACK/lapack/blob/v3.12.1/SRC/zlahqr.f).
+Replacing either component zero test by a safe-minimum or relative comparison would no longer
+justify the exact singularity report of the present solver. Conversely, a nonzero result
+does not certify finite-range safety for the subsequent unscaled complex division.
+
 ## Main results
 
 * `NLAlib.ShiftedQR.checkComplexPivot`: actual pivot tests and flag update.
@@ -30,7 +37,9 @@ open Ops
 
 variable {Op Tst : Type} [Has ScalarOp Op] [Has CmpTst Tst]
 
-/-- Set a previously zero flag to one exactly when both stored pivot components are zero. -/
+/-- Set a previously zero flag to one exactly when both stored pivot components are zero.
+There is no magnitude tolerance or small-pivot replacement. This exact singularity test is
+separate from LAPACK's negligible-subdiagonal criterion, linked in the module header. -/
 def checkComplexPivot : Stmt Op Tst := ops% [] (Y, Flag) → (Flag) {
   if (Has.inj CmpTst.isZero) [] (Y) {
     if (Has.inj CmpTst.isZero) [] (Y[1]) {

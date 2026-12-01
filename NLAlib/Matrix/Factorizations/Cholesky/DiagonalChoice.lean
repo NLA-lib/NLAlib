@@ -17,6 +17,14 @@ maximum scan writes a relative index; the actual bounded conversion reads that w
 dimension-literal instruction records the absolute selected index. Positive semidefinite
 residuals have nonnegative diagonals, so this absolute comparison selects a maximal diagonal.
 
+## LAPACK correspondence
+
+On exact positive-semidefinite residuals the first maximum agrees with DPSTRF's largest
+diagonal choice. This scan maximizes absolute values, whereas DPSTRF maximizes updated
+signed diagonals; the two need not agree on a non-semidefinite or rounded residual. This
+routine selects an index only and performs none of DPSTRF's tolerance or rank decisions.
+<https://raw.githubusercontent.com/Reference-LAPACK/lapack/v3.12.1/SRC/dpstrf.f>
+
 ## Main results
 
 * `NLAlib.Cholesky.diagonalChoice_meets`: actual selection and exact absolute index output.

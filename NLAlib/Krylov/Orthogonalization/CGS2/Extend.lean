@@ -25,6 +25,16 @@ The program calls `NLAlib.Krylov.Lanczos.Reorth.cgsPass`, which is why this file
 Krylov layer; its intended home is `NLAlib/Matrix/Factorizations/CGS2/`, next to the pure
 lemmas, once the classical pass is moved to the matrix layer.
 
+## LAPACK correspondence
+
+This basis extension always executes two classical projection passes and adds their
+coefficients. Its deflation decision compares the computed residual norm with the rounded
+product of the rational threshold and computed original-column norm; equality drops the
+column. This is not `GEQRF`'s Householder factorization or `GEQP3`'s column-pivoted QR, and its
+threshold is not a LAPACK numerical-rank or status rule. The pure matrix-contract files do
+not themselves implement this stored routine.
+<https://raw.githubusercontent.com/Reference-LAPACK/lapack/v3.12.1/SRC/dgeqp3.f>
+
 ## Main definitions
 
 * `NLAlib.CGS2.cgs2Extend`, `NLAlib.CGS2.cgs2ExtendRoutine`: the tree and the routine.
@@ -89,7 +99,9 @@ def cgs2Extend (τ : ℚ) : Stmt Op Tst := ops% [n, k, b] (Q, W) → (Qn, W, C) 
 /-- The routine of the column-wise extension of an orthonormal basis by twice-applied classical
 Gram–Schmidt with the deflation threshold `τ`: the tree with the interface of a basis extension
 (`NLAlib.Ops.extendRoutine`), three dimensions `[n, k, b]`, the basis `Q` with the new columns
-continuing it, the block `W` and the coefficients `C`. -/
+continuing it, the block `W` and the coefficients `C`.
+This fixed two-pass CGS extension uses its own relative deflation threshold; it has no
+GEQRF/GEQP3 storage or pivot correspondence. -/
 def cgs2ExtendRoutine (τ : ℚ) : Routine Op Tst := extendRoutine (cgs2Extend τ)
 
 /-- The operations of column `c` of a block extension at the dimensions `[n, k, b]`: two norms,

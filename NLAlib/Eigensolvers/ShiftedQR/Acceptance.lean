@@ -15,6 +15,13 @@ A trial is accepted when it is decoupled or its squared-potential product is bel
 target. Both tests inspect the actual trial matrix. The implementation uses the scalar scan
 and scalar product loops, then compares their actual output words.
 
+This is the BGS trial acceptance condition, not a LAPACK QR convergence test. In particular,
+the potential-reduction alternative has no counterpart in the negligible-subdiagonal test of
+[DLAHQR](https://github.com/Reference-LAPACK/lapack/blob/v3.12.1/SRC/dlahqr.f)
+or the Schur-window spike test of
+[DLAQR3](https://github.com/Reference-LAPACK/lapack/blob/v3.12.1/SRC/dlaqr3.f).
+A passing potential test accepts a trial; it does not by itself assert a small subdiagonal.
+
 ## Main results
 
 * `NLAlib.ShiftedQR.ScanHolds.flag_eq`: exact zero/one interpretation of a completed scan.
@@ -44,7 +51,10 @@ theorem ScanHolds.flag_eq {n : ℕ} {H : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ}
 variable {Op Tst : Type} [Has ScalarOp Op] [Has IndexOp Op] [Has CmpTst Tst]
 
 /-- Inspect a trial matrix, calculate its squared-potential product and write its exact
-acceptance flag. R has five caller-owned scan words and P one caller-owned product word. -/
+acceptance flag. R has five caller-owned scan words and P one caller-owned product word.
+The flag is one when a subdiagonal meets the absolute squared threshold or the squared-potential
+product is at most the stored target; equality passes either comparison. This is BGS trial
+acceptance, not LAPACK `DLAHQR` convergence or `DLAQR3` aggressive early deflation. -/
 def acceptTrialWithScratch : Stmt Op Tst := ops% [n, k] (A, Threshold, Target, R, P) → (Flag) {
   run scan [n] (A, Threshold, R);
   run subdiagProduct [n, k] (A, P);

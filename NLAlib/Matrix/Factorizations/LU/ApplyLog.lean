@@ -16,6 +16,18 @@ Each index is read from its stored history word through the bounded conversion i
 The existing scalar vector-swap kernel applies the recorded exchanges in order. The result
 is exact word permutation, with the history and all other buffers retained.
 
+## LAPACK correspondence
+
+Forward replay corresponds to the action of `DLASWP` with positive history increment on one
+right-hand-side column. The stored history here is contiguous, zero-based and covers the
+whole order; there is no `K1`/`K2` subinterval or arbitrary `INCX`. Each entry is an exchange
+partner in the current coordinates, not the original row now at that position. The actual
+result is the row action of `luPivotPermutation`; it is the inverse action of the matrix
+$\mathbf{P}$ in LAPACK's $\mathbf{A}=\mathbf{P}\mathbf{L}\mathbf{U}$ convention.
+
+Corresponding source:
+<https://raw.githubusercontent.com/Reference-LAPACK/lapack/v3.12.1/SRC/dlaswp.f>
+
 ## Main results
 
 * `NLAlib.LU.applyLog_meets`: applying the actual reported pivot log to a vector.
@@ -29,7 +41,9 @@ open Ops
 
 variable {K Op Tst : Type} [Has ScalarOp Op] [Has IdxTst Tst]
 
-/-- Replay actual stored current-position row choices on a vector, in forward order. -/
+/-- Replay actual stored current-position row choices on a vector, in forward order.
+This is the one-vector, full-log action corresponding to positive-increment `DLASWP`, after
+converting its one-based exchange partners to the zero-based convention used here. -/
 def applyLog : Routine Op Tst := routine% [n] (H : n, x : n) → (x) {
   for k < n {
     let row ← index (Has.inj IdxTst.toNat) (H[k]) ≤ n - 1;
@@ -87,7 +101,8 @@ theorem applyLog_meets {M : Machine K} {I : Interp Op Tst K} {dec : K → ℝ}
 
 omit [Has ScalarOp Op] [Has IdxTst Tst] in
 /-- A fixed stored log determines at most one finite index choice at every position. -/
-theorem decodedPivotLog_unique {dec : K → ℝ} {n : ℕ} {hs : List K} {p q : Fin n → Fin n}
+theorem decodedPivotLog_unique {dec : K → ℝ} {n rows : ℕ}
+    {hs : List K} {p q : Fin n → Fin rows}
     (hp : ∀ i : Fin n, dec (vec hs i.val) = (p i).val)
     (hq : ∀ i : Fin n, dec (vec hs i.val) = (q i).val) : p = q := by
   funext i

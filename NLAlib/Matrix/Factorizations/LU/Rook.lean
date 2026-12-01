@@ -16,6 +16,14 @@ current-position histories are reported and determine independent permutations. 
 including singular and empty ones, are admitted. The shared pivoted specification expresses
 canonical factors and unit column quality; the selector separately proves both rook maxima.
 
+## LAPACK correspondence
+
+This is rook-pivot LU, not LAPACK `DGETRF` partial pivoting or `DGETC2` complete pivoting.
+The alternating row/column search and its stopping ties are its own explicit policy.
+The LAPACK name `SYTRF_ROOK` denotes a symmetric-indefinite factorization and is not a
+correspondence for this general-matrix LU routine. Independent zero-based row/column exchange
+logs are returned; small pivots are not replaced by `SMIN`, and there is no `INFO` output.
+
 ## Main results
 
 * `NLAlib.LU.factorRook_meets`: canonical PLUQ and both actual recorded histories.

@@ -15,6 +15,14 @@ The concrete driver uses the rational fixed-column threshold selector. Equality 
 diagonal, and rejection chooses the first active column maximum. The shared row-policy
 wrapper reports actual row history and uses one scoped column-history word.
 
+## LAPACK correspondence
+
+A positive rational threshold at most one defines a fixed-column policy distinct from
+standard `DGETRF` partial pivoting: a diagonal meeting the threshold is retained even when
+another entry is larger. Exact rational-literal decoding is a model hypothesis; natural-index
+exactness alone would not justify that decision. The actual row history is zero-based,
+with no `INFO` output or LAPACK packed-factor interface.
+
 ## Main results
 
 * `NLAlib.LU.factorThreshold_meets`: all-input threshold PLU with reciprocal threshold bound.

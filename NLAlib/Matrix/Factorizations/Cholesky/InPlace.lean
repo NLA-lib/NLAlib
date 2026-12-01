@@ -16,6 +16,16 @@ exactly the same copy-first scalar bodies as the separate-output routines. Their
 the shared scoped operand judgments, so coincident source and output require no extra
 admission predicate or assumed successful run. An empty operand still has a live handle.
 
+## LAPACK correspondence
+
+Overwriting the source resembles lower `DPOTRF`/`DPOTF2`, but these adapters still copy the
+full logical symmetric matrix, clear the output's upper triangle and allocate residual
+scratch. LAPACK reads only the selected triangle and leaves its opposite triangle untouched.
+The positive-definite routine has a mathematical input domain, not an `INFO` status. The
+semidefinite variant continues through guarded zero pivots, unlike POTRF's nonpositive-pivot
+exit. The strided interface is provided separately by `rightLookingStrided`.
+<https://raw.githubusercontent.com/Reference-LAPACK/lapack/v3.12.1/SRC/dpotf2.f>
+
 ## Main results
 
 * `NLAlib.Cholesky.rightLookingInPlace_meets`: positive definite in-place factorization.
@@ -31,7 +41,8 @@ open Ops
 variable {K Op Tst : Type} [Has ScalarOp Op]
 
 /-- Overwrite a positive definite matrix by its Cholesky factor using the copied-residual
-scalar routine. Copying precedes the first output write. -/
+scalar routine. Copying precedes the first output write. The complete output has upper
+zeros; this differs from lower POTRF's preservation of the opposite triangle. -/
 def rightLookingInPlace : Routine Op Tst := routine% [n] (A : n * n) → (A) {
   ifPos n {
     run rightLooking [n] (A, A)

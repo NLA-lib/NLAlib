@@ -919,6 +919,7 @@ public import NLAlib.Matrix.Factorizations.Cholesky.Semidefinite
 public import NLAlib.Matrix.Factorizations.Cholesky.SemidefiniteSteps
 public import NLAlib.Matrix.Factorizations.Cholesky.Solve
 public import NLAlib.Matrix.Factorizations.Cholesky.SolveAlias
+public import NLAlib.Matrix.Factorizations.Cholesky.Strided
 public import NLAlib.Matrix.Factorizations.Cholesky.SymmetricPivot
 public import NLAlib.Matrix.Factorizations.CholeskyDiagonalPivoting
 public import NLAlib.Matrix.Factorizations.CholeskyLU
@@ -934,6 +935,8 @@ public import NLAlib.Matrix.Factorizations.GivensHessenberg
 public import NLAlib.Matrix.Factorizations.GramSchmidt
 public import NLAlib.Matrix.Factorizations.Hessenberg
 public import NLAlib.Matrix.Factorizations.Householder
+public import NLAlib.Matrix.Factorizations.HouseholderCompact
+public import NLAlib.Matrix.Factorizations.HouseholderReal
 public import NLAlib.Matrix.Factorizations.LDL
 public import NLAlib.Matrix.Factorizations.LDL.Certification
 public import NLAlib.Matrix.Factorizations.LDL.DiagonalSolve
@@ -978,6 +981,7 @@ public import NLAlib.Matrix.Factorizations.LU.PartialCertification
 public import NLAlib.Matrix.Factorizations.LU.PartialPivot
 public import NLAlib.Matrix.Factorizations.LU.PartialResources
 public import NLAlib.Matrix.Factorizations.LU.Pivot
+public import NLAlib.Matrix.Factorizations.LU.PivotIndices
 public import NLAlib.Matrix.Factorizations.LU.PivotSaved
 public import NLAlib.Matrix.Factorizations.LU.PivotSwaps
 public import NLAlib.Matrix.Factorizations.LU.PivotedAlg

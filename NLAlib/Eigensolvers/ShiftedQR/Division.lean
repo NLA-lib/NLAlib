@@ -15,6 +15,13 @@ The denominator is its sum of two real squares. Both numerators are computed bef
 output word is overwritten, permitting exact aliases with either input pair. A nonzero
 complex denominator is the mathematical hypothesis ensuring the real divisions are valid.
 
+The corresponding LAPACK quotient operation is
+[DLADIV](https://github.com/Reference-LAPACK/lapack/blob/v3.12.1/SRC/dladiv.f),
+used by `ZLADIV`. LAPACK rescales operands and branches on their components to avoid unnecessary
+overflow and underflow. The eleven scalar instructions here instead form the denominator
+squares directly. Their exact quotient theorem does not imply LAPACK's finite-range behavior;
+the stored-word formula and operation count are deliberately those of this unscaled tree.
+
 ## Main results
 
 * `NLAlib.ShiftedQR.complexDivideWithScratch`: eleven scalar instructions and four scratch words.
@@ -48,7 +55,10 @@ def divisionInstructions : List (ScalarIns ScalarOp) :=
 
 variable {Op Tst : Type} [Has ScalarOp Op]
 
-/-- Compute a complex quotient with four caller-owned scratch words. -/
+/-- Compute a complex quotient with four caller-owned scratch words. The denominator is the
+unscaled sum of its component squares. This computes the same exact quotient as LAPACK
+`DLADIV`, but does not implement that routine's rescaling and range guards; see the linked
+source in the module header. -/
 def complexDivideWithScratch : Stmt Op Tst :=
   .scalarBlock (divisionInstructions.map ScalarIns.lift)
 

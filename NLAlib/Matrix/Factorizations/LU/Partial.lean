@@ -15,6 +15,24 @@ The concrete routine instantiates the policy engine with the actual first-maximu
 column scan. Only the row history is reported; a single scoped word holds the fixed column
 choice. Every matrix is admitted, including singular matrices and empty orders.
 
+## LAPACK correspondence
+
+The finite-real pivot policy corresponds to `DGETF2`: the first absolute column maximum
+is exchanged with the current row. `DGETRF` uses this policy in a blocked/recursive driver;
+this scalar tree is not its BLAS-3 implementation. The interface here is square and returns
+separate lower/upper buffers, with the unit lower diagonal stored explicitly. LAPACK packs
+both factors into its overwritten matrix and omits that diagonal.
+
+The reported history contains zero-based current-position exchanges, not a final row order.
+Its equation is $\mathbf{A}_{\sigma(i),j}=(\mathbf{L}\mathbf{U})_{i,j}$, where
+`luPivotPermutation` decodes the executed exchanges. LAPACK's convention
+$\mathbf{A}=\mathbf{P}\mathbf{L}\mathbf{U}$ uses the inverse row action. Singular
+factorization completes here without an `INFO` output; LAPACK reports the first zero diagonal
+in `INFO`. No LAPACK argument-validation or exceptional IEEE-value behavior is claimed.
+
+Corresponding source:
+<https://raw.githubusercontent.com/Reference-LAPACK/lapack/v3.12.1/SRC/dgetf2.f>
+
 ## Main results
 
 * `NLAlib.LU.factorPartial_meets`: exact canonical PLU from actual partial pivot selection.
@@ -54,7 +72,9 @@ theorem partialChoice_meets_choice {M : Machine K} {I : Interp Op Tst K} {dec : 
   simpa only [one_mul] using hmax i hi
 
 /-- Stored partial-pivot LU with one reported current-position row log. The full shared
-policy engine reuses one scoped column word; it never allocates a hidden length-`n` log. -/
+policy engine reuses one scoped column word; it never allocates a hidden length-`n` log.
+The pivot policy corresponds to `DGETF2` on finite decoded reals, with separate factor buffers,
+a zero-based exchange history and no LAPACK `INFO` output. -/
 def factorPartial : Routine Op Tst :=
   factorRowPivoted (partialChoice (Op := Op) (Tst := Tst)).body
 

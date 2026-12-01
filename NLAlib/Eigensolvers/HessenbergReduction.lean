@@ -30,6 +30,16 @@ zeros. This is the "bottom-up Hessenberg form" that
 over rounded scalar arithmetic, and its backward error is proved. The exact top-down reduction
 (`NLAlib.hessenbergReduction`, fixing $\mathbf{e}_1$) is not a program.
 
+## LAPACK correspondence
+
+The related LAPACK task is `ZGEHRD`'s unitary reduction to upper Hessenberg form.
+This BGS program instead proceeds bottom-up with adjacent Givens rotations, fixes the last
+coordinate, explicitly clears entries below the first subdiagonal, and stores a slotted
+rotation log. GEHRD uses top-down Householder reflectors over an `ILO:IHI` window, retaining
+compact vectors below the subdiagonal and coefficients in `TAU`. No GEHRD instruction,
+packed-output, workspace-query or rounded-word equivalence is claimed.
+<https://raw.githubusercontent.com/Reference-LAPACK/lapack/v3.12.1/SRC/zgehrd.f>
+
 ## Main definitions
 
 * `NLAlib.reduceLastStep`, `NLAlib.hessenbergReduceLast`: one step and the program
@@ -88,6 +98,9 @@ zeros $\mathbf{A}_{r,c}$) and of the rows $c, c + 1$; each round's slot is valid
 finally the entries below the subdiagonal are written as zeros. The $N - 2$ slots
 $j_0, \dots, j_0 + N - 3$ are written; the log is not opened here. The interface is
 `[N, w, j0] (A) → (A, Lg)`; the coefficients and the pair are scoped scratch.
+
+This bottom-up Givens/log interface is distinct from GEHRD's compact Householder interface.
+
 Algorithm: hessenberg-reduction -/
 def hessenbergReduceLast : Stmt O Q := ops% [N, w, j0] (A) → (A, Lg) {
   let Cf ← alloc 4;

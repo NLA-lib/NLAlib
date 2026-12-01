@@ -15,6 +15,14 @@ Factor the actual stored positive definite matrix, then apply forward and transp
 back substitution to a copy of the right-hand side. One scoped matrix stores the factor;
 the original matrix and right-hand side remain read operands.
 
+## LAPACK correspondence
+
+The mathematical job is `DPOSV` with lower factors and one right-hand side: POTRF followed
+by POTRS. This source-preserving exact scalar interface allocates its factor and returns a
+separate vector. It does not implement POSV's overwritten matrix/RHS, multiple-RHS interface
+or computed `INFO`; the original stored matrix is assumed positive definite.
+<https://raw.githubusercontent.com/Reference-LAPACK/lapack/v3.12.1/SRC/dposv.f>
+
 ## Main results
 
 * `NLAlib.Cholesky.solve_meets`: the computed vector satisfies the original system.

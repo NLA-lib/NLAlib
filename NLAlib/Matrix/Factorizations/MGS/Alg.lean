@@ -16,6 +16,17 @@ The fixed tree sweeps every column against previously normalized columns. A zero
 residual stays zero, so normalization never requires a full-column-rank assumption.
 The vector primitives are Hermitian products, axpy and division by a scalar.
 
+## LAPACK correspondence
+
+This computes explicit basis columns by modified Gram--Schmidt, testing the stored
+squared-norm word against a zero literal. Under exact arithmetic, dependent columns remain
+zero; that guard is not a floating-point numerical-rank tolerance. LAPACK `GEQRF` instead
+uses Householder reflectors and packed matrix/`TAU` storage; `GEQP3` additionally pivots
+columns and returns `JPVT`. This basis-only endpoint returns neither stored R nor a column
+permutation and does not implement either LAPACK driver.
+<https://raw.githubusercontent.com/Reference-LAPACK/lapack/v3.12.1/SRC/dgeqrf.f>
+<https://raw.githubusercontent.com/Reference-LAPACK/lapack/v3.12.1/SRC/dgeqp3.f>
+
 ## Main definitions
 
 * `NLAlib.MGS.sweep`, `NLAlib.MGS.sweepRoutine`: reduce one vector against a column-major
@@ -101,7 +112,8 @@ def factor : Stmt Op Tst := ops% [n, k] (Y) → (Z) {
 }
 
 /-- In-place modified Gram–Schmidt: `[n, k] (Y : update k * n)`. Its two scalar scratch cells
-are allocated by the tree. -/
+are allocated by the tree.
+This is explicit MGS basis construction, not GEQRF or GEQP3. -/
 def factorRoutine : Routine Op Tst := routine% [n, k] (Y : k * n) → (Y) := factor
 
 /-- The full factorization as one fixed two-dimension, one-buffer program: the routine on the

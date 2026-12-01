@@ -16,6 +16,18 @@ public import NLAlib.Matrix.Factorizations.TriangularSolve.Substitution
 running value of a row is kept in the cell of its solution entry, so one scratch cell (the
 product) suffices. Both are generic over the signature, so each can be run at a precision tag.
 
+## LAPACK correspondence
+
+The scalar solves specialize the mathematical actions of BLAS `DTRSV` to packed column-major
+storage, one contiguous RHS and non-unit diagonal: forward uses lower/no-transpose, backward
+uses lower/transpose. They read and divide by each stored diagonal, even when it equals one;
+there is no unit-diagonal flag that suppresses those reads. Nonzero decoded divisors are
+explicit preconditions, rather than a `DTRTRS` singularity scan and positive `INFO` result.
+No general leading dimension, vector increment or transpose flag is supplied.
+
+Corresponding checked-driver source:
+<https://raw.githubusercontent.com/Reference-LAPACK/lapack/v3.12.1/SRC/dtrtrs.f>
+
 ## Main definitions
 
 * `NLAlib.TriangularSolve.forward`, `NLAlib.TriangularSolve.forwardSpec`: forward substitution.
@@ -37,7 +49,9 @@ open Ops Computation
 variable {K Op Tst : Type} [Has ScalarOp Op]
 
 /-- **Forward substitution** with the lower triangle of $\mathbf{L}$, stored by columns, in place
-on $\mathbf{x}$. -/
+on $\mathbf{x}$. The mathematical action is `DTRSV` with lower/no-transpose/non-unit
+diagonal, unit vector increment and packed leading dimension. Every stored diagonal is read
+and divided by; a unit-diagonal flag and LAPACK `INFO` diagnostics are not provided. -/
 def forward : Routine Op Tst := routine% [n] (L : n * n, x : n) → (x) {
   let t ← alloc 1;
   for i < n {
@@ -50,7 +64,9 @@ def forward : Routine Op Tst := routine% [n] (L : n * n, x : n) → (x) {
 }
 
 /-- **Back substitution** with the transpose of the lower triangle of $\mathbf{L}$, stored by
-columns, in place on $\mathbf{x}$; rows are taken from the last. -/
+columns, in place on $\mathbf{x}$; rows are taken from the last. The mathematical action
+is `DTRSV` with lower/transpose/non-unit diagonal and unit increment, with nonzero decoded
+diagonal supplied as a precondition rather than discovered by a status-returning scan. -/
 def backward : Routine Op Tst := routine% [n] (L : n * n, x : n) → (x) {
   let t ← alloc 1;
   for i < n {

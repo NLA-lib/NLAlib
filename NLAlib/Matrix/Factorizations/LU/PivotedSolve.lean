@@ -20,6 +20,17 @@ and scalar substitutions solve through the stored factors. Nonsingularity of the
 matrix supplies all triangular divisors. Source/RHS overlap and an in-place RHS are admitted
 by raw operand rules; only the output vector remains written after scratch is released.
 
+## LAPACK correspondence
+
+The solve phase follows the no-transpose, single-RHS action of `DGETRS`: forward row exchanges,
+then lower and upper substitution. This driver also computes its own factorization, whereas
+`DGETRS` consumes factors and one-based `IPIV` from `DGETRF`. Here factors are separate,
+the log is zero-based, and original nonsingularity is a proved domain condition. There is
+no `TRANS`/`NRHS` interface or `INFO` argument-status result.
+
+Corresponding source:
+<https://raw.githubusercontent.com/Reference-LAPACK/lapack/v3.12.1/SRC/dgetrs.f>
+
 ## Main results
 
 * `NLAlib.LU.solvePartialWithScratch_writes`: actual partial-pivot factorization and solve.

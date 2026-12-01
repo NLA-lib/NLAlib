@@ -36,7 +36,9 @@ variable {K Op Tst : Type} [Inhabited K] [Has ScalarOp Op] [Has MatrixOp Op]
   [Has SampleOp Op] {M : Machine K} {I : Interp Op Tst K}
 
 /-- Randomized deflation: `[n, rank] (P : read 2 n²) → (Q : write 2 n rank)`, drawing `2 n²`
-tape positions. -/
+tape positions. The caller supplies the rank; the routine does not infer it by a tolerance
+test. This is Shah's projector range extraction, rather than the Schur-window spike deflation
+of LAPACK `DLAQR3`/`ZLAQR3` (source links in `NLAlib.Eigensolvers.Deflation.Alg`). -/
 def deflateRoutine : Routine Op Tst :=
   routine% [n, r] (P : 2 * (n * n)) → (Q : 2 * (n * r))
     draws 2 * (n * n) := program

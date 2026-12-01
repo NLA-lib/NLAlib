@@ -1,5 +1,6 @@
 import NLAlibTools.CholeskyBlockedOpsSmoke
 import NLAlibTools.CholeskyOpsSmoke
+import NLAlibTools.CholeskyStridedOpsSmoke
 import NLAlibTools.CompleteLUOpsSmoke
 import NLAlibTools.CompletePivotOpsSmoke
 import NLAlibTools.DenseFactorSolveOpsSmoke
@@ -12,6 +13,7 @@ import NLAlibTools.LUPivotSwapSmoke
 import NLAlibTools.LUScaledOpsSmoke
 import NLAlibTools.OpsNotes
 import NLAlibTools.OpsSmoke
+import NLAlibTools.PivotIndicesOpsSmoke
 import NLAlibTools.PivotedCholeskyOpsSmoke
 import NLAlibTools.PivotedSolveOpsSmoke
 import NLAlibTools.RookLUOpsSmoke

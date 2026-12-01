@@ -19,6 +19,17 @@ exchanges the residual symmetrically and the factor's full rows, records the piv
 the existing zero-safe Cholesky step. The copied residual and every scalar temporary are
 scoped. No factorization or matrix-permutation operation is added to the operation signature.
 
+## LAPACK correspondence
+
+Diagonal pivoting on exact semidefinite residuals is related to complete-pivoted `DPSTRF`.
+The first maximal diagonal is selected, but this routine runs all columns with zero-safe
+guards and returns an exchange-partner history, not DPSTRF's final `PIV` permutation.
+There is no `TOL`, `RANK` or `INFO`: DPSTRF's default tolerance uses the order, machine
+precision and initial largest diagonal, and its later small-pivot exit is not implemented.
+The factor is separate, lower triangular and has literal upper zeros. No numerical-rank
+estimate or tolerance-based truncation follows from the exact full-factor theorem.
+<https://raw.githubusercontent.com/Reference-LAPACK/lapack/v3.12.1/SRC/dpstrf.f>
+
 ## Main definitions
 
 * `NLAlib.Cholesky.pivotedRightLooking`: the complete fixed scalar tree.
@@ -60,7 +71,9 @@ def pivotedWithScratch : Stmt Op Tst := ops% [n] (A, L, H, R) → () {
 }
 
 /-- Full first-maximum diagonal-pivoted Cholesky. The log contains absolute current-position
-indices, one per actual symmetric exchange; singular zero pivots execute no division. -/
+indices, one per actual symmetric exchange; singular zero pivots execute no division.
+Unlike DPSTRF this runs the complete zero-safe loop without tolerance or rank reporting,
+and reports a swap history rather than a final permutation vector. -/
 def pivotedRightLooking : Routine Op Tst :=
   routine% [n] (A : n * n) → (L : n * n, H : n) {
     ifPos n {

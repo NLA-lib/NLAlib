@@ -20,6 +20,15 @@ Givens QR of an upper Hessenberg matrix is a total recursion indexed by the step
 QR in `NLAlib/Matrix/Factorizations/Householder.lean`: step $k$ rotates rows $k$ and $k + 1$ to
 clear the subdiagonal entry of column $k$. It never breaks down (a zero pair gives the identity).
 
+## LAPACK correspondence
+
+The rotation matrix uses the usual conjugated-sine convention. The generator `givensCoeffs`
+chooses a nonnegative real cleared coordinate and allows a complex cosine. LAPACK LARTG instead
+returns a real cosine and carries the input phase in the cleared coordinate; for a zero second
+entry it returns the identity even when the first entry is negative or nonreal. These are valid
+different conventions, so the exact clearing results here do not assert identical LARTG
+coefficients. The norm formulas below do not implement LAPACK's finite-range rescaling.
+
 ## Main definitions
 
 * `NLAlib.givens`: the rotation in the coordinate plane $(i, j)$.

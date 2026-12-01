@@ -18,6 +18,15 @@ The actual scalar routine copies its input into a scoped Gaussian residual, init
 output entry with a zero literal, and commits one normalized column suffix before each full
 saved-pivot Schur update. Entries above the diagonal are never overwritten after initialization.
 
+## LAPACK correspondence
+
+The positive-definite lower factor is the mathematical output of `DPOTRF` with `UPLO='L'`.
+This scalar copied-residual program is not LAPACK's blocked POTRF instruction tree: it reads
+the full symmetric input, writes a separate full lower factor with upper zeros, and allocates
+a full residual. Positive definiteness is a specification hypothesis; no computed `INFO`
+status or failed-leading-minor return is provided.
+<https://raw.githubusercontent.com/Reference-LAPACK/lapack/v3.12.1/SRC/dpotrf.f>
+
 ## Main definitions
 
 * `NLAlib.Cholesky.rightLooking`: the fixed scalar routine.
@@ -40,7 +49,9 @@ def rightWithScratch : Stmt Op Tst := ops% [n] (A, L, R) → () {
 }
 
 /-- Scalar right-looking Cholesky on a copied residual. The source is read only, and scoped
-scratch is released on return. An empty matrix performs no pivot or division. -/
+scratch is released on return. An empty matrix performs no pivot or division. It computes
+the lower POTRF factor on positive-definite input, with separate full output and upper zeros;
+it does not implement POTRF's selected-triangle interface or `INFO` failure reporting. -/
 def rightLooking : Routine Op Tst := routine% [n] (A : n * n) → (L : n * n) {
   ifPos n {
     let R ← alloc (n * n);

@@ -16,6 +16,23 @@ elimination loop. Independent stored row and column logs determine the final per
 Every matrix is admitted, including singular matrices and order zero. The outer dimension
 guard preserves empty execution without touching caller handles or entering a frame.
 
+## LAPACK correspondence
+
+`DGETC2` is the corresponding complete-pivot factorization, but this is deliberately not a
+behavioral replacement. The reference `DGETC2` selects the last column-major maximum at ties
+and replaces sufficiently small pivots by `SMIN`, reporting a positive `INFO`. This routine
+selects the first maximum and retains the original matrix's exact singular factorization;
+zero pivots use guarded total elimination, with no perturbation or `INFO` result.
+
+Both histories are zero-based current-position exchanges. They describe independent row and
+column actions, not two copies of a final permutation. Their equation is
+$\mathbf{A}_{\sigma(i),\tau(j)}=(\mathbf{L}\mathbf{U})_{i,j}$; LAPACK writes the
+inverse actions in $\mathbf{A}=\mathbf{P}\mathbf{L}\mathbf{U}\mathbf{Q}$. Factors are
+separate packed square buffers here, rather than the single overwritten `DGETC2` matrix.
+
+Corresponding source:
+<https://raw.githubusercontent.com/Reference-LAPACK/lapack/v3.12.1/SRC/dgetc2.f>
+
 ## Main results
 
 * `NLAlib.LU.factorComplete_meets`: exact canonical PLUQ and both actual pivot logs.
@@ -32,7 +49,9 @@ variable {K Op Tst : Type} [Has ScalarOp Op] [Has IndexOp Op]
   [Has CmpTst Tst] [Has IdxTst Tst]
 
 /-- Actual complete-pivot LU with separate row and column histories. Empty order skips all
-framed calls; nonempty inputs use the stored active-square selector and total Schur steps. -/
+framed calls; nonempty inputs use the stored active-square selector and total Schur steps.
+Compared with `DGETC2`, ties select the first maximum and small/zero pivots are not replaced
+by `SMIN`; there is no `INFO` output and singular original matrices remain admitted. -/
 def factorComplete : Routine Op Tst :=
   routine% [n] (A : n * n) → (L : n * n, U : n * n, H : n, Q : n) {
     ifPos n {

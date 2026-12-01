@@ -43,6 +43,16 @@ the `j * b` stored columns of `U`, at the offset `b * b * (j * (j + 1) / 2)`, an
 columns of `V`, at the offset `b * b * (j * (j + 3) / 2)`. The scratch block of
 `max m n * b` words holds the drawn block and then the products; it is released at the end.
 
+## LAPACK correspondence
+
+This is a sampled-start block Krylov construction using forward and adjoint operator
+products and full reorthogonalization. LAPACK `DGEBRD` instead reduces an explicitly stored
+rectangular matrix by left and right Householder reflectors, returning bidiagonal `D/E`
+and compact `TAUQ/TAUP` factors. The finite-step bases and packed projection coefficients
+here are not GEBRD's overwritten matrix/reflector representation, and tape draws alone
+specify no Gaussian law.
+<https://raw.githubusercontent.com/Reference-LAPACK/lapack/v3.12.1/SRC/dgebrd.f>
+
 ## Main definitions
 
 * `NLAlib.Krylov.GolubKahan.Band.applyColumns`, `NLAlib.Krylov.GolubKahan.Band.step`,
@@ -170,7 +180,8 @@ def outLens (m n b q : ℕ) : List ℕ :=
   [q * b * m, (q + 1) * b * n, b * b, coefOffsetR b q, coefOffsetS b q]
 
 /-- The driver as a routine: five blocks `U`, `V`, `G`, `R`, `S` are written, with the lengths
-`NLAlib.Krylov.GolubKahan.Band.outLens`, and `n * b` tape positions are drawn. -/
+`NLAlib.Krylov.GolubKahan.Band.outLens`, and `n * b` tape positions are drawn.
+This is a block Krylov driver, not a stored GEBRD dense reduction. -/
 def solveRoutine (stream : ℕ) : Routine Op Tst :=
   routine% [m, n, b, k] ( ) → (V : (k * b) * m, U : ((k + 1) * b) * n, R : b * b,
       S : ↑(coefOffsetR b k), T : ↑(coefOffsetS b k))

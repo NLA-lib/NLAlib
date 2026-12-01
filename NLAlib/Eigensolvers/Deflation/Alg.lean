@@ -17,6 +17,13 @@ The program draws a square matrix of complex stored sample words, multiplies the
 projector by it, calls full QR and copies the requested leading basis columns. Sampling,
 matrix operations and copying remain separate counted operations.
 
+Here deflation means Shah's randomized extraction of a projector's range. LAPACK's
+[DLAQR3](https://github.com/Reference-LAPACK/lapack/blob/v3.12.1/SRC/dlaqr3.f)
+and [ZLAQR3](https://github.com/Reference-LAPACK/lapack/blob/v3.12.1/SRC/zlaqr3.f)
+instead transform a trailing Hessenberg window to Schur form and test its spike components
+for aggressive early deflation. The supplied rank and Gaussian projection below do not
+implement those window, spike or machine-precision acceptance conditions.
+
 ## Main results
 
 * `NLAlib.Deflation.apply` performs projection, QR and leading-column selection.
@@ -43,6 +50,8 @@ def apply : Stmt Op Tst := ops% [n, r] (P, G, Y, Q, R) → (Qout) {
 /-- A fixed standalone deflation implementation with explicit scalar draws and four scoped
 square workspaces. Numerical subspace guarantees follow from the accuracy of its actual
 matrix routines and the distribution of these same sample words.
+This is projector range extraction, with no LAPACK `xLAQR3` spike acceptance test or
+data-dependent choice of rank; the requested rank is supplied as a dimension.
 [Shah2024, Algorithm 2]. -/
 def program : Stmt Op Tst := ops% [n, r] (P) → (Qout) {
   let G ← alloc (2 * (n * n));

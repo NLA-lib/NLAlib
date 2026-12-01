@@ -17,6 +17,14 @@ routine is generic over the signature, so it can be run at a precision tag. The 
 so the run succeeds on every input; the specification is the trace of computed values
 `NLAlib.Computation.IsCholTrace`, which assumes nothing about the pivots.
 
+## LAPACK correspondence
+
+The dot-product entry recurrence is related to unblocked lower `DPOTF2`. The actual routine
+is a total word-machine trace: it does not stop with `INFO` at a nonpositive or NaN pivot,
+and trace execution by itself does not prove a valid Cholesky factor. POTF2's selected
+triangle, BLAS calls and machine exceptional-value branches are not silently assumed here.
+<https://raw.githubusercontent.com/Reference-LAPACK/lapack/v3.12.1/SRC/dpotf2.f>
+
 ## Main definitions
 
 * `NLAlib.Cholesky.leftLooking`, `NLAlib.Cholesky.leftLookingSpec`: the routine and its

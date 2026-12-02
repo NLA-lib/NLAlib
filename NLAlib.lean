@@ -34,6 +34,7 @@ public import NLAlib.Eigensolvers.ShiftedQR.Alg
 public import NLAlib.Eigensolvers.ShiftedQR.Backward
 public import NLAlib.Eigensolvers.ShiftedQR.BlockCopy
 public import NLAlib.Eigensolvers.ShiftedQR.Certification
+public import NLAlib.Eigensolvers.ShiftedQR.CheckedBlockCopy
 public import NLAlib.Eigensolvers.ShiftedQR.CompleteSearch
 public import NLAlib.Eigensolvers.ShiftedQR.Constants
 public import NLAlib.Eigensolvers.ShiftedQR.Cost
@@ -886,6 +887,7 @@ public import NLAlib.Matrix.Factorizations.Cholesky.BlockedCertification
 public import NLAlib.Matrix.Factorizations.Cholesky.BlockedResources
 public import NLAlib.Matrix.Factorizations.Cholesky.BlockedScale
 public import NLAlib.Matrix.Factorizations.Cholesky.BlockedScaleColumn
+public import NLAlib.Matrix.Factorizations.Cholesky.BoundedBinary
 public import NLAlib.Matrix.Factorizations.Cholesky.Certification
 public import NLAlib.Matrix.Factorizations.Cholesky.DiagonalChoice
 public import NLAlib.Matrix.Factorizations.Cholesky.FiniteRange
@@ -1397,6 +1399,7 @@ public import NLAlib.Ops.Attr
 public import NLAlib.Ops.Blas.Absolute
 public import NLAlib.Ops.Blas.BlockCopy
 public import NLAlib.Ops.Blas.Broadcast
+public import NLAlib.Ops.Blas.CheckedBlockCopy
 public import NLAlib.Ops.Blas.Clamp
 public import NLAlib.Ops.Blas.ColumnProducts
 public import NLAlib.Ops.Blas.CopyAlias
@@ -1437,8 +1440,14 @@ public import NLAlib.Ops.Blas.ScalarProducts
 public import NLAlib.Ops.Blas.ScalarProductsRounded
 public import NLAlib.Ops.Blas.StridedCopy
 public import NLAlib.Ops.Blas.Sum
+public import NLAlib.Ops.Blas.TrapezoidCopy
+public import NLAlib.Ops.Blas.TrapezoidCopyCorrect
 public import NLAlib.Ops.BlockRel
 public import NLAlib.Ops.Blocks
+public import NLAlib.Ops.BoundedAccess
+public import NLAlib.Ops.BoundedIndex
+public import NLAlib.Ops.BoundedProgram
+public import NLAlib.Ops.BoundedScalar
 public import NLAlib.Ops.CallSupport
 public import NLAlib.Ops.Catalog.Blas1
 public import NLAlib.Ops.Catalog.Compare
@@ -1464,6 +1473,7 @@ public import NLAlib.Ops.Catalog.StoredOperator
 public import NLAlib.Ops.Catalog.Tagged
 public import NLAlib.Ops.Cert
 public import NLAlib.Ops.Certification
+public import NLAlib.Ops.CheckedLayout
 public import NLAlib.Ops.Confined
 public import NLAlib.Ops.Context
 public import NLAlib.Ops.ContextIteration
@@ -1521,6 +1531,7 @@ public import NLAlib.Ops.Examples.WorkedInstances.Matvec
 public import NLAlib.Ops.Examples.WorkedInstances.Strided
 public import NLAlib.Ops.Examples.WorkedInstances.VectorSum
 public import NLAlib.Ops.Exec
+public import NLAlib.Ops.ExecutionAccess
 public import NLAlib.Ops.Frame
 public import NLAlib.Ops.IndexDegrees
 public import NLAlib.Ops.Law

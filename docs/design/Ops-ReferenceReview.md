@@ -88,7 +88,7 @@ Names in this and the next sections have the prefix `NLAlib.Ops`.
 
 | Exact declarations | Source | What to check |
 |---|---|---|
-| `IExp`, `IExp.eval`, `.evalList` | [Syntax.lean](../../NLAlib/Ops/Syntax.lean) | Unbound indices fail. Subtraction is truncated natural subtraction; division rounds down and returns zero on divisor zero. These are index operations, not scalar arithmetic. |
+| `IExp`, `IExp.eval`, `.evalList` | [Syntax.lean](../../NLAlib/Ops/Syntax.lean) | Unbound indices fail. Index subtraction truncates at zero. Index division rounds down and fails on a zero divisor. |
 | `Operand`, `Operand.eval`, `.evalList` | [Syntax.lean](../../NLAlib/Ops/Syntax.lean) | Buffer-variable lookup and evaluated offsets identify the actual operands. |
 | `Env`, `Env.pushIdx`, `.pushBuf`, `.frame` | [Syntax.lean](../../NLAlib/Ops/Syntax.lean) | Loops extend index scope; allocations extend handle scope; frames supply fresh dimensions, offsets and handles. |
 | `Stmt`, `Note`, `Bookkeeping` | [Syntax.lean](../../NLAlib/Ops/Syntax.lean) | The permitted statement forms, bounded control flow, metadata and distinct structural charge names. There are no runtime syntax-building callbacks. |

@@ -28,6 +28,9 @@ public import NLAlib.Ops.Profiles.ScalarIndex
 public import NLAlib.Ops.RoutineFramed
 public import NLAlib.Ops.Catalog.GuardedScalar
 public import NLAlib.Ops.Blas.BlockCopy
+public import NLAlib.Ops.Blas.CheckedBlockCopy
+public import NLAlib.Ops.Blas.TrapezoidCopyCorrect
+public import NLAlib.Ops.ExecutionAccess
 public import NLAlib.Ops.Blas.Broadcast
 public import NLAlib.Ops.Blas.Clamp
 public import NLAlib.Ops.Blas.Fill

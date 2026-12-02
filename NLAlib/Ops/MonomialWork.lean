@@ -352,9 +352,9 @@ theorem IExp.eval_le_workMono {idx : List ℕ} {σ : List WorkMono}
     exact (Nat.sub_le x y).trans (IExp.eval_le_workMono hσ hb a hx)
   | .div a c, v, h => by
     simp only [IExp.eval] at h
-    split at h <;> simp only [Option.some.injEq, reduceCtorEq] at h
-    rename_i x y hx hy
-    rw [← h]
+    split at h <;> try contradiction
+    rename_i x y hx _
+    split at h <;> cases h
     exact (Nat.div_le_self x y).trans (IExp.eval_le_workMono hσ hb a hx)
 
 theorem IExp.evalList_le_workMono {idx : List ℕ} {σ : List WorkMono}

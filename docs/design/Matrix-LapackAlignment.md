@@ -22,6 +22,7 @@ storage and branch policy from a different instruction tree or finite-range beha
 
 | Library entrypoint or component | LAPACK reference | Scope of correspondence |
 | --- | --- | --- |
+| Checked interleaved matrix copy | ZLACPY | Full, upper and lower rectangular regions, independent leading dimensions, two scalar words per entry and diagonal included. |
 | Partial-pivot LU | GETF2 / GETRF | First-maximum real pivot policy; square separate factors, zero guards and status differ |
 | Complete-pivot LU | GETC2 | Related two-sided pivoting; tie selection and safe-minimum pivot replacement differ |
 | Pivot-history export/replay | GETRF IPIV / LASWP | One-based exchange partners and replay action; not a native integer ABI or final permutation |
@@ -35,6 +36,55 @@ storage and branch policy from a different instruction tree or finite-range beha
 | Stored CGS, MGS and CGS2 | GEQRF / GEQP3 as related tasks | Projection programs, not Householder storage or column-pivoted QR; CGS2 has its own threshold rule |
 | Block Golub--Kahan | GEBRD as a related task | Sampled block Krylov basis/projection coefficients, not dense Householder bidiagonalization |
 | BGS/Shah stopping and deflation | HSEQR / LAHQR / LAQR2/3 as related tasks | Different proved algorithms and error budgets; no transplanted local acceptance condition |
+
+## Full and trapezoidal complex matrix copy
+
+`Ops.copyStridedChecked` runs the same scalar-copy tree used inside shifted QR. Source
+and destination can start at different word offsets. Each leading dimension counts complex
+entries and must be at least `max(1, M)`, including for an empty matrix. The LAPACK
+entrypoint `Ops.CopyRegion.run` also supports upper and lower selections. All three branches
+visit columns in increasing order. In column `j` the upper branch copies rows through `j`
+and the lower branch starts at `j`, clipped to the actual row count. The opposite triangle
+can be uninitialized. For shared buffers, the alias check compares selected intervals. [Reference ZLACPY source](https://netlib.org/lapack/explore-html/df/d43/zlacpy_8f_source.html)
+
+The checked entrypoint takes an unsigned index range, a byte budget for the complete store
+laid out consecutively in one word format, and a budget for the instrumented Ops instructions.
+The last addressed word may equal the maximum representable index. Empty views access no
+cells. Disjoint views in one buffer may use each other's padding. An initialized source
+and successful admission imply exact copying and preservation of every other cell.
+
+For a full copy of `M` rows and `N` columns, the Ops kernel uses `2 + N * (3 + 45 * M)` unit-cost instructions.
+This includes both word copies per complex entry, address arithmetic, loop control and frames.
+Host validation is outside that count. Native instruction counts require a compiler bridge.
+
+## What a finite execution certificate covers
+
+`Ops.Program.execBounded` admits existing Ops programs at explicit index, payload and
+instruction limits. The program supplies a format for each initial buffer and its model
+supplies formats and workspace costs for primitives. The work limit counts instrumented
+Ops instructions. A primitive representing an entire algorithm still needs its own lowering
+or cost contract before that count can describe a concrete machine.
+
+`Runs.exists_execBounded` gives total execution from input admission, the original certificate,
+primitive contracts for the chosen model, and certified budgets that fit the limits.
+`Runs.bounds_of_execBounded` transfers the numerical postcondition, scratch, operation count,
+work, span and total memory to an accepted run. Admission considers both branches and every
+permitted index-query result, so it can reject inputs whose particular execution would fit.
+The default unsigned profile checks subtraction. The saturating profile implements the natural
+subtraction used in clipped loop counts and the source encoding of `ifPos`. Both ordinary
+and finite index evaluation reject a zero divisor. `Program.accessSafe_of_execBounded`
+proves that every reached statement or test uses safe intermediate indices and word intervals
+within its current live buffers, including across nested frames, allocations and early exits.
+Stream numbers and sampled tape positions also fit the selected index range.
+
+Arithmetic hypotheses depend on the operation. A copy preserves stored words and padding.
+Exact-real factorization keeps its mathematical input and output hypotheses. For finite
+binary Cholesky, `rightLooking_meets_binaryFinite` uses the input spectral band and a format
+range bound to guarantee the intermediate results and bound the final residual, including
+gradual underflow. `rightLooking_meets_checkedBinary` instantiates that proof at the guarded
+primitive interpretation of the checked runner. The CG theorem `residualCache_wp_float64` covers the stored residual-cache
+update under its float-model hypotheses. A solver-wide range guarantee would also have
+to cover CG's dot products, step denominators and remaining vector updates.
 
 ## Implementation scope
 

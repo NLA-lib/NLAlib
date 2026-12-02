@@ -92,6 +92,7 @@ theorem IExp.eval_le_pow_degreeAt {base : ℕ} (hb : 2 ≤ base) {idx degrees : 
     cases ha : a.eval idx <;> cases hc : c.eval idx <;>
       simp only [eval, ha, hc, reduceCtorEq] at hv
     all_goals rename_i av cv
+    all_goals try split at hv <;> try contradiction
     all_goals cases hv
     all_goals change _ ≤ base ^ a.degreeAt degrees
     all_goals first

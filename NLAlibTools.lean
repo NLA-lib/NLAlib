@@ -1,3 +1,5 @@
+import NLAlibTools.BoundedProgramSmoke
+import NLAlibTools.CheckedBlockCopySmoke
 import NLAlibTools.CholeskyBlockedOpsSmoke
 import NLAlibTools.CholeskyOpsSmoke
 import NLAlibTools.CholeskyStridedOpsSmoke

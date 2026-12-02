@@ -69,6 +69,7 @@ theorem copyMatrixRoutine_meets {M : Machine K} {I : Interp Op Tst K}
       rw [hfr.len_eq]
       exact hroom i hi
     simp only [vx, vy, View.offset, Nat.mod_eq_sub_mul_div] at hxi hyi ⊢
+    obtain ⟨pred, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (show rows ≠ 0 by rintro rfl; simp at hi)
     refine wp_call_un (hI .copy) rfl rfl rfl trivial hxi rfl hyi ?_
     refine ⟨_, rfl, ?_, fun k hk => ?_⟩
     · simpa only [vy, View.offset, Nat.mod_eq_sub_mul_div] using
@@ -78,7 +79,7 @@ theorem copyMatrixRoutine_meets {M : Machine K} {I : Interp Op Tst K}
         exact (Store.get_upd_self hyi _).trans (List.getElem?_eq_getElem hi').symm
       · have hne : Y.2 + vy.offset k ≠ Y.2 + vy.offset i := fun e =>
           hki (View.offset_inj (v := vy) (hpre (by omega))
-            (show k < vy.cells from by change k < cols * rows; omega) hi
+            (show k < vy.cells from (Nat.le_of_lt_succ hk).trans_lt hi) hi
             (Nat.add_left_cancel e))
         simp only [vy, View.offset, Nat.mod_eq_sub_mul_div] at hne
         rw [Store.get_upd_of_idx_ne hne]

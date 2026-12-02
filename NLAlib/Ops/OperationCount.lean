@@ -227,7 +227,8 @@ theorem IExp.eval_le_upper {x idx : List ℕ} {env : List CountPoly} (h : Bounde
   | div a b iha _ =>
     rw [show (IExp.div a b) = a / b from rfl, IExp.eval_div] at he
     obtain ⟨u, hu, he⟩ := Option.bind_eq_some_iff.mp he
-    obtain ⟨w, -, rfl⟩ := Option.map_eq_some_iff.mp he
+    obtain ⟨w, _, he⟩ := Option.bind_eq_some_iff.mp he
+    split at he <;> cases he
     exact (Nat.div_le_self u w).trans (iha hu)
 
 /-- The values of a list of index expressions are at most their upper bounds. -/

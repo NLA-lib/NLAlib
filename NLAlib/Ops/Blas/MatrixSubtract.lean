@@ -72,6 +72,7 @@ theorem subtractMatrixRoutine_meets {M : Machine K} {I : Interp Op Tst K}
       exact Store.get_of_readBlock hcs (by nlinarith [hi]) default
     have hroomi := Store.lt_len_of_get hri
     simp only [v, View.offset, Nat.mod_eq_sub_mul_div] at hri hroomi ⊢
+    obtain ⟨_, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (show rows ≠ 0 by rintro rfl; simp at hi)
     refine wp_call_bin (hI .sub) rfl rfl rfl trivial hri hci rfl hroomi ?_
     refine ⟨_, rfl, ?_, fun k hk => ?_⟩
     · simpa only [v, View.offset, Nat.mod_eq_sub_mul_div] using

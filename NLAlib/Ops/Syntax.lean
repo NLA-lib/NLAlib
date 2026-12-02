@@ -57,7 +57,7 @@ inductive IExp where
   | mul (a b : IExp)
   /-- A truncated difference. -/
   | sub (a b : IExp)
-  /-- A quotient, rounded down (zero when the divisor is zero). -/
+  /-- A quotient rounded down. A zero divisor makes evaluation fail. -/
   | div (a b : IExp)
   deriving DecidableEq, Repr
 
@@ -68,7 +68,7 @@ instance : Mul IExp := ⟨.mul⟩
 instance : Sub IExp := ⟨.sub⟩
 instance : Div IExp := ⟨.div⟩
 
-/-- The value of an index expression; `none` at an unbound variable. -/
+/-- Evaluate an index expression, failing on an unbound variable or a zero divisor. -/
 def eval (idx : List ℕ) : IExp → Option ℕ
   | .var i => idx[i]?
   | .const n => some n
@@ -82,7 +82,7 @@ def eval (idx : List ℕ) : IExp → Option ℕ
     | some x, some y => some (x - y)
     | _, _ => none
   | .div a b => match a.eval idx, b.eval idx with
-    | some x, some y => some (x / y)
+    | some x, some y => if y = 0 then none else some (x / y)
     | _, _ => none
 
 @[simp] theorem eval_var (idx : List ℕ) (i : ℕ) : (var i).eval idx = idx[i]? := rfl
@@ -104,7 +104,8 @@ def eval (idx : List ℕ) : IExp → Option ℕ
   simp only [eval]
   cases a.eval idx <;> cases b.eval idx <;> rfl
 @[simp] theorem eval_div (idx : List ℕ) (a b : IExp) :
-    (a / b).eval idx = (a.eval idx).bind fun x => (b.eval idx).map fun y => x / y := by
+    (a / b).eval idx = (a.eval idx).bind fun x => (b.eval idx).bind fun y =>
+      if y = 0 then none else some (x / y) := by
   change (IExp.div a b).eval idx = _
   simp only [eval]
   cases a.eval idx <;> cases b.eval idx <;> rfl

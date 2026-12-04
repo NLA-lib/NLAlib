@@ -6,6 +6,7 @@ Authors: NLAlib contributors
 module
 
 public import NLAlib.Ops.Catalog.Compare
+public import NLAlib.Ops.Control.While
 public import NLAlib.Ops.Logic
 
 /-!
@@ -16,7 +17,8 @@ A concrete interpretation on natural-number words, with a test (`nz`) and an ind
 
 ## Main results
 
-* `whileFuel` runs while the test holds and **fails** when the fuel is exhausted;
+* The counted loop returns at its cap. The strict loop rejects a still-positive counter.
+  The uncapped loop continues until the counter reaches zero.
 * `bindIdx` binds the number returned and **fails** when it exceeds the bound (nothing is
   clamped);
 * `ite` branches on the test.
@@ -80,17 +82,19 @@ theorem isTest_ctlInterp_nz :
 theorem index_ctlInterp_toNat (x : ℕ × ℕ) (m : Mem ℕ) (v : ℕ) (h : m.store.get x.1 x.2 = some v) :
     ctlInterp.index .toNat [x] m = some v := h
 
-/-- Move the counter in cell `0` to cell `1`, one unit at a time, for at most `5` rounds. -/
-def countdown : Stmt COp CTst :=
-  .whileFuel (.const 5) .nz [] [⟨0, .const 0⟩]
-    (.seq (.call .dec [] [⟨0, .const 0⟩] [⟨0, .const 0⟩])
-      (.call .inc [] [⟨0, .const 1⟩] [⟨0, .const 1⟩])) .skip
+/-- Move one unit between two cells while the first cell is positive. -/
+def countdownLoop : WhileLoop COp CTst :=
+  ⟨.nz, [], [⟨0, .const 0⟩],
+    .seq (.call .dec [] [⟨0, .const 0⟩] [⟨0, .const 0⟩])
+      (.call .inc [] [⟨0, .const 1⟩] [⟨0, .const 1⟩])⟩
 
-/-- The same loop, strict: the run fails if the counter is not zero after `5` rounds. -/
+/-- Move at most five units, returning the partially transferred counts at the cap. -/
+def countdown : Stmt COp CTst := countdownLoop.bounded (.const 5)
+
+/-- The strict variant checks that the guard has stopped by the fifth transfer. -/
 def countdownStrict : Stmt COp CTst :=
-  .whileStrict 0 (.const 5) .nz [] [⟨0, .const 0⟩]
-    (.seq (.call .dec [] [⟨0, .const 0⟩] [⟨0, .const 0⟩])
-      (.call .inc [] [⟨0, .const 1⟩] [⟨0, .const 1⟩]))
+  .whileStrict 0 (.const 5) countdownLoop.query countdownLoop.dims countdownLoop.args
+    countdownLoop.body
 
 /-- Decrement cell `0` while it is not zero, for at most `5` rounds; then add **the number of
 rounds done** to cell `1`: the continuation of the loop is given the round index. -/
@@ -109,6 +113,9 @@ def incIf : Stmt COp CTst :=
 
 /-- The memory with one buffer of two cells holding `a` and `b`. -/
 def twoCells (a b : ℕ) : Mem ℕ := ⟨[[some a, some b]], 0⟩
+
+example : Control.run Empty.elim ctlInterp (fun _ => 0) 8 countdownLoop.control
+    ⟨[], [0]⟩ (twoCells 7 0) = .returned (twoCells 0 7) := by rfl
 
 example : eval ctlInterp (fun _ => 0) countdown ⟨[], [0]⟩ (twoCells 3 0) = some (twoCells 0 3) := by
   rfl

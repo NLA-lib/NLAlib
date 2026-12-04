@@ -436,6 +436,40 @@ OPS_CERTIFICATES_REPORT=sum2Algorithm lake env lean scripts/OpsPrograms.lean
 The fields are explained in the [Ops README](../../NLAlib/Ops/README.md), "What the model must
 also satisfy".
 
+### Choosing control flow
+
+For the execution models, worked examples, and command to run their regressions, see
+[Control, flat memory and RAM execution](../design/Ops-Control-RAM.md).
+
+Use a counted loop for a fixed iteration range. When a routine stops on a memory test and
+the iteration bound follows from a progress proof, define its guard and step once as a
+`WhileLoop`. The rook-pivot search uses `control` for the uncapped algorithm and `bounded`
+for the LU driver's instruction and scratch certificates. Its proof uses `checked` to
+establish that the guard is false even when the final advance reaches the bound.
+[Counter example](../../NLAlib/Ops/Examples/Control.lean) · [Rook search](../../NLAlib/Matrix/Factorizations/LU/RookSearch.lean)
+
+The exact shifted-QR worklist illustrates the other common case. Its existing postcondition
+already proves the stored stack count is zero. Use `WhileLoop.run_of_bounded` with that
+postcondition to obtain the uncapped return at the same memory.
+[Shifted-QR worklist](../../NLAlib/Eigensolvers/ShiftedQR/WorklistLoop.lean)
+
+Use a named `Procedure` when the algorithm calls itself on smaller inputs. Pairwise summation
+defines the leaves, recursive operand views, scratch space and combine step once. Its public
+`pairwiseRun` derives the unfolding height from the input length. The example proves agreement
+with the BLAS profile on both returns and faults. Call `Blas.pairwiseRun I τ n x z m`
+with the input and output views `x` and `z`, each a (buffer, word offset) pair. The proof
+obtains the numerical postcondition and scalar count from that profile. The named program
+performs its size tests through the dimension-query interpreter. The regression checks the
+addition order on an input where
+sequential and pairwise addition give different floating-point results.
+[Shared reduction body](../../NLAlib/Ops/Blas/Sum.lean) · [Named procedure and proofs](../../NLAlib/Ops/Blas/PairwiseControl.lean) · [Regression](../../NLAlibTools/ControlRAMSmoke.lean)
+
+For in-place recursion, the triangular solver proves that a call starting with the first
+`i` rows solved leaves the first `i + count` rows solved. This lets the second call use
+the memory returned by the first. Its public `forwardRun` supplies the logarithmic height
+and its theorem records which words can change.
+[Recursive triangular solve](../../NLAlib/Matrix/Factorizations/TriangularSolve/Recursive.lean)
+
 ## 3. Order of work
 
 1. State the mathematics first: the pure function and the error lemma about values

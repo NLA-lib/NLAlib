@@ -6,6 +6,7 @@ Authors: NLAlib contributors
 module
 
 public import NLAlib.Eigensolvers.ShiftedQR.Output
+public import NLAlib.Ops.Control.While
 public import NLAlib.Ops.Logic.While
 
 /-!
@@ -20,6 +21,7 @@ nonempty partition bound proves that the actual capped loop cannot stop with act
 * `NLAlib.ShiftedQR.WorklistInv`: mathematical and actual stored state of the worklist.
 * `NLAlib.ShiftedQR.WorklistInv.continue_lt`: the partition proves remaining loop fuel.
 * `NLAlib.ShiftedQR.WorklistInv.output`: an empty worklist gives the actual complete output.
+* `NLAlib.ShiftedQR.worklist_control_returns`: uncapped and counted execution agree.
 -/
 
 @[expose] public section
@@ -99,14 +101,17 @@ theorem WorklistInv.init {n : ℕ} {H : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ} 
 
 variable {O Q : Type} [Has CmpTst Q]
 
-/-- The actual count-controlled worklist traversal. The supplied range-processing body is a
-fixed implementation, not an operation or a primitive contract. -/
-def worklistLoop (round : Stmt O Q) : Stmt O Q :=
-  ops% [N, m, k, F, M] (A, Params, St) → (Out, W, R) {
-    while j < 2 * N, (Has.inj CmpTst.isPos) [] (St) {
+/-- The exact worklist runs a range-processing step while its stored stack count is positive.
+The framed step receives the five driver dimensions and six original views. -/
+def worklist (round : Stmt O Q) : WhileLoop O Q :=
+  ⟨Has.inj CmpTst.isPos, [], [⟨2, .var 7⟩],
+    ops% [N, m, k, F, M] (A, Params, St) → (Out, W, R) {
       run round [N, m, k, F, M] (A, Params, St, Out, W, R)
-    } then { skip }
-  }
+    }⟩
+
+/-- Counted realization of the exact worklist used by the driver certificates. -/
+def worklistLoop (round : Stmt O Q) : Stmt O Q :=
+  (worklist round).bounded (.const 2 * .var 0)
 
 /-- A total local range-processing proof composes into a stopped worklist. The invariant's
 partition and progress measure exclude active work at the cap, rather than assuming success
@@ -130,7 +135,7 @@ theorem worklistLoop_writes (round : Stmt O Q) {I : Interp O Q ℝ} (hC : IsCmp 
       (worklistFp (n + 1) a stack out w r)
       (fun μ' => μ'.pos = μ.pos ∧ ∃ j, WorklistInv H τ a stack out j μ' ∧
         μ'.store.get stack.1 stack.2 = some 0) μ := by
-  unfold worklistLoop
+  unfold worklistLoop WhileLoop.bounded worklist
   refine (writes_whileFuel rfl (fun _ => worklistFp (n + 1) a stack out w r)
     (fun _ _ => le_rfl) ⊥
     (fun j μ' => μ'.pos = μ.pos ∧ WorklistInv H τ a stack out j μ')
@@ -165,5 +170,31 @@ theorem worklistLoop_writes (round : Stmt O Q) {I : Interp O Q ℝ} (hC : IsCmp 
       omega
     subst count
     exact Writes.skip ⟨hp, 2 * (n + 1), hi, by simpa using hc⟩
+
+/-- The partition progress bound suffices to execute the uncapped exact worklist. The
+counted driver returns the same full memory, with an empty stack and unchanged tape cursor. -/
+theorem worklist_control_returns (round : Stmt O Q) {I : Interp O Q ℝ} (hC : IsCmp id I)
+    {tape : Tape ℝ} {μ : Mem ℝ} {n m k F M : ℕ} {a p stack out w r : ℕ × ℕ}
+    {H : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ} {τ : ℝ}
+    (hl : μ.Live [a, p, stack, out, w, r]) (hInv : WorklistInv H τ a stack out 0 μ)
+    (hround : ∀ j < 2 * (n + 1), ∀ μ',
+      μ.store.EqOff (worklistFp (n + 1) a stack out w r) μ'.store →
+      WorklistInv H τ a stack out j μ' → ∀ count : ℕ,
+      μ'.store.get stack.1 stack.2 = some (count : ℝ) → 0 < count →
+      Writes .total I tape round (Env.frame [n + 1, m, k, F, M] [a, p, stack, out, w, r])
+        (worklistFp (n + 1) a stack out w r)
+        (fun μ'' => μ''.pos = μ'.pos ∧ WorklistInv H τ a stack out (j + 1) μ'') μ') :
+    let env := Env.frame [n + 1, m, k, F, M] [a, p, stack, out, w, r]
+    ∃ last, Control.run Empty.elim I tape (2 * (n + 1) + 1) (worklist round).control env μ =
+      .returned last ∧ eval I tape (worklistLoop round) env μ = some last ∧
+      last.pos = μ.pos ∧ last.store.get stack.1 stack.2 = some 0 := by
+  intro env
+  obtain ⟨last, run, _, hp, _, _, empty⟩ := worklistLoop_writes round hC hl hInv hround
+  refine ⟨last, (worklist round).run_of_bounded (fuel := IExp.mul (.const 2) (.var 0))
+    (ρ := env) rfl (fun _ _ => rfl) (fun _ _ => rfl) run ?_, run, hp, empty⟩
+  rw [Interp.testAt_eq (d := []) (a := [stack]) rfl rfl]
+  change I.test (Has.inj CmpTst.isPos) [] [stack] last = some false
+  rw [hC.test_isPos empty]
+  simp
 
 end NLAlib.ShiftedQR

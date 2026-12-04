@@ -27,6 +27,24 @@ private abbrev Operation := ScalarOp ⊕ IndexOp
 private def interpreter : Interp Operation Qry Float :=
   withQueries (fun op => op.elim floatMachine.fn (fun _ => floatMachine.indexFn))
 
+-- Run the public initializer on three scratch words, followed by the uncapped loop.
+private def runControl (n k : ℕ) (p : ℕ × ℕ) (initial : Mem Float) : Option (Mem Float) := do
+  let b := initial.store.length
+  let best := (b, 0)
+  let rowMaximum := (b + 1, 0)
+  let candidate := (b + 2, 0)
+  let matrix := (0, 2)
+  let scratch := ((initial.store.push 1).push 1).push 1
+  let τ : Tape Float := fun _ _ => 0
+  let init := NLAlib.LU.rookInitialize (Op := Operation) (Tst := Qry)
+  let state ← NLAlib.Ops.eval interpreter τ init.body
+    (Env.frame [n, k] (init.env [matrix, p, best, rowMaximum, candidate])) ⟨scratch, initial.pos⟩
+  let routine := NLAlib.LU.rookSearch (Op := Operation) (Tst := Qry)
+  let env := Env.frame [n, k] (routine.env [matrix, best, rowMaximum, candidate, p])
+  let .returned out := Control.run Empty.elim interpreter τ (n - k - 1 + 1)
+    NLAlib.LU.rookLoop.control env state | none
+  return ⟨out.store.pop.pop.pop, out.pos⟩
+
 private def check (n k : ℕ) (rs : List Float) (same : Bool)
     (expected : Option (ℕ × ℕ) := none) : Bool := Id.run do
   let source := vals ([409, 419] ++ rs ++ [421])
@@ -37,6 +55,7 @@ private def check (n k : ℕ) (rs : List Float) (same : Bool)
   let some final := NLAlib.Ops.eval interpreter (fun _ _ => 0)
       (NLAlib.LU.rookChoice : Routine Operation Qry).body
       (Env.frame [n, k] [(0, 2), p]) initial | return false
+  let some uncapped := runControl n k p initial | return false
   let some pair := final.store.readBlock p.1 p.2 2 | return false
   let r := (pair.getD 0 0).toUInt64.toNat
   let c := (pair.getD 1 0).toUInt64.toNat
@@ -53,7 +72,8 @@ private def check (n k : ℕ) (rs : List Float) (same : Bool)
     (List.range (buffers.getD b []).length).all fun i =>
       if b == p.1 && p.2 ≤ i && i < p.2 + 2 then true
       else final.store.get b i == (buffers.getD b []).getD i none
-  return indices && maxima && expectedPair && shape && frame && final.pos == 37
+  return indices && maxima && expectedPair && shape && frame && final.pos == 37 &&
+    uncapped.store == final.store && uncapped.pos == final.pos
 
 private def sweep (n seed : ℕ) : Bool :=
   let rs := (List.range (n * n)).map fun t =>

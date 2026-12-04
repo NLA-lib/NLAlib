@@ -239,18 +239,30 @@ section
 
 variable [Has ScalarOp Op] [Has Blas1Op Op]
 
-/-- **Pairwise summation**, recursive: the tree calls `sum`. Index variables: `n`, the offsets of
-`x`, `z`, then the variables of the branches; buffer variables: `x`, `z`, then two scratch
-cells. -/
+/-- The three size cases of the pairwise reduction. The leaves, split point, operand views,
+scratch layout and order of operations are shared by named recursion and the BLAS profile.
+The case dispatcher receives the empty, singleton and split programs in that order. -/
+def sumPairwiseBody {S : Type} (cases : S → S → S → S) (seq : S → S → S)
+    (scratch : IExp → S → S) (scalar : ScalarOp → List Operand → List Operand → S)
+    (recur : List IExp → List Operand → List Operand → S) : S :=
+  let n := IExp.var 0
+  let half := n / .const 2
+  let x : Operand := ⟨0, .var 1⟩
+  let z : Operand := ⟨1, .var 2⟩
+  let left : Operand := ⟨2, .const 0⟩
+  let right : Operand := ⟨2, .const 1⟩
+  cases (scalar (.lit 0) [] [z]) (scalar .copy [x] [z])
+    (scratch (.const 2) (seq (recur [half] [x] [left])
+      (seq (recur [n - half] [⟨0, x.off + half⟩] [right]) (scalar .add [left, right] [z]))))
+
+/-- The BLAS profile instantiates the same reduction with named operation calls as its
+linking points. Index variables are the length and the input and output offsets. -/
 def sumPairwise : Stmt Op Tst :=
-  .seq (.ifZero (.var 0) (.call (Has.inj (ScalarOp.lit 0)) [] [] [⟨1, .var 2⟩]))
-    (.seq (.ifZero (.var 0 - .const 1)
-        (.ifPos (.var 0) (.call (Has.inj ScalarOp.copy) [] [⟨0, .var 1⟩] [⟨1, .var 2⟩])))
-      (.ifPos (.var 0 / .const 2) (.alloc (.const 2)
-        (.seq (.call (Has.inj Blas1Op.sum) [.var 0 / .const 2] [⟨0, .var 1⟩] [⟨2, .const 0⟩])
-          (.seq (.call (Has.inj Blas1Op.sum) [.var 0 - .var 0 / .const 2]
-              [⟨0, .var 1 + .var 0 / .const 2⟩] [⟨2, .const 1⟩])
-            (.call (Has.inj ScalarOp.add) [] [⟨2, .const 0⟩, ⟨2, .const 1⟩] [⟨1, .var 2⟩]))))))
+  sumPairwiseBody
+    (fun empty one split => .seq (.ifZero (.var 0) empty)
+      (.seq (.ifZero (.var 0 - .const 1) (.ifPos (.var 0) one)) (.ifPos (.var 0 / .const 2) split)))
+    .seq .alloc (fun a xs ys => .call (Has.inj a) [] xs ys)
+    (.call (Has.inj Blas1Op.sum))
 
 variable [Inhabited K]
 

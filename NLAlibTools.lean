@@ -5,6 +5,7 @@ import NLAlibTools.CholeskyOpsSmoke
 import NLAlibTools.CholeskyStridedOpsSmoke
 import NLAlibTools.CompleteLUOpsSmoke
 import NLAlibTools.CompletePivotOpsSmoke
+import NLAlibTools.ControlRAMSmoke
 import NLAlibTools.DenseFactorSolveOpsSmoke
 import NLAlibTools.DenseFactorizationEmptyOpsSmoke
 import NLAlibTools.LDLOpsSmoke

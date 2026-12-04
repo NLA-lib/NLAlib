@@ -58,7 +58,8 @@ private theorem stmtPeak_rookChoice_le (n k : ℕ) :
   have h0 (m : ℕ) : (Finset.range m).sup (fun _ : ℕ => 0) = 0 :=
     Finset.sup_eq_zero.mpr (fun _ _ => rfl)
   suffices hh : 1 + (1 + (1 + (n - k + 3))) ≤ n - k + 6 by
-    simpa [rookChoice, rookInitialize, rookSearch, rookAdvance, completeColumn, rookRow,
+    simpa [rookChoice, rookInitialize, rookSearch, rookLoop, WhileLoop.bounded, rookAdvance,
+      completeColumn, rookRow,
       lineChoice, argmaxAbs, absolute, copyStridedRoutine, stmtPeak, ScalarIndex.resources,
       Stmt.alloc, IExp.eval, IExp.evalList, h0] using hh
   omega

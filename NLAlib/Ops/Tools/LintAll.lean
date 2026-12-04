@@ -28,6 +28,11 @@ public import NLAlib.Ops.Profiles.ScalarIndex
 public import NLAlib.Ops.RoutineFramed
 public import NLAlib.Ops.Catalog.GuardedScalar
 public import NLAlib.Ops.Blas.BlockCopy
+public import NLAlib.Ops.Blas.PairwiseControl
+public import NLAlib.Ops.Control.Bounded
+public import NLAlib.Ops.Control.While
+public import NLAlib.Ops.RAM.BinaryAdd
+public import NLAlib.Ops.RAM.CopyReduction
 public import NLAlib.Ops.Blas.CheckedBlockCopy
 public import NLAlib.Ops.Blas.TrapezoidCopyCorrect
 public import NLAlib.Ops.ExecutionAccess

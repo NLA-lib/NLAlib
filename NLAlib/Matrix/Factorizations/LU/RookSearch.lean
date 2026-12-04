@@ -6,9 +6,10 @@ Authors: NLAlib contributors
 module
 
 public import NLAlib.Matrix.Factorizations.LU.RookInitialize
+public import NLAlib.Ops.Control.While
 
 /-!
-# Bounded actual rook search
+# Rook search with a certified iteration bound
 
 The initialized incumbent continues only when the actual row score is strictly larger than
 its column score. The cap is one less than the number of active columns. The finite visited
@@ -17,6 +18,7 @@ maxima. No successful run, computed pivot or host-selected stopping point is ass
 
 ## Main results
 
+* `NLAlib.LU.rookSearch_control_returns` identifies the uncapped and counted results.
 * `NLAlib.LU.rookSearch_meets`: total bounded search from the actual initialization contract.
 -/
 
@@ -29,17 +31,29 @@ open Ops
 variable {K Op Tst : Type} [Has ScalarOp Op] [Has IndexOp Op]
   [Has CmpTst Tst] [Has IdxTst Tst]
 
-/-- Continue only on a strict stored score improvement. Three state words are updated but
-unreported; the caller receives the actual incumbent pair when the bounded search stops. -/
+/-- The rook guard and advance in the routine frame. The incumbent scores occupy the second
+and third ports. The advance reuses the candidate as both input and output. -/
+abbrev rookLoop : WhileLoop Op Tst :=
+  let matrix : Operand := ⟨0, .var 2⟩
+  let best : Operand := ⟨1, .var 3⟩
+  let rowMaximum : Operand := ⟨2, .var 4⟩
+  let candidate : Operand := ⟨3, .var 5⟩
+  let pivot : Operand := ⟨4, .var 6⟩
+  ⟨Has.inj CmpTst.lt, [], [best, rowMaximum],
+    .frame [.var 0, .var 1] [matrix, candidate, candidate, best, rowMaximum, pivot]
+      rookAdvance.body⟩
+
+/-- Counted realization used by the LU driver. The same guard and advance give the
+uncapped program `rookLoop.control`. -/
 def rookSearch : Routine Op Tst :=
   routine% [n, k] (R : n * n, best : 1, rowMaximum : 1, candidate : 1, p : 2) →
-      (unreported best, unreported rowMaximum, unreported candidate, p) {
-    while step < n - k - 1, (Has.inj CmpTst.lt) [] (best, rowMaximum) {
-      run rookAdvance [n, k] (R, candidate, best, rowMaximum, p)
-    } then {
-      skip
-    }
-  }
+      (unreported best, unreported rowMaximum, unreported candidate, p) :=
+    rookLoop.bounded (.var 0 - .var 1 - .const 1)
+
+private abbrev searchBound := IExp.var 0 - .var 1 - .const 1
+
+private abbrev checkedSearch : Routine Op Tst :=
+  { rookSearch (Op := Op) (Tst := Tst) with body := rookLoop.checked searchBound }
 
 variable [Inhabited K]
 
@@ -58,11 +72,11 @@ def rookSearchSpec (dec : K → ℝ) (bound : ℕ) : Routine.Spec K where
 /-- The bounded alternating search executes from its actual initialized state. Strict growth
 visits a fresh active column each time, so reaching the cap rules out another improvement.
 The source is read only and all reported indices are taken from stored words. -/
-theorem rookSearch_meets {M : Machine K} {I : Interp Op Tst K} {dec : K → ℝ}
+private theorem checkedSearch_meets {M : Machine K} {I : Interp Op Tst K} {dec : K → ℝ}
     {u : ℝ} {bound : ℕ} (hI : IsScalar M I) (hcmp : IsCmp dec I)
     (hlit : IsIndexLit M I) (hQ : IsToNat dec I) (hM : StdModel u dec M)
     (hNat : IsExactNatLit dec M bound) :
-    (rookSearch (Op := Op) (Tst := Tst)).Meets I (rookSearchSpec dec bound) := by
+    (checkedSearch (Op := Op) (Tst := Tst)).Meets I (rookSearchSpec dec bound) := by
   routine_intro [n, k] (R, best, rowMaximum, candidate, p) reads (rs, bs, ass, ds, ps)
   obtain ⟨b, hb, rfl⟩ := Store.readBlock_one_eq_some.mp hbs
   obtain ⟨a, ha, rfl⟩ := Store.readBlock_one_eq_some.mp hass
@@ -106,15 +120,55 @@ theorem rookSearch_meets {M : Machine K} {I : Interp Op Tst K} {dec : K → ℝ}
         hb' ha' hd' (by simpa using Store.get_of_readBlock hps' (by omega : 0 < 2) default)
         (by simpa using Store.get_of_readBlock hps' (by omega : 1 < 2) default)⟩
     · simp only [hbetter, decide_false, Bool.false_eq_true, ite_false]
-      exact Writes.skip (IsRookPrefix.return_of_stop hs hb ha (le_of_not_gt hbetter)
+      apply wp_of_run (m' := μ)
+        (by simp [eval, IExp.evalList, Operand.evalList, Operand.eval, Env.frame, Env.pushIdx,
+          IExp.eval, hcmp.test_lt hb ha, hbetter])
+      refine ⟨Store.EqOff.refl _ _, ?_⟩
+      exact (IsRookPrefix.return_of_stop hs hb ha (le_of_not_gt hbetter)
         (Store.Below.refl μ.store.length μ.store)
         (by rw [hfr.length_eq]; exact hl.2.2.2.2) hpos _)
   · intro μ hfr ⟨hpos, hs⟩
     obtain ⟨b, a, hb, ha⟩ := hs.exists_score_words
     have hstop := hs.dec_le_of_cap
       (by change n - k ≤ n - k - 1 + 1; omega) hb ha
-    exact Writes.skip (IsRookPrefix.return_of_stop hs hb ha hstop
+    apply wp_of_run (m' := μ)
+      (by simp [eval, IExp.evalList, Operand.evalList, Operand.eval, Env.frame, Env.pushIdx,
+        IExp.eval, hcmp.test_lt hb ha, not_lt.mpr hstop])
+    refine ⟨Store.EqOff.refl _ _, ?_⟩
+    exact (IsRookPrefix.return_of_stop hs hb ha hstop
       (Store.Below.refl μ.store.length μ.store)
         (by rw [hfr.length_eq]; exact hl.2.2.2.2) hpos _)
+
+/-- The driver receives the same verified pivot and memory frame when the extra exit check
+is erased from counted execution. -/
+theorem rookSearch_meets {M : Machine K} {I : Interp Op Tst K} {dec : K → ℝ}
+    {u : ℝ} {bound : ℕ} (hI : IsScalar M I) (hcmp : IsCmp dec I)
+    (hlit : IsIndexLit M I) (hQ : IsToNat dec I) (hM : StdModel u dec M)
+    (hNat : IsExactNatLit dec M bound) :
+    (rookSearch (Op := Op) (Tst := Tst)).Meets I (rookSearchSpec dec bound) := by
+  intro d args τ m xs hnd hlen live sep reads pre room
+  obtain ⟨out, ok, frame, post⟩ :=
+    checkedSearch_meets hI hcmp hlit hQ hM hNat d args τ m xs hnd hlen live sep reads pre room
+  exact ⟨out, rookLoop.eval_bounded_of_checked ok, frame, post⟩
+
+/-- From the routine's ordinary admission conditions the uncapped search returns exactly the
+driver's memory, within one final guard test of the active-column advance bound. -/
+theorem rookSearch_control_returns {M : Machine K} {I : Interp Op Tst K} {dec : K → ℝ}
+    {u : ℝ} {bound : ℕ} (hI : IsScalar M I) (hcmp : IsCmp dec I)
+    (hlit : IsIndexLit M I) (hQ : IsToNat dec I) (hM : StdModel u dec M)
+    (hNat : IsExactNatLit dec M bound) (n k : ℕ) (R best rowMaximum candidate p : ℕ × ℕ)
+    (τ : Tape K) (m : Mem K) (xs : List (List K)) :
+    let args := [R, best, rowMaximum, candidate, p]
+    let routine := rookSearch (Op := Op) (Tst := Tst)
+    m.Live args → routine.SeparatedAt [n, k] args → routine.readAt m [n, k] args = some xs →
+    (rookSearchSpec dec bound).pre [n, k] (τ.shift m.pos) xs → routine.RoomAt m [n, k] args →
+    let env := Env.frame [n, k] [R, best, rowMaximum, candidate, p, best, rowMaximum, candidate, p]
+    ∃ out, Control.run Empty.elim I τ (n - k - 1 + 1) rookLoop.control env m = .returned out ∧
+      eval I τ rookSearch.body env m = some out := by
+  intro args routine live sep reads pre room
+  obtain ⟨out, ok, _, _⟩ := checkedSearch_meets hI hcmp hlit hQ hM hNat [n, k]
+    [R, best, rowMaximum, candidate, p] τ m xs rfl rfl live sep reads pre room
+  exact ⟨out, rookLoop.run_of_checked (fuel := searchBound) rfl (fun _ _ => rfl)
+    (fun _ _ => rfl) ok, rookLoop.eval_bounded_of_checked ok⟩
 
 end NLAlib.LU

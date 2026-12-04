@@ -1093,6 +1093,7 @@ public import NLAlib.Matrix.Factorizations.TriangularSolve.Factors
 public import NLAlib.Matrix.Factorizations.TriangularSolve.LDL
 public import NLAlib.Matrix.Factorizations.TriangularSolve.Pivoted
 public import NLAlib.Matrix.Factorizations.TriangularSolve.PivotedValues
+public import NLAlib.Matrix.Factorizations.TriangularSolve.Recursive
 public import NLAlib.Matrix.Factorizations.TriangularSolve.Routine
 public import NLAlib.Matrix.Factorizations.TriangularSolve.Substitution
 public import NLAlib.Matrix.Factorizations.TriangularSolve.Upper
@@ -1142,6 +1143,7 @@ public import NLAlib.Matrix.FinitePrecision.OpsSampling
 public import NLAlib.Matrix.FinitePrecision.OpsSamplingMeasurable
 public import NLAlib.Matrix.FinitePrecision.OpsUnitarySimilarity
 public import NLAlib.Matrix.FinitePrecision.ProductRounded
+public import NLAlib.Matrix.FinitePrecision.RAM
 public import NLAlib.Matrix.FinitePrecision.RefinementRun
 public import NLAlib.Matrix.FinitePrecision.ResidualGap
 public import NLAlib.Matrix.FinitePrecision.RootsRounded
@@ -1166,6 +1168,7 @@ public import NLAlib.Matrix.FinitePrecision.StoredProducts
 public import NLAlib.Matrix.FinitePrecision.TapeRounding
 public import NLAlib.Matrix.FinitePrecision.Traces
 public import NLAlib.Matrix.FinitePrecision.VectorErrors
+public import NLAlib.Matrix.FinitePrecision.WordAdd
 public import NLAlib.Matrix.FinitePrecision.WordRepresentation
 public import NLAlib.Matrix.Functions.AbsoluteValue
 public import NLAlib.Matrix.Functions.Complexification
@@ -1433,6 +1436,7 @@ public import NLAlib.Ops.Blas.MaxAbs
 public import NLAlib.Ops.Blas.Mixed
 public import NLAlib.Ops.Blas.NormSq
 public import NLAlib.Ops.Blas.Pair
+public import NLAlib.Ops.Blas.PairwiseControl
 public import NLAlib.Ops.Blas.Power
 public import NLAlib.Ops.Blas.Sampling
 public import NLAlib.Ops.Blas.ScalarProductRoutine
@@ -1481,6 +1485,9 @@ public import NLAlib.Ops.ContextRun
 public import NLAlib.Ops.ContextSemantics
 public import NLAlib.Ops.ContextWork
 public import NLAlib.Ops.Contract
+public import NLAlib.Ops.Control.Bounded
+public import NLAlib.Ops.Control.Procedures
+public import NLAlib.Ops.Control.While
 public import NLAlib.Ops.Counted
 public import NLAlib.Ops.CountedLoop
 public import NLAlib.Ops.Dependence
@@ -1632,6 +1639,10 @@ public import NLAlib.Ops.Profiles.StoredDense
 public import NLAlib.Ops.Profiles.StoredDenseRounded
 public import NLAlib.Ops.Profiles.StoredRoutine
 public import NLAlib.Ops.Profiles.StoredScalar
+public import NLAlib.Ops.RAM.BinaryAdd
+public import NLAlib.Ops.RAM.CopyReduction
+public import NLAlib.Ops.RAM.Machine
+public import NLAlib.Ops.RAM.StridedCopy
 public import NLAlib.Ops.Randomized
 public import NLAlib.Ops.Reference.Accounting
 public import NLAlib.Ops.Reference.Equivalence

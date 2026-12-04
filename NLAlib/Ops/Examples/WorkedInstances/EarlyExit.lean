@@ -107,7 +107,8 @@ noncomputable def capTrace : List C :=
 /-- The tree allocates nothing and its operations need no workspace. -/
 theorem staticPeak_program (d : Fin 0 → ℕ) : staticPeak resources program d = 0 := by
   rw [staticPeak_eq, resources.queryReserve_of_zero (fun _ _ => rfl), Nat.add_zero]
-  simp [program, countdown, stmtPeak, resources, IExp.eval, IExp.evalList]
+  simp [program, countdown, WhileLoop.bounded, countdownLoop, stmtPeak, resources, IExp.eval,
+    IExp.evalList]
 
 /-- Every successful run of the program uses no scratch. -/
 theorem peak_eq_zero {d : Fin 0 → ℕ} {m : Mem ℕ} {st : St (COp ⊕ Bookkeeping) CTst ℕ}
@@ -124,7 +125,7 @@ theorem exec_stop : ∃ st,
       (twoCells 2 0) = some st ∧ st.mem = twoCells 0 2 ∧
       st.cost = stopTrace.foldl (· + ·) 0 :=
     ⟨_, rfl, rfl, by
-      simp only [St.tick, St.init, St.reserveQueries, stopTrace, entry, round, leave,
+      simp only [countdownLoop, St.tick, St.init, St.reserveQueries, stopTrace, entry, round, leave,
         address, List.cons_append, List.nil_append, List.foldl_cons, List.foldl_nil]⟩
   obtain ⟨st, he, hm, hc⟩ := h
   exact ⟨st, he, hm, hc, peak_eq_zero he⟩
@@ -138,7 +139,7 @@ theorem exec_cap : ∃ st,
       (twoCells 7 0) = some st ∧ st.mem = twoCells 2 5 ∧
       st.cost = capTrace.foldl (· + ·) 0 :=
     ⟨_, rfl, rfl, by
-      simp only [St.tick, St.init, St.reserveQueries, capTrace, entry, round, leave,
+      simp only [countdownLoop, St.tick, St.init, St.reserveQueries, capTrace, entry, round, leave,
         address, List.cons_append, List.nil_append, List.foldl_cons, List.foldl_nil]⟩
   obtain ⟨st, he, hm, hc⟩ := h
   exact ⟨st, he, hm, hc, peak_eq_zero he⟩

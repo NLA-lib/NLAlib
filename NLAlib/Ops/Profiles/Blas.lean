@@ -207,18 +207,18 @@ theorem sumPairwise_accounts (I : Interp Op Tst K) :
     obtain ⟨n, rfl⟩ := List.length_eq_one_iff.mp hd
     obtain ⟨a, b, rfl⟩ := List.length_eq_two.mp ho
     refine ⟨by simp [NLAlib.Ops.sumPairwiseRoutine, Routine.impl, routineNF,
-      NLAlib.Ops.sumPairwise, Stmt.ifPos, Stmt.ifZero, stmtCost, useCost,
+      NLAlib.Ops.sumPairwise, sumPairwiseBody, Stmt.ifPos, Stmt.ifZero, stmtCost, useCost,
       sumPairwiseCost, h, mul_smul, add_assoc], ?_⟩
     rcases Nat.lt_or_ge n 2 with hn | hn
     · have h0 : n / 2 = 0 := by omega
       simp [NLAlib.Ops.sumPairwiseRoutine, Routine.impl, routineNF, NLAlib.Ops.sumPairwise,
-        Stmt.ifPos, Stmt.ifZero, stmtPeak, ws, h, h0]
+        sumPairwiseBody, Stmt.ifPos, Stmt.ifZero, stmtPeak, ws, h, h0]
     · have h1 : 1 - (1 - n / 2) = 1 := by omega
       have h2 : 1 - n = 0 := by omega
       have h3 : 1 - (n - 1) = 0 := by omega
       have := pairWs_step hn
       simp [NLAlib.Ops.sumPairwiseRoutine, Routine.impl, routineNF, NLAlib.Ops.sumPairwise,
-        Stmt.ifPos, Stmt.ifZero, stmtPeak, ws, h, h1, h2, h3]
+        sumPairwiseBody, Stmt.ifPos, Stmt.ifZero, stmtPeak, ws, h, h1, h2, h3]
       omega
   · intro o o' hT d
     simp only [sumPairwiseTable] at hT

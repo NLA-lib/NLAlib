@@ -22,3 +22,4 @@ import NLAlibTools.PivotedSolveOpsSmoke
 import NLAlibTools.RookLUOpsSmoke
 import NLAlibTools.RookPivotOpsSmoke
 import NLAlibTools.SolveInPlaceOpsSmoke
+import NLAlibTools.SpectralSubdivisionOpsSmoke

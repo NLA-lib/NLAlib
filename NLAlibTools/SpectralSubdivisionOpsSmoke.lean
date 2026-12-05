@@ -1,0 +1,124 @@
+/-
+Copyright (c) 2026 NLAlib contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: NLAlib contributors
+-/
+import NLAlib.Eigensolvers.SpectralSubdivision.Alg
+import NLAlib.Eigensolvers.SpectralSubdivision.Schedule
+import NLAlib.Ops.Tools.Machines
+
+/-!
+# Executing spectral subdivision on stored complex matrices
+
+The diagnostic dense backend supplies complex multiplication and full QR. Every grid decision,
+Newton row solve, similarity update and exceptional return executes the library's Ops tree.
+-/
+
+set_option linter.hashCommand false
+
+namespace NLAlibTools.SpectralSubdivisionOpsSmoke
+
+open NLAlib.Ops NLAlib.Ops.Tools NLAlib.SpectralSubdivision
+
+private abbrev Word := Float × Float
+private abbrev Mat (m n : ℕ) := Matrix (Fin m) (Fin n) Word
+
+private def plus (a b : Word) : Word := (a.1 + b.1, a.2 + b.2)
+private def minus (a b : Word) : Word := (a.1 - b.1, a.2 - b.2)
+private def times (a b : Word) : Word := (a.1*b.1 - a.2*b.2, a.1*b.2 + a.2*b.1)
+private def conj (a : Word) : Word := (a.1, -a.2)
+private def normSq (a : Word) : Float := a.1*a.1 + a.2*a.2
+
+private def multiply {l m n : ℕ} (A : Mat l m) (B : Mat m n) : Mat l n := fun i j =>
+  (List.ofFn fun k => times (A i k) (B k j)).foldl plus (0, 0)
+
+private def adjoint {m n : ℕ} (A : Mat m n) : Mat n m := fun i j => conj (A j i)
+
+private def project (basis : List (List Word)) (v : List Word) : List Word :=
+  basis.foldl (fun rest q =>
+    let c := (List.zipWith (fun x y => times (conj x) y) q rest).foldl plus (0, 0)
+    List.zipWith (fun x y => minus x (times y c)) rest q) v
+
+-- Complete a thin QR with coordinate vectors, including at a zero pivot.
+private def qr {m n : ℕ} (A : Mat m n) : Mat m m × Mat m n := Id.run do
+  let mut columns : List (List Word) := []
+  let coords : List (List Word) := List.ofFn fun (k : Fin m) =>
+    List.ofFn fun (i : Fin m) => if i == k then (1, 0) else (0, 0)
+  for j in [:m] do
+    let source := if h : j < n then [List.ofFn fun i => A i ⟨j,h⟩] else []
+    for v in source ++ coords do
+      let w := project columns v
+      let s := (w.map normSq).sum.sqrt
+      if s > 1e-12 then
+        columns := columns ++ [w.map fun z => (z.1 / s, z.2 / s)]
+        break
+  let Q : Mat m m := fun i j => (columns.getD j []).getD i (0, 0)
+  return (Q, multiply (adjoint Q) A)
+
+private def interp : Interp DenseOp Qry Float :=
+  withQueries (denseFunctions floatMachine (EntryCodec.pair Float) multiply qr)
+
+private def run (n depth steps : ℕ) (a : List Float) (tape : Tape Float)
+    (scales : List Float := [0, 0]) : Option (List Float × List Float × Float × ℕ) := do
+  let initial : Mem Float := ⟨[vals a, vals scales, blank (2*n*n), blank (2*n*n), blank 1], 0⟩
+  let env := Program.environment (b := 5) ![n, depth, steps]
+  let final ← eval interp tape schurProgram.body env initial
+  guard (final.store.length == 5 && (← final.store.readBlock 0 0 a.length) == a)
+  return (← final.store.readBlock 2 0 (2*n*n), ← final.store.readBlock 3 0 (2*n*n),
+    ← final.store.get 4 0, final.pos)
+
+private def fixedTape : Tape Float := fun i s =>
+  if s == Stream.unif then 0.25 else Float.ofNat ((i*i + 3*i + 5) % 13) / 7 - 0.5
+
+private def accurate (n : ℕ) (a : List Float) (depth draws : ℕ)
+    (scales : List Float := [0, 0]) (steps : ℕ := 8) (squaredTolerance : Float := 1e-16) :
+    Bool := Id.run do
+  let some (q,t,0,pos) := run n depth steps a fixedTape scales | return false
+  let decode := (EntryCodec.pair Float).matrix n n
+  let Q := decode q
+  let T := decode t
+  let result := multiply (multiply Q T) (adjoint Q)
+  let gram := multiply (adjoint Q) Q
+  return pos == draws && (List.finRange n).all fun i => (List.finRange n).all fun j =>
+    (i ≤ j || T i j == (0, 0)) &&
+    normSq (minus (result i j) (decode a i j)) < squaredTolerance &&
+    normSq (minus (gram i j) (if i == j then (1,0) else (0,0))) < squaredTolerance
+
+-- Exact rational preparation rounds 3/20 down to 1/8. Caps and scales are
+-- independently calculated from the source schedule for this request.
+#guard schedule? 2 (3/20) (1/4) == some ⟨96, 69, 1/2048, 1/35184372088832⟩
+#guard (schedule? 0 (1/8) (1/4)).isNone && (schedule? 2 (1/2) (1/4)).isNone &&
+  (schedule? 2 (1/8) 0).isNone
+
+-- Exercise the full request-to-output path, with nonzero perturbation amplitude.
+#guard match schedule? 2 (3/20) (1/4) with
+  | some c => accurate 2 [-0.5,0,0.25,0.125,0,0,0.5,0] c.depth 14
+      [ratToFloat c.amplitude, ratToFloat c.spacing] c.steps 1e-6
+  | none => false
+
+-- The scalar path preserves both components and draws nothing.
+#guard run 1 0 0 [2,-3] fixedTape == some ([1,0], [2,-3], 0, 0)
+#guard run 0 0 0 [] fixedTape == some ([], [], 0, 0)
+
+-- A nonnormal lower triangular input forces a nontrivial similarity. The second input
+-- needs the horizontal cut after an empty vertical half.
+#guard accurate 2 [-0.5,0, 0.25,0.125, 0,0, 0.5,0] 1 14
+#guard accurate 2 [0.25,-0.5, 0.25,0.125, 0,0, 0.25,0.5] 2 14
+
+-- One negative and two positive real parts. On the next level only the positive block
+-- splits, while its couplings to the first Schur vector must be updated. Both sampled
+-- grid offsets and the initial perturbation are nonzero.
+#guard accurate 3 [-0.5,0.1, 0.1,0.1, 0.05,-0.1,
+                    0,0, 0.25,-0.5, 0.1,0.05,
+                    0,0, 0,0, 0.25,0.5] 2 30 [1e-11, 0.125]
+
+-- A zero pivot and an exhausted depth each return the specified pair and failure flag.
+private def fallback : Option (List Float × List Float × Float × ℕ) :=
+  some ([1,0,0,0,0,0,1,0], List.replicate 8 0, (1 : Float), 10)
+#guard run 2 1 4 (List.replicate 8 0) fixedTape == fallback
+#guard run 2 0 4 [1,0,0,0,0,0,1,0] fixedTape == fallback
+
+-- With no Newton steps, the projector trace is 1.5 and fails the rank gate.
+#guard run 2 1 0 [-0.5,0,0,0,0,0,-0.5,0] fixedTape == fallback
+
+end NLAlibTools.SpectralSubdivisionOpsSmoke

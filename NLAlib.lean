@@ -350,6 +350,9 @@ public import NLAlib.Eigensolvers.SpectralBisection.Workspace
 public import NLAlib.Eigensolvers.SpectralBisection.ZeroWork
 public import NLAlib.Eigensolvers.SpectralBisectionSamples
 public import NLAlib.Eigensolvers.SpectralBisectionSamples.Lazy
+public import NLAlib.Eigensolvers.SpectralSubdivision.Alg
+public import NLAlib.Eigensolvers.SpectralSubdivision.Schedule
+public import NLAlib.Eigensolvers.SpectralSubdivision.Split
 public import NLAlib.Estimation.Spectral.RandomStart
 public import NLAlib.Estimation.Spectral.SpectralDensity
 public import NLAlib.Estimation.Spectral.SpectralDensitySphere

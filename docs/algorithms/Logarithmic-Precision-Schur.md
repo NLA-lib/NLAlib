@@ -61,7 +61,7 @@ projectors of nonnormal matrices.
 With order $n$, depth cap $L$ and Newton cap $c$, every returned execution, including a
 fallback, uses at most
 $$
-Lc(115n^4+814n^3+1323n^2+741n)+L(279n^3+686n^2+929n+174)+166n^2+29n+243
+Lc(115n^4+814n^3+1323n^2+741n)+L(279n^3+685n^2+929n+174)+166n^2+29n+243
 $$
 Ops instructions. The bound charges each dense kernel call once and charges every scanned
 block slot at the full order. The rational output check runs separately. The five supplied buffers occupy $6n^2+3$ abstract cells, including the initially blank outputs.

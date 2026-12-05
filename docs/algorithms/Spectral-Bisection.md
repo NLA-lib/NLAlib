@@ -4,6 +4,9 @@ Spectral bisection approximates the diagonalization of a Hermitian matrix by rep
 splitting its spectrum. The implementation stores node matrices, bases and outputs in arenas,
 processes one depth at a time, and assembles the children on the way back up.
 
+For a general complex input, [Colbrook's logarithmic-precision Schur algorithm](Logarithmic-Precision-Schur.md)
+returns a nearly unitary basis and an upper triangular factor.
+
 The fixed [Ops program](../../NLAlib/Eigensolvers/SpectralBisection/Alg.lean) has a checked
 [total execution theorem](../../NLAlib/Eigensolvers/SpectralBisection/Solve.lean) and
 [output/resource certificate](../../NLAlib/Eigensolvers/SpectralBisection/WorkCertification.lean).

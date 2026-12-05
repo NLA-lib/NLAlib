@@ -152,9 +152,9 @@ states the rules.
    of such a certificate is a count of calls of them.
    Derive the public certificate with `Ops.Routine.Domain.algorithm` against a
    stated `Specification`, and state what it says in a `_checked` theorem: the proposition
-   `Ops.Inputs.Checked` of the certificate (proved by `Ops.Inputs.checked_all`;
-   it includes every resource bound, the resident memory among them),
-   or a form with the output on values (`Ops.Mem.Holds`: a buffer holds a value). Its docstring
+   `Ops.Inputs.ExecutionGuarantees` of the certificate, proved by `Ops.Inputs.executionGuarantees`,
+   or a decoded numerical statement using `Ops.Algorithm.ExecutionResult`. Both give the
+   abstract result and the checked result on an admitted finite machine. Its docstring
    says what a reader checks beyond it: the declared oracles, or the probability theorem that
    carries the accuracy when the deterministic claim is termination. A counted certificate,
    `countedAlgorithm`, is that certificate with
@@ -181,6 +181,14 @@ heartbeat rule: an override is allowed only with a comment that says what is exp
 Canonical execution checks input formats and operation admission, then counts original calls,
 queries, index evaluation, addressing, control, allocation and release. Allocation counts carry
 `[format.bytes, elementCount]`; abstract cells do not become physical fp64 bytes by renaming.
+
+Use `TypedMemory.Model V R` when buffers hold different Lean types. Declare the storage
+signature and prices in `R`, then give each operation a `TypedMemory.Block` implementing that
+signature. For a cast from `lo` to `hi`, its function receives a block of `V lo` and returns
+a block of `V hi`. A separate operation can read and write `hi` while rounding internally
+to `lo`. Construct buffers with `TypedMemory.buffer` and launch with `TypedMemory.run`.
+[Example with conversion prices and mixed accumulation](../../NLAlibTools/MixedPrecisionSmoke.lean)
+
 Primitive and query workspace are additional declared charges. Certificates bound full counts,
 work, sequential span, scratch payload and initial-plus-scratch payload.
 

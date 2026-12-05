@@ -67,8 +67,8 @@ def exactCallDegree : ℕ :=
 def exactCallArity : ℕ :=
   (deflationProgram scalarDecouple).body.instrument.callArity
 
-/-- The structural coefficient of this fixed complete instrumented tree is 17109. -/
-theorem exactWorkCoefficient_eq : exactWorkCoefficient = 17109 := by kernel_rfl
+/-- The structural coefficient of this fixed complete instrumented tree is 17205. -/
+theorem exactWorkCoefficient_eq : exactWorkCoefficient = 17205 := by kernel_rfl
 
 /-- The slot-sensitive full-program work exponent is fourteen. -/
 theorem exactWorkDegree_eq : exactWorkDegree = 14 := by kernel_rfl
@@ -94,12 +94,12 @@ def exactTreeWork (kernelWork : EigenvalueKernelOp → List ℕ → ℕ)
     (1 + spectralWorkEnvelope kernelWork exactCallArity (exactWorkBase d ^ exactCallDegree))
 
 /-- Full work majorant: a polynomial of degree fourteen in the five natural parameters with
-coefficient 17109, multiplied by one plus the explicit finite spectral-cost envelope at primitive
+coefficient 17205, multiplied by one plus the explicit finite spectral-cost envelope at primitive
 arity two and dimension degree five. It is stated with its numerals, so the bound of a
 certificate is an explicit expression in the sizes. -/
 def exactPolynomialWork (kernelWork : EigenvalueKernelOp → List ℕ → ℕ)
     (d : Fin 5 → ℕ) : ℕ :=
-  17109 * exactWorkBase d ^ 14 *
+  17205 * exactWorkBase d ^ 14 *
     (1 + spectralWorkEnvelope kernelWork 2 (exactWorkBase d ^ 5))
 
 /-- The numerals of the work majorant are those of the actual instrumented tree: coefficient,
@@ -110,11 +110,11 @@ theorem exactTreeWork_eq (kernelWork : EigenvalueKernelOp → List ℕ → ℕ)
   simp only [exactTreeWork, exactPolynomialWork, exactWorkCoefficient_eq, exactWorkDegree_eq,
     exactCallArity_eq, exactCallDegree_eq]
 
-/-- The complete numeric work expression has coefficient 17109, work degree fourteen,
+/-- The complete numeric work expression has coefficient 17205, work degree fourteen,
 primitive arity two and primitive dimension degree five. -/
 theorem exactPolynomialWork_eq (kernelWork : EigenvalueKernelOp → List ℕ → ℕ)
     (d : Fin 5 → ℕ) :
-    exactPolynomialWork kernelWork d = 17109 * exactWorkBase d ^ 14 *
+    exactPolynomialWork kernelWork d = 17205 * exactWorkBase d ^ 14 *
       (1 + spectralWorkEnvelope kernelWork 2 (exactWorkBase d ^ 5)) := rfl
 
 private theorem exact_initial_indices_le (d : Fin 5 → ℕ) :

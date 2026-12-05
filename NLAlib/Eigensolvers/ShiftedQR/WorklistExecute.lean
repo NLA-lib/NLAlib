@@ -44,7 +44,7 @@ conditioning and iteration/grid parameters imply all local progress and capacity
 The substituted decoupling theorem is about the fixed scalar implementation on one block.
 A fragment of `NLAlib.ShiftedQR.deflationRoutine`. -/
 theorem worklistSolve_writes {Mch : Machine ℝ} {I : Interp O Q ℝ}
-    (hS : IsScalar Mch I) (hE : ExactModel id Mch) (hL : IsIndexLit Mch I)
+    (hS : IsScalar Mch I) (hE : ExactModel id Mch) (hL : IsIndexLit Mch I) (hcopy : IsIndexCopy I)
     (hQ : IsToNat id I) (hC : IsCmp id I)
     {θ : ℝ} {K : KernelRoutines θ} (hK : IsEigenvalueKernels K I)
     (D : Stmt O Q) (hD : DecouplingContract θ D I)
@@ -84,7 +84,7 @@ theorem worklistSolve_writes {Mch : Machine ℝ} {I : Interp O Q ℝ}
   have hInv := WorklistInv.init (out := out) (τ := τ) hHess hA₁ hSt₁
   have hloop := worklistLoop_writes (worklistRound D) (tape := tape)
     (m := m) (k := 2 ^ m) (F := F) (M := M) hC hG₁.live hInv
-    (fun j _ μ' hfr hi count hc hpos => worklistRound_writes (tape := tape)
+    (fun j _ μ' hfr hi count hc hpos => worklistRound_writes (hcopy := hcopy) (tape := tape)
       hS hE hL hQ hK D hD (hG₁.of_eqOff hfr) hi hGlobal hτ hM
       (hfr.keep (Store.readsOnly_readBlock _ _ _ _) hG₁.disj_params hParams₁) hc hpos)
   refine (hloop.in_frame rfl rfl hG₁.live).mono le_rfl ?_

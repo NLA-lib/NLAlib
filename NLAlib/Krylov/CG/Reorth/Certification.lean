@@ -5,6 +5,7 @@ Authors: NLAlib contributors
 -/
 module
 
+public import NLAlib.Ops.FiniteCertificate
 public import NLAlib.Krylov.CG.Reorth.Solve
 public import NLAlib.Krylov.CG.Standard
 public import NLAlib.Krylov.CG.Reorth.ZeroStart
@@ -152,7 +153,7 @@ interpretation satisfying the contracts of the model and every tape, the run of 
 from the supplied buffers succeeds within the scratch, the budget, the work, the span and the
 memory of the
 specification, and its final memory satisfies the output condition
-(`NLAlib.Ops.Inputs.Checked`). The matrix is not in memory:
+(`NLAlib.Ops.Inputs.ExecutionGuarantees`). The matrix is not in memory:
 it is reached only through the products of the model, and the work is counted in those
 products and the vector operations. -/
 theorem algorithm_checked
@@ -161,8 +162,8 @@ theorem algorithm_checked
     (work scratch : List ℕ → ℕ)
     (hresources : model.resources = Standard.resources model.scheme cost work scratch)
     (hOp : model.ReadsOperator (inputs (K := K) domain admitted) fun _ A => A) :
-    (inputs (K := K) domain admitted).Checked
+    (inputs (K := K) domain admitted).ExecutionGuarantees
       (algorithm model hExact cost work scratch hresources hOp) :=
-  (inputs (K := K) domain admitted).checked_all _
+  (inputs (K := K) domain admitted).executionGuarantees _
 
 end NLAlib.Krylov.CG.Reorth.Certification

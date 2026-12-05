@@ -12,7 +12,7 @@ public import NLAlib.Ops.Profiles.ExactLinear
 # Exact scalar operation model for linear-algebra implementations
 
 This collection replaces the level-one vector group by explicit scalar conjugation.
-Matrix-vector application, sampling and dimension literals retain their declared groups.
+Matrix-vector application, sampling and index operations retain their declared groups.
 There are no BLAS operation names in this signature. Dense and sparse matvec profiles can
 further lower its stored-operator group to scalar arithmetic.
 
@@ -27,7 +27,7 @@ further lower its stored-operator group to scalar arithmetic.
 
 namespace NLAlib.Ops.ExactScalarLinear
 
-/-- Scalar field operations and conjugation, stored matvec, sampling and dimension literals. -/
+/-- Scalar field operations and conjugation, stored matvec, sampling and index operations. -/
 abbrev Operation := RCLikeStar.Operation ⊕ (StoredOperatorOp ⊕ (SampleOp ⊕ IndexOp))
 
 instance : Has ScalarOp Operation := Has.sumLeft _ RCLikeStar.Operation _ inferInstance
@@ -55,7 +55,7 @@ noncomputable def functions (dataLength : ℕ → ℕ → ℕ)
   | .inl (.inr o) => RCLikeStar.functions o
   | .inr (.inl o) => StoredOperator.functions dataLength matrix o
   | .inr (.inr (.inl (.draw stream))) => .draw stream
-  | .inr (.inr (.inr _)) => RCLikeBlas.machine.indexFn
+  | .inr (.inr (.inr o)) => RCLikeBlas.machine.indexOperation o
 
 /-- Scalar storage shapes of the exact scalar collection. -/
 def signature : Operation → OperandSignature
@@ -65,7 +65,8 @@ def signature : Operation → OperandSignature
   | .inl (.inl .neg) | .inl (.inl .sqrt) | .inl (.inl .copy) | .inl (.inr _) =>
       ⟨[.cell], [.cell]⟩
   | .inr (.inl _) => ⟨[.cell, .cell], [.cell]⟩
-  | .inr (.inr _) => ⟨[], [.cell]⟩
+  | .inr (.inr (.inl _)) => ⟨[], [.cell]⟩
+  | .inr (.inr (.inr o)) => o.signature .cell
 
 /-- Stored matvec output is disjoint from data and vector inputs. Scalar operations may
 alias: each reads all its operands before writing its single result. -/

@@ -32,9 +32,9 @@ A fragment of `NLAlib.SpectralBisection.bisectionRoutine`. -/
 theorem downLarge_writes {K Op Tst : Type} [Inhabited K] [Has ScalarOp Op] [Has IndexOp Op]
     [Has MatrixOp Op] [Has CmpTst Tst] [Has IdxTst Tst]
     (M : Machine K) (dec : K → ℝ) (mm : MatMulMap (K × K)) (qr : QRMap (K × K))
-    {I : Interp Op Tst K} (hS : IsScalar M I) (hL : IsIndexLit M I) (hC : IsCmp dec I)
+    {I : Interp Op Tst K} (hS : IsScalar M I) (hL : DimensionLiterals M I) (hC : IsCmp dec I)
     (hMM : IsMatrixMul (EntryCodec.pair K) mm I) (hQR : IsMatrixQR (EntryCodec.pair K) qr I)
-    (hQ : IsToNat dec I) {τ : Tape K} {μ : Mem K} {n L fuel d lo k : ℕ}
+    (hQ : IndexQueries dec I) {τ : Tape K} {μ : Mem K} {n L fuel d lo k : ℕ}
     {par lv su sg ma ua qa ea sz kd kp c t : ℕ × ℕ}
     (R0 beta R eps U : K) (S : ℕ → ℕ → K × K) (A : Matrix (Fin k) (Fin k) (K × K))
     (hk : 2 ≤ k) (hslot : lo + k ≤ n) (hexact : IsExactNatLit dec M (max k 4))
@@ -107,7 +107,7 @@ theorem downLarge_writes {K Op Tst : Type} [Inhabited K] [Has ScalarOp Op] [Has 
     have hn := node_writes M dec mm qr (τ := τ) (μ := ν)
       (n := n) (L := L) (fuel := fuel) (d := d) (lo := lo) (k := k)
       (par := par) (lv := lv) (su := su) (sg := sg) (ma := ma) (ua := ua)
-      (qa := qa) (ea := ea) (sz := sz) (kd := kd) (ks := kp) (c := c) hS hL hC hMM hQR hQ
+      (qa := qa) (ea := ea) (sz := sz) (kd := kd) (ks := kp) (c := c) hS hL hC hMM hQR hQ.scalar
       R0 beta R eps U S A hk hslot hle hexact (by room) hread'
       (fun r hr => ⟨(houtputs r hr).1.congr hfr.len_eq, (houtputs r hr).2⟩)
     rw [hout] at hn

@@ -24,7 +24,7 @@ namespace NLAlibTools.CompletePivotOpsSmoke
 private abbrev Operation := ScalarOp ⊕ IndexOp
 
 private def interpreter : Interp Operation Qry Float :=
-  withQueries (fun op => op.elim floatMachine.fn (fun _ => floatMachine.indexFn))
+  withQueries (fun op => op.elim floatMachine.fn floatMachine.indexOperation)
 
 private def first (n k : ℕ) (rs : List Float) : ℕ :=
   ((List.range (n * n)).filter fun t => k ≤ t % n && k ≤ t / n).foldl

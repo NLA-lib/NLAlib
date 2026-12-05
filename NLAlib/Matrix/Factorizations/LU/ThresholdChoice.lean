@@ -43,7 +43,7 @@ def thresholdCandidate (threshold : ℚ) : Routine Op Tst :=
     if (Has.inj CmpTst.le) [] (product, diagonal) {
       call (Has.inj IndexOp.lit) [k] () → (p)
     } else {
-      call (Has.inj ScalarOp.copy) [] (maximal) → (p)
+      call (Has.inj IndexOp.copy) [] (maximal) → (p)
     }
   }
 
@@ -94,7 +94,7 @@ literal decoding and the exact comparison query. No property of the supplied ent
 maximum is needed for this local decision. -/
 theorem thresholdCandidate_meets {M : Machine K} {I : Interp Op Tst K} {dec : K → ℝ}
     (threshold : ℚ) (hI : IsScalar M I) (hcmp : IsCmp dec I) (hlit : IsIndexLit M I)
-    (hM : ExactModel dec M) :
+    (hcopy : IsIndexCopy I) (hM : ExactModel dec M) :
     (thresholdCandidate (Op := Op) (Tst := Tst) threshold).Meets I
       (thresholdCandidateSpec dec threshold) := by
   routine_intro [n, k, row] (R, maximal, p) reads (rs, ws)
@@ -162,7 +162,7 @@ theorem thresholdCandidate_meets {M : Machine K} {I : Interp Op Tst K} {dec : K 
     exact hM.isExactNatLit n k hkn.le
   · simp only [hle, decide_false, Bool.false_eq_true, ite_false]
     have hwm : m₄.store.get maximal.1 maximal.2 = some w := by keep
-    step (hI .copy) as m₅ hfr₅ ⟨hpos₅, v, hv, rfl⟩
+    step hcopy as m₅ hfr₅ ⟨hpos₅, v, hv, rfl⟩
     intro s₅ hs₅ hbelow
     apply thresholdCandidate_return (τ := τ.shift m.pos) (w := w)
       (pos := m₅.pos) (initialPos := m.pos)
@@ -203,7 +203,7 @@ specified acceptance test. Exactness of the rational literal is supplied by `Exa
 a bounded natural-literal hypothesis alone would not justify the threshold arithmetic. -/
 theorem thresholdChoice_meets {M : Machine K} {I : Interp Op Tst K} {dec : K → ℝ}
     {bound : ℕ} (threshold : ℚ) (hI : IsScalar M I) (hcmp : IsCmp dec I)
-    (hlit : IsIndexLit M I) (hQ : IsToNat dec I) (hM : ExactModel dec M) :
+    (hlit : IsIndexLit M I) (hcopy : IsIndexCopy I) (hQ : IsToNat dec I) (hM : ExactModel dec M) :
     (thresholdChoice (Op := Op) (Tst := Tst) threshold).Meets I
       (thresholdChoiceSpec dec threshold bound) := by
   routine_intro [n, k] (R, p) reads (rs)
@@ -229,7 +229,7 @@ theorem thresholdChoice_meets {M : Machine K} {I : Interp Op Tst K} {dec : K →
     simpa [vec] using Store.get_of_readBlock hchoices (j := 0) (by omega) default
   refine writes_bindIdx_of_decode_nat hQ rfl rfl hw hdr (by have := row.isLt; omega) ?_
   have hrs₁ : m₁.store.readBlock R.1 R.2 (n * n) = some rs := by keep
-  call (thresholdCandidate_meets threshold hI hcmp hlit hM) [n, k, row.val]
+  call (thresholdCandidate_meets threshold hI hcmp hlit hcopy hM) [n, k, row.val]
     (R, (maximal, 0), p) (pre := ⟨⟨hkr, row.isLt⟩, hdr⟩)
     as m₂ hfr₂ hpos₂ (rs') hcandidate
   case' hlive =>
@@ -276,12 +276,12 @@ The actual selector's stronger diagonal-acceptance and first-fallback tie proper
 in `thresholdChoiceSpec`; this theorem discharges the common driver policy interface. -/
 theorem thresholdChoice_meets_choice {M : Machine K} {I : Interp Op Tst K} {dec : K → ℝ}
     {bound : ℕ} (threshold : ℚ) (hτ : 0 < threshold) (hτ₁ : threshold ≤ 1)
-    (hI : IsScalar M I) (hcmp : IsCmp dec I) (hlit : IsIndexLit M I)
+    (hI : IsScalar M I) (hcmp : IsCmp dec I) (hlit : IsIndexLit M I) (hcopy : IsIndexCopy I)
     (hQ : IsToNat dec I) (hM : ExactModel dec M) :
     (thresholdChoice (Op := Op) (Tst := Tst) threshold).Meets I
       (choiceSpec dec (threshold : ℝ) bound true) := by
   routine_intro [n, k] (R, p) reads (rs)
-  have hraw := (thresholdChoice_meets threshold hI hcmp hlit hQ hM)
+  have hraw := (thresholdChoice_meets threshold hI hcmp hlit hcopy hQ hM)
     [n, k] [R, p] τ m [rs] rfl rfl hlive hsep hr hpre hrooms
   refine hraw.mono le_rfl ?_
   rintro m' hfr ⟨hpos, ys, hys, hpost⟩

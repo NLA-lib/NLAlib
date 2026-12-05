@@ -171,11 +171,11 @@ instance RoundedScalarBlas.charged_model {r b : ℕ} (P : Problem ℝ r b) (M : 
 /-- Dense comparisons and the floor query read exactly their operand blocks. -/
 theorem Dense.confined_queryContract {K : Type} (dec : K → ℝ) (q : CmpTst ⊕ IdxTst) :
     (Dense.queryContract dec q).Confined := by
-  rcases q with c | ⟨⟩
+  rcases q with c | q
   · exact ⟨fun _ => c.lens,
       fun _ _ blocks result => ∀ xs, blocks = some xs → result = some (c.fn dec xs),
       fun _ _ result => result = none, fun _ _ _ _ => Iff.rfl, fun _ _ _ => Iff.rfl⟩
-  · exact ⟨fun _ => [], fun _ _ _ result => result = none,
+  · cases q <;> exact ⟨fun _ => [], fun _ _ _ result => result = none,
       fun _ blocks result => ∀ xs, blocks = some xs → result = toNatFn dec xs.flatten,
       fun _ _ _ _ => Iff.rfl, fun _ _ _ => Iff.rfl⟩
 

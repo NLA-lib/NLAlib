@@ -5,6 +5,7 @@ Authors: NLAlib contributors
 -/
 module
 
+public import NLAlib.Ops.FiniteCertificate
 public import NLAlib.Eigensolvers.Sign.Resources
 public import NLAlib.Eigensolvers.Sign.Routine
 
@@ -73,7 +74,7 @@ noncomputable def signAlgorithm (M : Machine K) (dec : K → ℝ)
     rcases Dense.laws_functionalModel M dec (EntryCodec.pair K) mm qr
       (Dense.resources matrixWork matrixWorkspace) d x I hI with
       ⟨hS, hL, hMM, _, _, hC, _⟩
-    exact signRoutine_meets dec mm qr unif normal hS hC hMM hL h01
+    exact signRoutine_meets dec mm qr unif normal hS hC hMM hL.scalar h01
   · intro d hd x _ _
     trivial
   · intro d hd x τ m' hfr hpos ys hys hrel c _
@@ -113,15 +114,15 @@ interpretation satisfying the contracts of the model and every tape, the run of 
 from the supplied buffers succeeds within the scratch, the budget, the work, the span and the
 memory of the
 specification, and its final memory satisfies the output condition
-(`NLAlib.Ops.Inputs.Checked`). Every matrix and pair of parameters is admitted. -/
+(`NLAlib.Ops.Inputs.ExecutionGuarantees`). Every matrix and pair of parameters is admitted. -/
 theorem sign_checked (M : Machine K) (dec : K → ℝ)
     (mm : MatMulMap (K × K)) (qr : QRMap (K × K))
     (unif : K → Su → K) (normal : Sg → K × K)
     (domain : (Fin 2 → ℕ) → Prop) (admitted : ∃ d, domain d)
     (matrixWork matrixWorkspace : MatrixOp → List ℕ → ℕ)
     (h01 : dec (M.lit 0) ≠ dec (M.lit 1)) :
-    (inputs (K := K) domain admitted).Checked
+    (inputs (K := K) domain admitted).ExecutionGuarantees
       (signAlgorithm M dec mm qr unif normal domain admitted matrixWork matrixWorkspace h01) :=
-  (inputs (K := K) domain admitted).checked_all _
+  (inputs (K := K) domain admitted).executionGuarantees _
 
 end NLAlib.Sign

@@ -151,7 +151,7 @@ flags suffice for total execution; convergence assumptions are reserved for nume
 A fragment of `NLAlib.SpectralBisection.bisectionRoutine`. -/
 theorem nodeProjectors_writes {I : Interp Op Tst K}
     (hS : IsScalar M I) (hC : IsCmp dec I)
-    (hMM : IsMatrixMul (EntryCodec.pair K) mm I) (hIndex : IsIndexLit M I)
+    (hMM : IsMatrixMul (EntryCodec.pair K) mm I) (hIndex : IsDimensionCast M I)
     {τ : Tape K} {k fuel : ℕ} (A : Matrix (Fin k) (Fin k) (K × K)) (eps scale : K)
     {w sp c b t pp pm : ℕ × ℕ} {m : Mem K}
     (h01 : dec (M.lit 0) ≠ dec (M.lit 1)) (hl : m.Live [w, sp, c, b, t, pp, pm])

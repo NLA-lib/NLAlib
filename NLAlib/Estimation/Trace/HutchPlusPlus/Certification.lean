@@ -9,6 +9,7 @@ public import NLAlib.Estimation.Trace.HutchPlusPlus.Specification
 public import NLAlib.Estimation.Trace.HutchPlusPlus.Routine
 public import NLAlib.Ops.OperationCount
 public import NLAlib.Ops.MonomialWork
+public import NLAlib.Ops.FiniteCertificate
 
 /-!
 # Total canonical Hutch++ certification
@@ -57,7 +58,8 @@ noncomputable def algorithm (dataLength : ℕ → ℕ → ℕ)
     (hspace := fun d _ => staticPeak_estimateProgram_le work workspace w hW stream d) (hmemory :=
         ?_)
   · intro d _ x I hI
-    obtain ⟨hS, hB, hA, hSample, hLit, hC⟩ := ExactLinear.laws hI
+    obtain ⟨hS, hB, hA, hSample, _, hC⟩ := ExactLinear.laws hI
+    have hLit := Functional.isFnWithAdm hI (.inr (.inr (.inr IndexOp.toScalar)))
     exact estimateRoutine_meets hS hB hC hA hSample hLit stream
   · intro d _ x hx τ
     trivial
@@ -121,26 +123,26 @@ $\mathrm{dataLength}(n, n) + 1 + 2 n (k + \ell) + 2 + w$ bytes, stops at tape po
 $n (k + \ell)$, and leaves the second buffer holding the Hutch++ value of the operator for the
 sketch in the first $n k$ words of the stream and the probes in the next $n \ell$. The accuracy
 of that value as a trace estimate, for Gaussian draws, is
-`NLAlib.HutchPlusPlus.Certification.claim`. -/
+`NLAlib.HutchPlusPlus.Certification.claim`.
+The same output and resource bounds hold for finite machines meeting the execution limits
+and primitive contracts. -/
 theorem estimate_checked (dataLength : ℕ → ℕ → ℕ)
     (matrix : (m n : ℕ) → List 𝕜 → Matrix (Fin m) (Fin n) 𝕜)
     (workspace : ExactLinear.Operation → List ℕ → ℕ) (w : ℕ)
     (hW : ∀ o d, workspace o d ≤ w) (stream : ℕ) (d : Fin 3 → ℕ) (hd : 0 < d 2)
-    (x : (problem (𝕜 := 𝕜) dataLength).Input d) (I : Interp ExactLinear.Operation CmpTst 𝕜)
-    (hI : (ExactLinear.model (problem dataLength) dataLength matrix (fun _ _ => 1)
-      workspace).contracts d x I) (τ : Tape 𝕜) :
-    ∃ st, Reference.Execution (estimateProgram stream) I
-        (ExactLinear.resources (fun _ _ => 1) workspace)
-        (problem (𝕜 := 𝕜) dataLength).formats τ d
-        ((problem (𝕜 := 𝕜) dataLength).initial d x) st ∧
-      (ExactLinear.resources (fun _ _ => 1) workspace).work st.cost ≤ operationCount d ∧
-      (problem (𝕜 := 𝕜) dataLength).initialBytes d x + st.peak ≤
-        dataLength (d 0) (d 0) + 1 + (2 * d 0 * (d 1 + d 2) + 2 + w) ∧
-      st.mem.pos = d 0 * (d 1 + d 2) ∧
-      st.mem.Holds (Codec.scalar (K := 𝕜)) 1 (hutchpp (matrix (d 0) (d 0) x.val.1.val)
-        ((EntryCodec.scalar 𝕜).matrix (d 0) (d 1) (τ.window stream 0 (d 0 * d 1)))
-        ((EntryCodec.scalar 𝕜).matrix (d 0) (d 2)
-          (τ.window stream (d 0 * d 1) (d 0 * d 2)))) := by
+    (x : (problem (𝕜 := 𝕜) dataLength).Input d) :
+    (countedAlgorithm dataLength matrix workspace w hW stream).ExecutionResult d
+      x (fun τ st =>
+        (ExactLinear.resources (fun _ _ => 1) workspace).work st.cost ≤ operationCount d ∧
+        (problem (𝕜 := 𝕜) dataLength).initialBytes d x + st.peak ≤
+          dataLength (d 0) (d 0) + 1 + (2 * d 0 * (d 1 + d 2) + 2 + w) ∧
+        st.mem.pos = d 0 * (d 1 + d 2) ∧
+        st.mem.Holds (Codec.scalar (K := 𝕜)) 1 (hutchpp (matrix (d 0) (d 0) x.val.1.val)
+          ((EntryCodec.scalar 𝕜).matrix (d 0) (d 1) (τ.window stream 0 (d 0 * d 1)))
+          ((EntryCodec.scalar 𝕜).matrix (d 0) (d 2)
+            (τ.window stream (d 0 * d 1) (d 0 * d 2))))) := by
+  apply Algorithm.executionResult _ hd
+  intro I hI τ
   obtain ⟨st, hr, -, -, hw, -, hm, hpos, -, hread⟩ :=
     (countedAlgorithm dataLength matrix workspace w hW stream).correct d hd x I hI τ
   refine ⟨st, hr, hw, hm, hpos, ?_⟩

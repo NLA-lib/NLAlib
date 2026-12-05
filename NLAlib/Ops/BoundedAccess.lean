@@ -242,7 +242,7 @@ theorem Program.accessSafe_of_checkBounds {Op Tst K : Type} {r b : ℕ} {p : Pro
     (h : p.checkBounds F R formats L d m = .ok ()) :
     p.body.AccessSafe (.ofFns F.operation F.testLens) L.indexValues F.subtraction
       (Program.environment (b := b) d) m.store.shape := by
-  unfold checkBounds at h
+  unfold checkBounds checkDimensions at h
   simp only [bind, Except.bind, throw, discard] at h
   repeat split at h <;> try contradiction
   cases hc : p.body.checkAccess R (.ofFns F.operation F.testLens) L F.subtraction

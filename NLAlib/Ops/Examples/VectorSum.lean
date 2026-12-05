@@ -5,6 +5,8 @@ Authors: NLAlib contributors
 -/
 module
 
+public import NLAlib.Ops.BoundedLaunch
+public import NLAlib.Ops.Profiles.BoundedFunctional
 public import NLAlib.Ops.Routine
 public import NLAlib.Ops.Logic.RoutineIntro
 public import NLAlib.Ops.RoutineSyntax
@@ -30,8 +32,9 @@ invariant, the read of one cell of a block, and a block-valued output in the rea
 ## Main results
 
 * `NLAlib.Ops.Examples.VectorSum.vadd_meets`: the routine meets its specification.
-* `NLAlib.Ops.Examples.VectorSum.vadd_checked`: what the certificate states, in terms of the
-  execution rules.
+* `NLAlib.Ops.Examples.VectorSum.vadd_reference` gives the value in every model interpretation.
+* `NLAlib.Ops.Examples.VectorSum.vadd_checked` gives the sufficient width, resident payload and
+  instruction budget to compute the vector on a bounded machine.
 -/
 
 @[expose] public section
@@ -166,7 +169,7 @@ fixed program from the two vectors and `n` blank cells succeeds, its work is at 
 instructions, its resident memory is at most the payload of the three buffers plus the static
 scratch of the tree, and the third buffer holds the vector of the machine sums
 `M.add (x i) (y i)`. Every pair of vectors is admitted (`NLAlib.Ops.Inputs.covers`). -/
-theorem vadd_checked (M : Machine ℝ) (d : Fin 1 → ℕ) (x y : Fin (d 0) → ℝ)
+theorem vadd_reference (M : Machine ℝ) (d : Fin 1 → ℕ) (x y : Fin (d 0) → ℝ)
     (I : Interp ScalarOp CmpTst ℝ)
     (hI : (vaddModel M).contracts d (vaddDomain.input d (x, y) trivial) I) (τ : Tape ℝ) :
     ∃ st, Reference.Execution vaddProgram I (vaddModel M).resources vaddDomain.formats τ d
@@ -183,5 +186,113 @@ theorem vadd_checked (M : Machine ℝ) (d : Fin 1 → ℕ) (x y : Fin (d 0) → 
   obtain rfl : zs = vaddF M (vec (List.ofFn x)) (vec (List.ofFn y)) (d 0) := hpost
   rw [vaddF_ofFn] at hzs
   exact hzs
+
+/-! ### Finite index and memory admission -/
+
+/-- The tree allocates nothing, and its additions need no workspace. -/
+theorem staticPeak_vaddProgram (M : Machine ℝ) (d : Fin 1 → ℕ) :
+    staticPeak (vaddModel M).resources vaddProgram d = 0 := by
+  rw [staticPeak, ResourceModel.queryReserve_of_zero _ (fun _ _ => rfl), Nat.add_zero]
+  simp [vaddProgram, Routine.close, Routine.bindsFit, Routine.flat, Port.flat, vadd,
+    Program.environment, List.ofFn_succ, List.range_succ, stmtPeak_tally, Stmt.instrument,
+    indexBookkeeping, operandBookkeeping, stmtPeak, instrumentWorkspace, IExp.evalList,
+    IExp.eval, RoundedScalarBlas.model, Functional.model, Functional.modelWithAdm,
+    RoundedScalarBlas.resources, Functional.cellResources]
+
+private theorem vadd_access (M : Machine ℝ) (n : ℕ) (L : KernelLimits)
+    (hn : n < L.indexValues) (hb : 2 < L.indexValues) (hm : 3 * n ≤ L.payloadBytes)
+    (hw : 14 * n + 2 ≤ L.instructions) :
+    vaddProgram.body.checkAccess (vaddModel M).resources
+      (.ofFns M.fn (fun c _ => c.lens)) L .checked ⟨[n, 0, 0, 0], [0, 1, 2]⟩ [n, n, n] (3 * n)
+        L.instructions = .ok (L.instructions - (14 * n + 2)) := by
+  change (Stmt.loop (.var 0) (.call ScalarOp.add []
+    [⟨0, .add (.var 1) (.var 4)⟩, ⟨1, .add (.var 2) (.var 4)⟩]
+    [⟨2, .add (.var 3) (.var 4)⟩])).checkAccess _ _ _ _ _ _ _ _ = _
+  have hgas : 2 ≤ L.instructions := by omega
+  simp only [Stmt.checkAccess, Bounded.value, IExp.evalUnsigned, List.getElem?_cons_zero,
+    hn, decide_true, Option.filter_some, Option.elim_some, IExp.bookkeeping,
+    List.length_cons, List.length_nil, Nat.reduceAdd, Bounded.charge, hgas, ↓reduceIte,
+    bind, Except.bind]
+  conv_rhs => rw [show L.instructions - (14 * n + 2) = L.instructions - 2 - n * 14 by omega]
+  apply Bounded.rounds_charge (rate := 14)
+  · intro j _ hj g hg
+    have hidx : j < L.indexValues := by omega
+    have hzero : 0 < L.indexValues := by omega
+    have hone : 1 < L.indexValues := by omega
+    have hlen : j + 1 ≤ n := by omega
+    have hlim : j + 1 ≤ L.indexValues := by omega
+    have hg₁ : 1 ≤ g := by omega
+    have hg₂ : 13 ≤ g - 1 := by omega
+    simp [Bounded.args, Bounded.value, IExp.evalUnsigned, Env.pushIdx,
+      Bounded.checkBlocks, OperandExtents.ofFns, Machine.fn, BlockFn.bin, Option.filter,
+      indexBookkeeping, operandBookkeeping, IExp.bookkeeping, hidx, hzero, hone, hb, hlen,
+      hlim, hg₁, hg₂, hm, RoundedScalarBlas.model, Functional.model, Functional.modelWithAdm,
+      RoundedScalarBlas.resources, Functional.cellResources, pure, bind, Except.bind, Except.pure]
+    omega
+  · omega
+
+private theorem vadd_shape (d : Fin 1 → ℕ) (x y : Fin (d 0) → ℝ) :
+    (vaddDomain.memory d (x, y)).store.shape = [d 0, d 0, d 0] := by
+  simp [Inputs.memory, Store.shape, List.ofFn_succ, Inputs.buffers, vaddDomain, Slot.buffer,
+    Codec.vector, Slot.words]
+
+private theorem vadd_bytes (d : Fin 1 → ℕ) (x y : Fin (d 0) → ℝ) :
+    vaddProgram.residentBytes vaddDomain.formats (vaddDomain.memory d (x, y)) = 3 * d 0 := by
+  simp [Program.residentBytes, Inputs.memory, Store.len, List.ofFn_succ, Inputs.buffers,
+    vaddDomain, Slot.buffer, Codec.vector, Slot.words]
+  omega
+
+private theorem vadd_admitted (M : Machine ℝ) (d : Fin 1 → ℕ) (x y : Fin (d 0) → ℝ)
+    (L : KernelLimits) (hn : d 0 < L.indexValues) (hb : 2 < L.indexValues)
+    (hm : 3 * d 0 ≤ L.payloadBytes) (hw : 14 * d 0 + 2 ≤ L.instructions) :
+    vaddProgram.checkBounds (Functional.kernelMachine id M.fn) (vaddModel M).resources
+      vaddDomain.formats L d (vaddDomain.memory d (x, y)) = .ok () := by
+  have he : Program.environment (b := 3) d = ⟨[d 0, 0, 0, 0], [0, 1, 2]⟩ := by
+    simp [Program.environment, List.ofFn_succ, List.range_succ]
+  have hsize : (vaddDomain.memory d (x, y)).store.length = 3 := by simp [Inputs.memory]
+  have ht : vaddProgram.wellTyped (vaddModel M).resources vaddDomain.formats = true := rfl
+  have hpos : (vaddDomain.memory d (x, y)).pos = 0 := rfl
+  have hwords : (vaddDomain.memory d (x, y)).store.all
+        (·.all (fun c => c.all (Functional.kernelMachine id M.fn).wordFits)) = true := by
+    simp [Functional.kernelMachine]
+  have hzero : 0 < L.indexValues := by omega
+  have hone : 1 < L.indexValues := by omega
+  simp only [Program.checkBounds, Program.checkDimensions, hsize, ht, he, hpos, hzero, hwords,
+    vadd_shape, vadd_bytes, and_self, ↓reduceIte, hm, bind, Except.bind]
+  simp [hb, hone, hzero, hn, Functional.kernelMachine, vadd_access M (d 0) L hn hb hm hw]
+  rfl
+
+
+/-- Checked vector addition at every admitted length, including zero. The length and all
+three buffer handles fit in the index type. Three abstract cells per vector entry hold the
+inputs and output. Fourteen instructions per entry and two for loop setup suffice, with zero
+scratch. The arithmetic payload obeys the supplied machine's addition. -/
+theorem vadd_checked (M : Machine ℝ) (d : Fin 1 → ℕ) (x y : Fin (d 0) → ℝ)
+    (L : KernelLimits) (hi : max (d 0) 2 < L.indexValues) (hm : 3 * d 0 ≤ L.payloadBytes)
+    (hw : 14 * d 0 + 2 ≤ L.instructions) (τ : Tape ℝ) :
+    ∃ out, vaddProgram.execBounded (Functional.kernelMachine id M.fn) (vaddModel M).resources
+        vaddDomain.formats L τ d (vaddDomain.memory d (x, y)) = .ok out ∧
+      out.log.length ≤ 14 * d 0 + 2 ∧ out.peak = 0 ∧
+      out.mem.Holds (Codec.vector (d 0)) 2 fun i => M.add (x i) (y i) := by
+  have hI : (vaddModel M).contracts d (vaddDomain.input d (x, y) trivial)
+      ((Functional.kernelMachine id M.fn).interp L.indexValues) :=
+    Functional.contracts_kernelMachine (P := vaddProblem) id (fun _ _ => M.fn)
+      (fun _ => AnyOperands) _ d _ _ _ (fun o ds => by cases o <;> rfl)
+  obtain ⟨st, hr, hwork, hmem, hpost⟩ := vadd_reference M d x y _ hI τ
+  rw [staticPeak_vaddProgram, Nat.add_zero] at hmem
+  have hp : st.peak = 0 := by omega
+  have hweight : (vaddModel M).resources.work = Count.lift (A := ℕ) (fun _ _ => 1) := by
+    unfold ResourceModel.work
+    congr 1
+    funext k ds
+    rcases k with (o | b) | q <;> rfl
+  rw [hweight] at hwork
+  obtain ⟨out, hrun, rfl⟩ := vaddProgram.exists_execBounded_of_execution hr
+    (vadd_admitted M d x y L (by omega) (by omega) hm hw)
+    (by simpa [vadd_bytes, hp] using hm) (hwork.trans hw)
+  refine ⟨out, hrun, ?_, hp, hpost⟩
+  have hlen : out.log.length = Count.lift (A := ℕ) (fun _ _ => 1) out.toSt.cost := by
+    simpa [Tools.logWeight, Tools.CSt.toSt] using Tools.logWeight_eq (fun _ _ => 1) out.log
+  exact hlen ▸ hwork
 
 end NLAlib.Ops.Examples.VectorSum

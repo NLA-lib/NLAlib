@@ -5,6 +5,7 @@ Authors: NLAlib contributors
 -/
 module
 
+public import NLAlib.Ops.FiniteCertificate
 public import NLAlib.Ops.RoutineProblem
 public import NLAlib.Krylov.Lanczos.StoredRoutine
 public import NLAlib.Ops.Profiles.ExactBlas
@@ -115,10 +116,12 @@ interpretation satisfying the contracts of the model and every tape, the run of 
 from the supplied buffers succeeds within the scratch, the budget, the work, the span and the
 memory of the
 specification, and its final memory satisfies the output condition
-(`NLAlib.Ops.Inputs.Checked`). The matrix is stored: its products are executed and
+(`NLAlib.Ops.Inputs.ExecutionGuarantees`). The matrix is stored: its products are executed and
 counted. -/
 theorem algorithm_checked (cost : Standard.Costing) :
-    (inputs domain admitted).Checked (algorithm (domain := domain) (admitted := admitted) cost) :=
-  (inputs domain admitted).checked_all _
+    (inputs domain admitted).ExecutionGuarantees
+      (algorithm (domain :=
+  domain) (admitted := admitted) cost) :=
+  (inputs domain admitted).executionGuarantees _
 
 end NLAlib.Krylov.Lanczos.Stored.Certification

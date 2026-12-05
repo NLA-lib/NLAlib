@@ -97,11 +97,11 @@ theorem factorCompleteSpec_of_pivoted {dec : K → ℝ} {n : ℕ} {τ : Tape K}
 The stronger square-maximum and first-tie result remains in `completeChoiceSpec`. -/
 theorem completeChoice_meets_choice {M : Machine K} {I : Interp Op Tst K} {dec : K → ℝ}
     {u : ℝ} {bound : ℕ} (hI : IsScalar M I) (hcmp : IsCmp dec I)
-    (hlit : IsIndexLit M I) (hQ : IsToNat dec I) (hM : StdModel u dec M)
+    (hlit : IsIndexLit M I) (hcopy : IsIndexCopy I) (hQ : IsToNat dec I) (hM : StdModel u dec M)
     (hNat : IsExactNatLit dec M bound) :
     (completeChoice (Op := Op) (Tst := Tst)).Meets I (choiceSpec dec 1 bound false) := by
   routine_intro [n, k] (R, p) reads (rs)
-  have hraw := (completeChoice_meets hI hcmp hlit hQ hM hNat)
+  have hraw := (completeChoice_meets hI hcmp hlit hcopy hQ hM hNat)
     [n, k] [R, p] τ m [rs] rfl rfl hlive hsep hr hpre hrooms
   refine hraw.mono le_rfl ?_
   rintro m' hfr ⟨hp, ys, hys, hpost⟩
@@ -116,7 +116,7 @@ theorem completeChoice_meets_choice {M : Machine K} {I : Interp Op Tst K} {dec :
 stored scan outputs and both permutations are decoded from its reported histories. Zero
 pivots use the total elimination step rather than imposing nonsingularity. -/
 theorem factorComplete_meets {M : Machine K} {I : Interp Op Tst K} {dec : K → ℝ}
-    (hI : IsScalar M I) (hcmp : IsCmp dec I) (hlit : IsIndexLit M I)
+    (hI : IsScalar M I) (hcmp : IsCmp dec I) (hlit : IsIndexLit M I) (hcopy : IsIndexCopy I)
     (hQ : IsToNat dec I) (hM : ExactModel dec M) :
     (factorComplete (Op := Op) (Tst := Tst)).Meets I (factorCompleteSpec dec) := by
   routine_intro [n] (A, L, U, H, Q) reads (as)
@@ -125,7 +125,7 @@ theorem factorComplete_meets {M : Machine K} {I : Interp Op Tst K} {dec : K → 
   · rw [if_pos hn]
     call (factorPivoted_meets (quality := 1) (fixedColumns := false)
       hI hcmp hlit hQ hM (by norm_num) le_rfl
-      (fun bound => completeChoice_meets_choice hI hcmp hlit hQ hM.toStdModel_zero
+      (fun bound => completeChoice_meets_choice hI hcmp hlit hcopy hQ hM.toStdModel_zero
         (hM.isExactNatLit bound))) [n] (A, L, U, H, Q)
       as m₁ hfr₁ hpos₁ (ls, us, hs, qs) hout
     routine_exit

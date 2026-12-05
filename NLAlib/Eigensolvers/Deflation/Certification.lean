@@ -5,6 +5,7 @@ Authors: NLAlib contributors
 -/
 module
 
+public import NLAlib.Ops.FiniteCertificate
 public import NLAlib.Ops.RoutineProblem
 public import NLAlib.Eigensolvers.Deflation.Routine
 public import NLAlib.Ops.Profiles.Dense
@@ -143,7 +144,7 @@ interpretation satisfying the contracts of the model and every tape, the run of 
 from the supplied buffers succeeds within the scratch, the budget, the work, the span and the
 memory of the
 specification, and its final memory satisfies the output condition
-(`NLAlib.Ops.Inputs.Checked`).
+(`NLAlib.Ops.Inputs.ExecutionGuarantees`).
 Every matrix is admitted. The accuracy of the basis holds with
 probability over the draws:
 `NLAlib.Deflation.measureReal_not_accepts_le_of_reference`. -/
@@ -152,8 +153,8 @@ theorem deflate_checked (M : Machine K) (dec : K → ℝ)
     (domain : (Fin 2 → ℕ) → Prop) (admitted : ∃ d, domain d)
     (matrixWork matrixWorkspace : MatrixOp → List ℕ → ℕ)
     (hRank : ∀ d, domain d → d 1 ≤ d 0) :
-    (inputs (K := K) domain admitted).Checked
+    (inputs (K := K) domain admitted).ExecutionGuarantees
       (deflateAlgorithm M dec mm qr domain admitted matrixWork matrixWorkspace hRank) :=
-  (inputs (K := K) domain admitted).checked_all _
+  (inputs (K := K) domain admitted).executionGuarantees _
 
 end NLAlib.Deflation

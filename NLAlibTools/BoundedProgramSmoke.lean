@@ -8,6 +8,8 @@ import NLAlib.Matrix.Factorizations.Cholesky.RightLooking
 import NLAlib.Ops.Blas.TrapezoidCopy
 import NLAlib.Ops.Examples.WorkedInstances.EarlyExit
 import NLAlib.Ops.Examples.WorkedInstances.Strided
+import NLAlib.Ops.Examples.VectorSum
+import NLAlib.Ops.FiniteCertificate
 import NLAlib.Ops.Tools.Machines
 
 /-!
@@ -26,6 +28,20 @@ namespace NLAlibTools.BoundedProgramSmoke
 private def failed {α : Type} (e : KernelFault) : Except KernelFault α → Bool
   | .error x => x == e
   | .ok _ => false
+
+-- These are computations on dimensions and slot lengths alone. Even an empty vector
+-- operation has three caller buffers whose handles must fit. Crossing length four adds a bit.
+private noncomputable def vectorWidth (n cap bytes gas : ℕ) : Option ℕ :=
+  Examples.VectorSum.vaddDomain.indexWidth? Examples.VectorSum.vaddProgram
+    (Examples.VectorSum.vaddModel exactMachine).resources
+    (.ofFns exactMachine.fn (fun q _ => q.lens)) .checked ![n] cap bytes gas
+
+example : vectorWidth 0 8 0 2 = some 2 := rfl
+example : vectorWidth 3 8 9 44 = some 2 := rfl
+example : vectorWidth 4 8 12 58 = some 3 := rfl
+example : vectorWidth 4 2 12 58 = none := rfl
+example : vectorWidth 4 8 11 58 = none := rfl
+example : vectorWidth 4 8 12 57 = none := rfl
 
 private def intMachine : KernelMachine ScalarOp Empty ℤ where
   operation := Strided.machine.fn

@@ -39,9 +39,9 @@ theorem solve_kernelWeight_le_of_exec
     (M : Machine K) (dec : K → ℝ) (mm : MatMulMap (K × K)) (qr : QRMap (K × K))
     (R0 eps beta : K) {n : ℕ} (A : Matrix (Fin n) (Fin n) (K × K))
     {I : Interp DenseOp (CmpTst ⊕ IdxTst) K}
-    (hS : IsScalar M I) (hL : IsIndexLit M I) (hC : IsCmp dec I)
+    (hS : IsScalar M I) (hL : DimensionLiterals M I) (hC : IsCmp dec I)
     (hMM : IsMatrixMul (EntryCodec.pair K) mm I) (hQR : IsMatrixQR (EntryCodec.pair K) qr I)
-    (hQ : IsToNat dec I) (hSample : IsSample I)
+    (hQ : IndexQueries dec I) (hSample : IsSample I)
     {τ : Tape K} {μ : Mem K} {L fuel : ℕ} {input par u dv : ℕ × ℕ}
     (hLit : IsExactNatLit dec M (max n 4)) (hl : μ.Live [input, par, u, dv])
     (hA : μ.store.readBlock input.1 input.2 (2 * (n * n)) =
@@ -116,9 +116,9 @@ its structural instruction coordinates. Its raw buffers are supplied without pre
 theorem bisectionProgram_kernelWeight_le_of_exec
     (M : Machine K) (dec : K → ℝ) (mm : MatMulMap (K × K)) (qr : QRMap (K × K))
     {I : Interp DenseOp (CmpTst ⊕ IdxTst) K}
-    (hS : IsScalar M I) (hL : IsIndexLit M I) (hC : IsCmp dec I)
+    (hS : IsScalar M I) (hL : DimensionLiterals M I) (hC : IsCmp dec I)
     (hMM : IsMatrixMul (EntryCodec.pair K) mm I) (hQR : IsMatrixQR (EntryCodec.pair K) qr I)
-    (hQ : IsToNat dec I) (hSample : IsSample I)
+    (hQ : IndexQueries dec I) (hSample : IsSample I)
     (d : Fin 3 → ℕ) (x : (problem (K := K) domain admitted).Input d)
     (hLit : IsExactNatLit dec M (max (d 0) 4))
     (T : ℕ → ℕ) (hT : Monotone T) (hadd : ∀ i j, T i + T j ≤ T (i + j))

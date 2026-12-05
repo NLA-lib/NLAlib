@@ -1082,7 +1082,7 @@ T1c follows §14.1's Lean text with Fable's fixes (`hI : I.IsMeasurable` with `h
 
 (Removed by SCHUR: `shqrProgram`, `shqrSpecification`, `shqrAlgorithm` and its headline are
 deleted with the oracle program; the certificate of the algorithm is
-`shqrSmallEigAlgorithm`, work $967736\,(n+1)^3(k+1)^4(n_p+1)(F+1)(T+1)^2$, over
+`shqrSmallEigAlgorithm`, work $969381\,(n+1)^3(k+1)^4(n_p+1)(F+1)(T+1)^2$, over
 `SmallEig.smallEigModel` with no oracle. The `ops_certificates.txt` line for
 `shqrAlgorithm` is stale.)
 

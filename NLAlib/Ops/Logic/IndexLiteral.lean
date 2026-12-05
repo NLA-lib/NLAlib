@@ -28,13 +28,14 @@ namespace NLAlib.Ops
 
 variable {K Op Tst : Type} {I : Interp Op Tst K} {τ : Tape K} {ρ : Env} {m : Mem K}
 
-/-- A dimension literal writes its machine word in one cell and preserves the tape position.
+/-- A dimension instruction writes its machine literal in one cell and preserves the tape position.
 Only writable capacity is required; the cell need not be initialized. -/
-theorem writes_indexLit [Has IndexOp Op] {M : Machine K} (hI : IsIndexLit M I)
+theorem writes_dimensionFn {M : Machine K} {o : Op}
+    (hI : I.IsFn .total o M.indexFn AnyOperands)
     {e : IExp} {out : Operand} {n : ℕ} {z : ℕ × ℕ}
     (he : e.eval ρ.idx = some n) (ho : out.eval ρ = some z)
     (hz : z.2 < m.store.len z.1) :
-    Writes .total I τ (.call (Has.inj IndexOp.lit) [e] [] [out]) ρ
+    Writes .total I τ (.call o [e] [] [out]) ρ
       (Store.inBlock z.1 z.2 1)
       (fun m' => m'.pos = m.pos ∧ m'.store.get z.1 z.2 = some (M.lit (n : ℚ))) m := by
   refine (writes_call_cell hI (d := [n]) (a := [])
@@ -46,6 +47,28 @@ theorem writes_indexLit [Has IndexOp Op] {M : Machine K} (hI : IsIndexLit M I)
     have hv' : M.lit (n : ℚ) = v := by
       simpa [Machine.indexFn, BlockFn.rel] using hrel
     exact ⟨by simpa [Machine.indexFn] using hpos, hv'.symm ▸ hv⟩
+
+/-- A dimension literal writes its machine word in one cell and preserves the tape position.
+Only writable capacity is required; the cell need not be initialized. -/
+theorem writes_indexLit [Has IndexOp Op] {M : Machine K} (hI : IsIndexLit M I)
+    {e : IExp} {out : Operand} {n : ℕ} {z : ℕ × ℕ}
+    (he : e.eval ρ.idx = some n) (ho : out.eval ρ = some z)
+    (hz : z.2 < m.store.len z.1) :
+    Writes .total I τ (.call (Has.inj IndexOp.lit) [e] [] [out]) ρ
+      (Store.inBlock z.1 z.2 1)
+      (fun m' => m'.pos = m.pos ∧ m'.store.get z.1 z.2 = some (M.lit (n : ℚ))) m :=
+  writes_dimensionFn hI he ho hz
+
+/-- A dimension conversion stores one rounded scalar and preserves the tape position.
+Only writable capacity is required; the cell need not be initialized. -/
+theorem writes_dimensionCast [Has IndexOp Op] {M : Machine K} (hI : IsDimensionCast M I)
+    {e : IExp} {out : Operand} {n : ℕ} {z : ℕ × ℕ}
+    (he : e.eval ρ.idx = some n) (ho : out.eval ρ = some z)
+    (hz : z.2 < m.store.len z.1) :
+    Writes .total I τ (.call (Has.inj IndexOp.toScalar) [e] [] [out]) ρ
+      (Store.inBlock z.1 z.2 1)
+      (fun m' => m'.pos = m.pos ∧ m'.store.get z.1 z.2 = some (M.lit (n : ℚ))) m :=
+  writes_dimensionFn hI he ho hz
 
 /-- Bind a readable natural word, under the actual conversion contract and the explicit
 runtime upper bound. The body is proved at that natural, with no guessed conversion result. -/

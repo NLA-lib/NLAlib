@@ -510,16 +510,12 @@ The interface in detail:
   contracts and every tape, the run from the buffers of the slots (`D.memory`) succeeds within
   the resources of the specification — scratch, budget, work, span, and resident memory: the
   words of the inputs `D.bytes d` plus the peak of the run are at most `S.memory d` — and
-  satisfies its output condition. `D.Checked A` is
-  that statement as one proposition: every such run is accepted (`Specification.Accepts`, the
-  one definition of an outcome derived by the execution rules, within the five bounds, with a
-  postcondition, which the certificate `Runs` and the failure event of a randomized claim also
-  use); `D.checked_all` proves it of
-  every certificate. A
-  family's `_checked` theorem is either that proposition (`algorithm_checked`, `sign_checked`,
-  `smallEig_checked`, …) or a form with the output written on values: `Mem.Holds c i a` says
-  the buffer `i` holds the value `a` through the codec `c`, and `Mem.holds_decode` turns a block
-  read from a buffer into the value it holds (`cg_checked`, `stored_checked`, `sum2_checked`).
+  satisfies its output condition. For a public finite and abstract statement,
+  `D.executionGuarantees A` proves `D.ExecutionGuarantees A`. The finite field yields an
+  actual checked execution, including index safety and all resource claims. Its size check
+  depends only on the slot lengths and dimensions. A decoded statement can instead specify
+  `A.ExecutionResult d x Q`, so that `Q` (for example, a CG iterate held in a buffer) holds on
+  the state of the bounded machine. See `cg_checked`, `stored_checked` and `sum2_checked`.
   The docstring of a `_checked` theorem says what a reader must check beyond it: for an oracle
   certificate, which operations reach the unstored inputs; for a certificate whose
   deterministic claim is termination, which probability theorem carries the accuracy.
@@ -717,7 +713,7 @@ The supported surface, which changes only with a recorded rename or a migration 
 * **Problems and certificates**: `Inputs` (`In`, `valid`, `accepts`, the slots `stored`,
   `derived`, `blank`, `Unstored` and `Oracles`) and `Routine.Domain` (inputs that follow the
   interface of a routine), `Codec`, `Inputs.problem`, `Inputs.covers`, `Domain.algorithm`,
-  `Domain.certify`, `Algorithm.withCountPoly`, `Inputs.Checked` with `checked_all`,
+  `Domain.certify`, `Algorithm.withCountPoly`, `Inputs.ExecutionGuarantees` with `executionGuarantees`,
   `Specification.Accepts`, `Mem.Holds`.
 * **Randomized results**: `RandomizedClaim`, `TapeModel.streams`, `TapeModel.packed`,
   `Algorithm.FailsAtMost`.

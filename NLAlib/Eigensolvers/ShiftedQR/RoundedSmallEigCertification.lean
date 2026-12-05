@@ -5,6 +5,7 @@ Authors: NLAlib contributors
 -/
 module
 
+public import NLAlib.Ops.FiniteCertificate
 public import NLAlib.Ops.Randomized
 public import NLAlib.Eigensolvers.ShiftedQR.RoundedSmallEig
 public import NLAlib.Eigensolvers.ShiftedQR.RoundedSmallEigRoutine
@@ -263,15 +264,15 @@ def shqrSmallEigSlots : List WorkMono :=
 -- The kernel's recursion over the whole instrumented tree exceeds its default depth.
 set_option maxRecDepth 100000 in
 /-- The monomial bound of the instructions of the instrumented program is
-$967736\,b_0^3 b_1^4 b_2 b_3 b_4^2$ (`NLAlib.ShiftedQR.shqrSmallEigWork`). -/
+$969381\,b_0^3 b_1^4 b_2 b_3 b_4^2$ (`NLAlib.ShiftedQR.shqrSmallEigWork`). -/
 theorem stmtWorkMono_shqrSmallEigProgram (sG : ℕ) :
     stmtWorkMono (shqrSmallEigProgram sG).body.instrument shqrSmallEigSlots =
-      ⟨967736, [3, 4, 1, 1, 2]⟩ := by
+      ⟨969381, [3, 4, 1, 1, 2]⟩ := by
   rw [stmtWorkMono_instrument]; kernel_rfl
 
 /-- **The work (and span) polynomial** of the rounded shifted QR algorithm with the
 small-eigenvalue program at the sizes $(n, k, n_p, F, T)$ = `d`:
-$967736\,(n + 1)^3(k + 1)^4(n_p + 1)(F + 1)(T + 1)^2$, the
+$969381\,(n + 1)^3(k + 1)^4(n_p + 1)(F + 1)(T + 1)^2$, the
 monomial bound of the instructions of the instrumented program, each of unit weight; the
 instructions of the small-eigenvalue program are among them (one bound over the whole tree). The
 parameter words (thresholds, scales and caps, real numbers with logarithms and roots) are
@@ -281,7 +282,7 @@ cap $T$ = `NLAlib.SmallEig.smallEigCap` is the largest loop count ($m$, $t$, $m_
 $n_{\max}\Sigma/(\delta\varphi)$ up to constants (bounded in the proof of
 `NLAlib.SmallEig.logb_inv_uSmallEig_le`). -/
 def shqrSmallEigWork (d : Fin 5 → ℕ) : ℕ :=
-  967736 * (d 0 + 1) ^ 3 * (d 1 + 1) ^ 4 * (d 2 + 1) * (d 3 + 1) * (d 4 + 1) ^ 2
+  969381 * (d 0 + 1) ^ 3 * (d 1 + 1) ^ 4 * (d 2 + 1) * (d 3 + 1) * (d 4 + 1) ^ 2
 
 /-- The number of instructions of the static count of the program is at most
 `NLAlib.ShiftedQR.shqrSmallEigWork`. -/
@@ -346,9 +347,9 @@ theorem shqrSmallEigProgram_wp {sU sG : ℕ} {d : Fin 5 → ℕ} (hd : ShQRSmall
       (fun m => ((shqrSmallEigProblem Mch c₁ c₂ admitted).initial d x).store.EqOff
         (shqrFp (d 0) (0, 0) (3, 0) (4, 0)) m.store)
       ((shqrSmallEigProblem Mch c₁ c₂ admitted).initial d x) := by
-  obtain ⟨hS, hL, hC, hQ, hSmp, hDisk⟩ := smallEigModel_laws hI
+  obtain ⟨hS, hL, hcopy, hC, hQ, hSmp, hDisk⟩ := smallEigModel_laws hI
   have hin := shqrSmallEigProblem_initial_input (admitted := admitted) d x
-  have hW := roundedShQRSmallEig_terminates (O := SmallEigOp) (Q := Tst) (sG := sG) hS hL hd.1
+  have hW := roundedShQRSmallEig_terminates (O := SmallEigOp) (Q := Tst) (sG := sG) hS hL hcopy hd.1
     hQ hC hSmp hDisk (shqrSmallEigProblem_degree_eq d x) hin τ
   refine wp_frame ?_ ?_ (shqrSmallEigProblem_initial_live d x) (Wp.mono hW fun _ h => h.1)
   · simp [Program.environment, IExp.evalList, IExp.eval, shqrSmallEigDims,
@@ -377,8 +378,8 @@ noncomputable def shqrSmallEigAlgorithm (Mch : Machine ℝ) (c₁ c₂ : PolyLog
   ((shqrSmallEigInputs Mch c₁ c₂ admitted).cast (shqrSmallEigRoutine sG) rfl rfl).algorithm
     (fun _ x => shqrSmallEigSpec Mch x.B x.Γ x.S x.δ x.φ c₁ c₂)
     (fun _ _ _ _ hI => by
-      obtain ⟨hS, hL, hC, hQ, hSmp, hDisk⟩ := smallEigModel_laws hI
-      exact shqrSmallEigRoutine_meets hS hL hQ hC hSmp hDisk)
+      obtain ⟨hS, hL, hcopy, hC, hQ, hSmp, hDisk⟩ := smallEigModel_laws hI
+      exact shqrSmallEigRoutine_meets (hcopy := hcopy) hS hL hQ hC hSmp hDisk)
     (fun d hd x hx _ => by
       have hw : (Slot.derivedOfLength (d 2) fun x : ShQRSmallEigData d =>
           shqrSmallEigParams (d 0) (d 1) x.B x.Γ x.S x.δ x.φ c₁ c₂).words x =
@@ -448,10 +449,11 @@ theorem roundedShQRSmallEig_algorithm_measureReal_not_accepts_le {u : ℝ}
           (shqrFp (d 0) (0, 0) (3, 0) (4, 0)) m.store ∧
         ShQRSpectrum (0, 0) (3, 0) (4, 0) x.val.1.matrix x.val.1.δ m} ≤ x.val.1.φ := by
   have := hξ.isProbabilityMeasure
-  obtain ⟨hS, hL, hC, hQ, hSmp, hDisk⟩ := smallEigModel_laws hI
+  obtain ⟨hS, hL, hcopy, hC, hQ, hSmp, hDisk⟩ := smallEigModel_laws hI
   have hin := shqrSmallEigProblem_initial_input (admitted := admitted) d x
   -- the headline (`roundedShQRSmallEig_measureReal_not_spectrum_le`), applied as it is stated
-  have hT := roundedShQRSmallEig_measureReal_not_spectrum_le (O := SmallEigOp) (Q := Tst)
+  have hT := roundedShQRSmallEig_measureReal_not_spectrum_le (hcopy := hcopy) (O := SmallEigOp)
+    (Q := Tst)
     (sG := sG) hS hM hL hd.1 hQ hC hIm hloc hSmp hDisk hU hG hA hB hb₁ hb₂ hHess hV hHV hκ hΓ
     hgap hHS hδ hδS hφ hφ1 (shqrSmallEigProblem_degree_eq d x) hu hin hξ
   refine (shqrSmallEigAlgorithm Mch c₁ c₂ admitted sU sG).measureReal_not_accepts_le_of_wp
@@ -564,13 +566,15 @@ noncomputable def shqrSmallEigGinibreClaim
 interpretation satisfying the contracts of the model and every tape, the run of the fixed program
 from the supplied buffers succeeds within the scratch, the budget, the work, the span and the
 memory of the
-specification (`NLAlib.Ops.Inputs.Checked`). The deterministic claim is termination
+specification (`NLAlib.Ops.Inputs.ExecutionGuarantees`). The deterministic claim is termination
 within the footprint only; the accuracy of the computed Schur form holds with probability over
 the draws: `NLAlib.ShiftedQR.roundedShQRSmallEig_algorithm_measureReal_not_accepts_le`. -/
 theorem shqrSmallEig_checked (Mch : Machine ℝ) (c₁ c₂ : PolyLogTail)
     (admitted : ∃ d, ShQRSmallEigSizes Mch c₁ c₂ d) (sU sG : ℕ) :
-    ((shqrSmallEigInputs Mch c₁ c₂ admitted).cast (shqrSmallEigRoutine sG) rfl rfl).Checked
+    ((shqrSmallEigInputs Mch c₁ c₂ admitted).cast
+      (shqrSmallEigRoutine sG) rfl rfl).ExecutionGuarantees
       (shqrSmallEigAlgorithm Mch c₁ c₂ admitted sU sG) :=
-  ((shqrSmallEigInputs Mch c₁ c₂ admitted).cast (shqrSmallEigRoutine sG) rfl rfl).checked_all _
+  ((shqrSmallEigInputs Mch c₁ c₂ admitted).cast
+      (shqrSmallEigRoutine sG) rfl rfl).executionGuarantees _
 
 end NLAlib.ShiftedQR

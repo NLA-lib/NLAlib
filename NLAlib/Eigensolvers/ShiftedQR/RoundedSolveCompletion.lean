@@ -251,6 +251,7 @@ state of round $j + 1$. -/
 theorem roundedWorklistRound_terminates {Mch : Machine ℝ} {I : Interp O Q ℝ} {u : ℝ}
     (hS : IsScalar Mch I)
     {P : Prop} (hP : P → StdModel u id Mch ∧ u ≤ 1 / 100) (hL : IsIndexLit Mch I)
+    (hcopy : IsIndexCopy I)
     {n : ℕ} (hNat : IsExactNatLit id Mch (n + 1)) (hQ : IsToNat id I) (hC : IsCmp id I)
     {k F T ns w m : ℕ} (hm1 : ns * w ≤ m) (hm2 : 2 * k * (k + 2) ≤ m) {ps : List ℝ} {εL : ℝ}
     (hεL : P → 0 ≤ εL) (D : Stmt O Q) (hD : TerminatingDecouplerRoutine n k F T ps ns w D I)
@@ -285,7 +286,7 @@ theorem roundedWorklistRound_terminates {Mch : Machine ℝ} {I : Interp O Q ℝ}
       (Store.inBlock st.1 st.2 (1 + 2 * (n + 1)))).mono (by fp_sub) le_rfl
   have hlSR : μ.Live [st, r] := hG.live_of_subset (by simp)
   unfold roundedWorklistRoundWith
-  refine (rangePop_writes_of_isExactNatLit (τ := tape) hS hL hQ hNat hSt (by omega)
+  refine (rangePop_writes_of_isExactNatLit (τ := tape) hcopy hL hQ hNat hSt (by omega)
     (by simpa only [Nat.add_assoc] using hG.room.2.2.2.2.2.1)
     (by have := hG.room.2.2.2.2.2.2.2.2.1; omega) hlSR hRS).frame_seq_le rfl rfl hlSR
     (by fp_sub [schurRoundFp]) ?_
@@ -367,6 +368,7 @@ $\mathbf{U}$ times a unitary. -/
 theorem roundedWorklist_terminates {Mch : Machine ℝ} {I : Interp O Q ℝ} {u : ℝ}
     (hS : IsScalar Mch I)
     {P : Prop} (hP : P → StdModel u id Mch ∧ u ≤ 1 / 100) (hL : IsIndexLit Mch I)
+    (hcopy : IsIndexCopy I)
     {n : ℕ} (hNat : IsExactNatLit id Mch (n + 1)) (hQ : IsToNat id I) (hC : IsCmp id I)
     {k F T ns w m : ℕ} (hm1 : ns * w ≤ m) (hm2 : 2 * k * (k + 2) ≤ m) {ps : List ℝ} {εL : ℝ}
     (hεL : P → 0 ≤ εL) (D : Stmt O Q) (hD : TerminatingDecouplerRoutine n k F T ps ns w D I)
@@ -428,7 +430,7 @@ theorem roundedWorklist_terminates {Mch : Machine ℝ} {I : Interp O Q ℝ} {u :
   refine Mode.holds_some ?_
   by_cases hpos : 0 < rs.length
   · rw [if_pos (by simpa [schurBlock] using hpos)]
-    exact (roundedWorklistRound_terminates hS hP hL hNat hQ hC hm1 hm2 hεL D hD L hLeaf hS'
+    exact (roundedWorklistRound_terminates hS hP hL hcopy hNat hQ hC hm1 hm2 hεL D hD L hLeaf hS'
       hSt.1 hpos).in_frame rfl rfl (hS'.1.live_of_subset (by simp))
   · rw [if_neg (by simpa [schurBlock] using hpos)]
     exact roundedWorklistExit_terminates hL hNat hC hu0 hεL (by omega) hS'
@@ -439,7 +441,8 @@ common form of `NLAlib.ShiftedQR.solveRoundedWith_completes` (no rounding model,
 $\boldsymbol{u} \le 1/100$ and $\varepsilon_L \ge 0$). -/
 theorem solveRoundedWith_terminates_if {Mch : Machine ℝ} {I : Interp O Q ℝ} {u : ℝ} {n : ℕ}
     (hS : IsScalar Mch I) {P : Prop} (hP : P → StdModel u id Mch ∧ u ≤ 1 / 100)
-    (hL : IsIndexLit Mch I) (hNat : IsExactNatLit id Mch (n + 1)) (hQ : IsToNat id I)
+    (hL : IsIndexLit Mch I)
+    (hcopy : IsIndexCopy I) (hNat : IsExactNatLit id Mch (n + 1)) (hQ : IsToNat id I)
     (hC : IsCmp id I) {k F T ns w : ℕ} {ps : List ℝ} {εL : ℝ} (hεL : P → 0 ≤ εL) (D : Stmt O Q)
     (hD : TerminatingDecouplerRoutine n k F T ps ns w D I) (L : Stmt O Q)
     (hLeaf : TerminatingLeafRoutineIf P εL (min k (n + 1)) ps T L I)
@@ -471,7 +474,7 @@ theorem solveRoundedWith_terminates_if {Mch : Machine ℝ} {I : Interp O Q ℝ} 
   set Lc := μ.store.length
   have hG' : SchurGeometry (n + 1) ps.length a t p uo f (Lc, 0) (Lc + 1, 0) (Lc + 2, 0)
       (Lc + 3, 0) ⟨s, μ.pos⟩ := SchurGeometry.allocated hl hr ha hs hlens hBelow
-  have hw := roundedWorklist_terminates (F := F) (T := T) (tape := tape) hS hP hL hNat hQ hC
+  have hw := roundedWorklist_terminates (F := F) (T := T) (tape := tape) hS hP hL hcopy hNat hQ hC
     le_self_add le_add_self hεL D hD L hLeaf hG' (hA.of_below hBelow (hl a (by simp)))
     (hU.of_below hBelow (hl uo (by simp))) (((hBelow t.1 (hl t (by simp))).2 _).trans ht)
     ((hBelow.readBlock (hl p (by simp)) p.2 ps.length).trans hp)
@@ -492,7 +495,8 @@ only the matrix, the accumulator and the failure word, and leaves a matrix and a
 stored. The accumulator
 bound under the standard model is `NLAlib.ShiftedQR.solveRoundedWith_terminates`. -/
 theorem solveRoundedWith_completes {Mch : Machine ℝ} {I : Interp O Q ℝ} {n : ℕ}
-    (hS : IsScalar Mch I) (hL : IsIndexLit Mch I) (hNat : IsExactNatLit id Mch (n + 1))
+    (hS : IsScalar Mch I) (hL : IsIndexLit Mch I)
+    (hcopy : IsIndexCopy I) (hNat : IsExactNatLit id Mch (n + 1))
     (hQ : IsToNat id I) (hC : IsCmp id I) {k F T ns w : ℕ} {ps : List ℝ} (D : Stmt O Q)
     (hD : TerminatingDecouplerRoutine n k F T ps ns w D I) (L : Stmt O Q)
     (hLeaf : CompletingLeafRoutine (min k (n + 1)) ps T L I)
@@ -510,7 +514,7 @@ theorem solveRoundedWith_completes {Mch : Machine ℝ} {I : Interp O Q ℝ} {n :
         Store.inBlock uo.1 uo.2 (2 * ((n + 1) * (n + 1))) ⊔ Store.inBlock f.1 f.2 1)
       (fun μ' => ∃ Tm U' : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ,
         HoldsMatrix a Tm μ'.store ∧ HoldsMatrix uo U' μ'.store) μ :=
-  (solveRoundedWith_terminates_if (u := 0) hS (P := False) False.elim hL hNat hQ hC
+  (solveRoundedWith_terminates_if (hcopy := hcopy) (u := 0) hS (P := False) False.elim hL hNat hQ hC
     False.elim D hD L (hLeaf.terminatingLeafRoutineIf 0) hl hr ha hA hU ht hp).mono le_rfl
     fun _ _ h => by
       obtain ⟨⟨Tm, hTm⟩, ⟨U', hU'⟩, -⟩ := h
@@ -529,6 +533,7 @@ within $((1 + 24\boldsymbol{u})^{2(n+1)(n_s w + 2k(k+2))}(1 + \varepsilon_L)^{n+
 shifts (each replayed rotation and each leaf product is a near-unitary update). -/
 theorem solveRoundedWith_terminates {Mch : Machine ℝ} {I : Interp O Q ℝ} {u : ℝ} {n : ℕ}
     (hS : IsScalar Mch I) (hM : StdModel u id Mch) (hu1 : u ≤ 1 / 100) (hL : IsIndexLit Mch I)
+    (hcopy : IsIndexCopy I)
     (hNat : IsExactNatLit id Mch (n + 1)) (hQ : IsToNat id I) (hC : IsCmp id I)
     {k F T ns w : ℕ} {ps : List ℝ} {εL : ℝ} (hεL : 0 ≤ εL) (D : Stmt O Q)
     (hD : TerminatingDecouplerRoutine n k F T ps ns w D I) (L : Stmt O Q)
@@ -550,7 +555,7 @@ theorem solveRoundedWith_terminates {Mch : Machine ℝ} {I : Interp O Q ℝ} {u 
         specNorm (U' - U * V) ≤
           ((1 + 24 * u) ^ (2 * (n + 1) * (ns * w + 2 * k * (k + 2))) * (1 + εL) ^ (n + 1) - 1) *
             specNorm U) μ :=
-  (solveRoundedWith_terminates_if hS (P := True) (fun _ => ⟨hM, hu1⟩) hL hNat hQ hC
+  (solveRoundedWith_terminates_if (hcopy := hcopy) hS (P := True) (fun _ => ⟨hM, hu1⟩) hL hNat hQ hC
     (fun _ => hεL) D hD L (hLeaf.terminatingLeafRoutineIf True) hl hr ha hA hU ht hp).mono le_rfl
     fun _ _ h => by
       obtain ⟨⟨Tm, hTm⟩, -, hacc⟩ := h

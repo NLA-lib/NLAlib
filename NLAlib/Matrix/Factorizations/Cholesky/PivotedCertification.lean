@@ -5,6 +5,7 @@ Authors: NLAlib contributors
 -/
 module
 
+public import NLAlib.Ops.FiniteCertificate
 public import NLAlib.Matrix.Factorizations.Cholesky.PivotedResources
 public import NLAlib.Matrix.Factorizations.DenseInputs
 public import NLAlib.Ops.RoutineFramed
@@ -107,6 +108,6 @@ scalar program under every locally admitted interpreter and tape. The actual fir
 log determines the symmetric permutation and canonical Gram factor. Source words and all
 extents are retained, and the closed work, span and fully charged resident memory bounds hold. -/
 theorem algorithm_checked (M : Machine ℝ) (hM : ExactModel id M) :
-    inputs.Checked (algorithm M hM) := inputs.checked_all _
+    inputs.ExecutionGuarantees (algorithm M hM) := inputs.executionGuarantees _
 
 end NLAlib.Cholesky.PivotedCertification

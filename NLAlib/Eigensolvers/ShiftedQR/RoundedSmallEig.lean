@@ -217,7 +217,8 @@ Note: General form, any small-block Schur solver:
 `NLAlib.SmallEig.smallEigProg_randomSchurLeafContract`.
 Result: shifted-qr-rounded-schur -/
 theorem roundedShQRSchur_randomSchurCoreContract {Mch : Machine ℝ} {I : Interp O Q ℝ}
-    {u : ℝ} {n : ℕ} (hS : IsScalar Mch I) (hM : StdModel u id Mch) (hL : IsIndexLit Mch I)
+    {u : ℝ} {n : ℕ} (hS : IsScalar Mch I) (hM : StdModel u id Mch) (hL : DimensionLiterals Mch I)
+    (hcopy : IsIndexCopy I)
     (hNat : IsExactNatLit id Mch (n + 1)) (hQ : IsToNat id I) (hC : IsCmp id I)
     (hI : I.IsMeasurable) {win : O → List ℕ → ℕ} (hloc : ∀ o, I.TapeLocal o (win o))
     (hSmp : IsSample I) {law : ℕ → Measure ℝ} {sU sG : ℕ}
@@ -247,8 +248,9 @@ theorem roundedShQRSchur_randomSchurCoreContract {Mch : Machine ℝ} {I : Interp
   have hX1 : (1 : ℝ) ≤ 1 + 24 * u := by linarith
   unfold shqrSmallEigRotations shqrSchurParams shqrSmallEigParams roundedShQRSchur
   intro n' a p uo f H U hn hHess hHS hCD
-  exact roundedShQRSchurWith_randomSchurCoreContract hS hM hL hNat hQ hC hI hloc hDisk hU hB1 hΓ
-    hδ hδS hφ hφ1 hk (smallEigProg_randomSchurLeafContract hS hM hL (min_le_left k (n + 1))
+  exact roundedShQRSchurWith_randomSchurCoreContract hS hM hL hcopy hNat hQ hC hI hloc hDisk hU
+    hB1 hΓ
+    hδ hδS hφ hφ1 hk (smallEigProg_randomSchurLeafContract hS hM hL hcopy (min_le_left k (n + 1))
       (hNat.mono (min_le_right _ _)) hQ hC hI hloc hSmp hDisk hU hG hA hB hb₁ hb₂ hacc0 haccS
       hφse hφse1 hu2) h12 (sub_nonneg.mpr (one_le_pow₀ hX1)) le_rfl
     (forwardBackwardError_spec (kmax := k) hacc0 haccS).1.le le_rfl hφse.le le_rfl hu1 hu3
@@ -263,7 +265,8 @@ exact polar disk sampler, for any $B, \Gamma, \Sigma, \delta, \varphi$, $k$ the 
 error $(1 + 24\boldsymbol{u})^R - 1$, $R$ = `NLAlib.ShiftedQR.shqrSmallEigRotations`. -/
 theorem roundedShQRSchur_terminatingSchurCore {Mch : Machine ℝ} {I : Interp O Q ℝ} {u : ℝ}
     {n : ℕ} (hS : IsScalar Mch I) (hM : StdModel u id Mch) (hu1 : u ≤ 1 / 100)
-    (hL : IsIndexLit Mch I) (hNat : IsExactNatLit id Mch (n + 1)) (hQ : IsToNat id I)
+    (hL : DimensionLiterals Mch I)
+    (hcopy : IsIndexCopy I) (hNat : IsExactNatLit id Mch (n + 1)) (hQ : IsToNat id I)
     (hC : IsCmp id I) (hSmp : IsSample I) {sU sG : ℕ} (hDisk : IsPolarDiskSampler sU I)
     {c₁ c₂ : PolyLogTail} {k : ℕ} {B Γ S δ φ : ℝ} (hk : k = shqrDegree (4 * B)) :
     Schur.TerminatingSchurCore ((1 + 24 * u) ^ shqrSmallEigRotations n k B Γ S δ φ c₁ c₂ - 1) k
@@ -286,9 +289,11 @@ theorem roundedShQRSchur_terminatingSchurCore {Mch : Machine ℝ} {I : Interp O 
     omega
   unfold shqrSmallEigRotations shqrSchurParams shqrSmallEigParams roundedShQRSchur
   intro n' a p uo f tape μ H U hn hHU hp hl hf ha
-  exact roundedShQRSchurWith_terminatingSchurCore (Γ := Γ) (S := S) (δ := δ) (φ := φ)
+  exact roundedShQRSchurWith_terminatingSchurCore (hcopy := hcopy) (Γ := Γ) (S := S) (δ := δ)
+    (φ := φ)
     (RL := smallEigLeafRotations k (shqrSmallEigCap n k B Γ S δ φ c₁ c₂)) hS hM hu1 hL hNat hQ hC
-    hDisk hk (smallEigProg_terminates (kmax := m) hS hM hu1 hL (hNat.mono (min_le_right _ _)) hC hQ
+    hDisk hk (smallEigProg_terminates (kmax := m) hS hM hu1 hL hcopy (hNat.mono (min_le_right _
+      _)) hC hQ
       hSmp
       hDisk (smallEigCaps_smallEigParams _ _ _ _ _ _) h12.ge) h12
     (sub_nonneg.mpr (one_le_pow₀ hX1))
@@ -339,7 +344,8 @@ general form with any small-block Schur solver is
 `NLAlib.ShiftedQR.roundedShQRSchurWith_randomSchurCoreContract`.
 Result: shifted-qr-rounded-schur -/
 theorem roundedShQRSchur_measureReal_not_schur_le {Mch : Machine ℝ} {I : Interp O Q ℝ}
-    {u : ℝ} {n : ℕ} (hS : IsScalar Mch I) (hM : StdModel u id Mch) (hL : IsIndexLit Mch I)
+    {u : ℝ} {n : ℕ} (hS : IsScalar Mch I) (hM : StdModel u id Mch) (hL : DimensionLiterals Mch I)
+    (hcopy : IsIndexCopy I)
     (hNat : IsExactNatLit id Mch (n + 1)) (hQ : IsToNat id I) (hC : IsCmp id I)
     (hI : I.IsMeasurable) {win : O → List ℕ → ℕ} (hloc : ∀ o, I.TapeLocal o (win o))
     (hSmp : IsSample I) {law : ℕ → Measure ℝ} {sU sG : ℕ}
@@ -365,7 +371,7 @@ theorem roundedShQRSchur_measureReal_not_schur_le {Mch : Machine ℝ} {I : Inter
           IsTrackedUnitarySimilar ((1 + 24 * u) ^ shqrSmallEigRotations n k B Γ S δ φ c₁ c₂ - 1)
             δ U₀ H U' Tm) μ} ≤ φ := by
   obtain ⟨hl, hr, ha, hP, hp⟩ := hin
-  exact (roundedShQRSchur_randomSchurCoreContract hS hM hL hNat hQ hC hI hloc hSmp hDisk hU hG
+  exact (roundedShQRSchur_randomSchurCoreContract hS hM hL hcopy hNat hQ hC hI hloc hSmp hDisk hU hG
     hA hB hb₁ hb₂ hB1 hΓ hδ hδS hφ hφ1 hk hu H U₀ le_rfl hHess hHS
     ⟨V, d, hV, hHV, hκ, hgap⟩).measureReal_not_writes_le ⟨hP, hp, hl, hr.2.2.2.1, ha⟩ hξ
 
@@ -395,7 +401,8 @@ Note: The run terminates on every tape (`NLAlib.ShiftedQR.roundedShQRSmallEig_te
 General form: `NLAlib.ShiftedQR.roundedShQRWith_measureReal_not_spectrum_le`.
 Result: shifted-qr-rounded-small-eig-backward-error -/
 theorem roundedShQRSmallEig_measureReal_not_spectrum_le {Mch : Machine ℝ} {I : Interp O Q ℝ}
-    {u : ℝ} {n : ℕ} (hS : IsScalar Mch I) (hM : StdModel u id Mch) (hL : IsIndexLit Mch I)
+    {u : ℝ} {n : ℕ} (hS : IsScalar Mch I) (hM : StdModel u id Mch) (hL : DimensionLiterals Mch I)
+    (hcopy : IsIndexCopy I)
     (hNat : IsExactNatLit id Mch (n + 1)) (hQ : IsToNat id I) (hC : IsCmp id I)
     (hI : I.IsMeasurable) {win : O → List ℕ → ℕ} (hloc : ∀ o, I.TapeLocal o (win o))
     (hSmp : IsSample I) {law : ℕ → Measure ℝ} {sU sG : ℕ}
@@ -430,8 +437,9 @@ theorem roundedShQRSmallEig_measureReal_not_spectrum_le {Mch : Machine ℝ} {I :
   simp only [uShQRSchur, uShQRSmallEig, le_min_iff] at hu
   obtain ⟨⟨hu1, hu2⟩, -, hu3⟩ := hu
   have hX1 : (1 : ℝ) ≤ 1 + 24 * u := by linarith [hM.roundoff_nonneg]
-  exact roundedShQRWith_measureReal_not_spectrum_le hS hM hL hNat hQ hC hI hloc hDisk hU hHess hV
-    hHV hκ hΓ hgap hHS hδ hδS hφ hφ1 hk (smallEigProg_randomSchurLeafContract hS hM hL
+  exact roundedShQRWith_measureReal_not_spectrum_le hS hM hL hcopy hNat hQ hC hI hloc hDisk hU
+    hHess hV
+    hHV hκ hΓ hgap hHS hδ hδS hφ hφ1 hk (smallEigProg_randomSchurLeafContract hS hM hL hcopy
       (min_le_left k (n + 1)) (hNat.mono (min_le_right _ _)) hQ hC hI hloc hSmp hDisk hU hG hA hB
       hb₁ hb₂ hacc0 haccS hφse hφse1 hu2) h12 (sub_nonneg.mpr (one_le_pow₀ hX1)) le_rfl
     (forwardBackwardError_spec (kmax := k) hacc0 haccS).1.le le_rfl hφse.le le_rfl hu1 hu3 hl hr
@@ -447,7 +455,8 @@ tape and writes only the matrix, the output and the failure word. No rounding mo
 roundoff, class or random-matrix hypothesis is needed: the stored cap words are valid, and the
 small-eigenvalue program completes on every machine (`NLAlib.SmallEig.smallEigProg_completes`). -/
 theorem roundedShQRSmallEig_terminates {Mch : Machine ℝ} {I : Interp O Q ℝ} {n : ℕ}
-    (hS : IsScalar Mch I) (hL : IsIndexLit Mch I) (hNat : IsExactNatLit id Mch (n + 1))
+    (hS : IsScalar Mch I) (hL : DimensionLiterals Mch I)
+    (hcopy : IsIndexCopy I) (hNat : IsExactNatLit id Mch (n + 1))
     (hQ : IsToNat id I) (hC : IsCmp id I) (hSmp : IsSample I) {sU sG : ℕ}
     (hDisk : IsPolarDiskSampler sU I) {c₁ c₂ : PolyLogTail}
     {H : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ} {k : ℕ} {B Γ S δ φ : ℝ}
@@ -461,8 +470,9 @@ theorem roundedShQRSmallEig_terminates {Mch : Machine ℝ} {I : Interp O Q ℝ} 
   have h12 := length_smallEigParams k (4 * S)
     (forwardBackwardError k (4 * S) (shqrSmallEigAccuracy n B Γ S δ))
     (shqrSmallEigFailure n B Γ S δ φ) c₁ c₂
-  exact roundedShQRWith_terminates (T := shqrSmallEigCap n k B Γ S δ φ c₁ c₂) hS hL hNat hQ hC
-    hDisk hk (smallEigProg_completes (kmax := min k (n + 1)) hS hL (hNat.mono (min_le_right _ _))
+  exact roundedShQRWith_terminates (T := shqrSmallEigCap n k B Γ S δ φ c₁ c₂) hS hL hcopy hNat hQ hC
+    hDisk hk (smallEigProg_completes (kmax := min k (n + 1)) hS hL hcopy (hNat.mono
+      (min_le_right _ _))
       hC hQ hSmp hDisk (smallEigCaps_smallEigParams _ _ _ _ _ _) h12.ge) h12 hl hr ha hA hU₀ ht
     hp τ
 
@@ -710,14 +720,14 @@ set_option maxRecDepth 100000 in
 monomial bound `NLAlib.Ops.stmtWorkMono` of the instrumented tree of
 `NLAlib.ShiftedQR.roundedShQRSmallEig` at the slot bounds $(n + 1)$, $k$, $n_p$, $F$, $T$,
 $F(k + 1 + n_p)$, $k(n + 1)$ and the offsets $0, n_p, n_p, 0, \dots$ is
-$369224\,b_0^3 b_1^4 b_2 b_3 b_4^2$, by kernel evaluation. It serves both the count of the
+$370059\,b_0^3 b_1^4 b_2 b_3 b_4^2$, by kernel evaluation. It serves both the count of the
 program and that of its Schur core frame (`NLAlib.ShiftedQR.roundedShQRSchur`). -/
 theorem stmtWorkMono_roundedShQRSmallEig (sG : ℕ) :
     stmtWorkMono (roundedShQRSmallEig (O := O) (Q := Q) sG).instrument
       ([⟨1, [1]⟩, ⟨1, [0, 1]⟩, ⟨1, [0, 0, 1]⟩, ⟨1, [0, 0, 0, 1]⟩, ⟨1, [0, 0, 0, 0, 1]⟩,
         ⟨1, [0, 1, 1, 1]⟩, ⟨1, [1, 1]⟩, WorkMono.const 0, ⟨1, [0, 0, 1]⟩, ⟨1, [0, 0, 1]⟩] ++
         List.replicate 4 (WorkMono.const 0)) =
-      ⟨369224, [3, 4, 1, 1, 2]⟩ := by
+      ⟨370059, [3, 4, 1, 1, 2]⟩ := by
   rw [stmtWorkMono_instrument]; kernel_rfl
 
 /-- **The operation count of the algorithm with the small-eigenvalue program**
@@ -726,12 +736,12 @@ running times, on every tape): the instrumented static count (`NLAlib.Ops.stmtCo
 `NLAlib.Ops.Stmt.instrument`) of `NLAlib.ShiftedQR.roundedShQRSmallEig` at the order $n + 1$, the
 shift degree $k$, $n_p$ words, the iteration cap $F$, the cap $T$, the log of $F(k + 1 + n_p)$
 slots of $k(n + 1)$ entries (`NLAlib.ShiftedQR.shqrSmallEigDims`) and the zero offsets of its seven
-operands is at most $369224(n + 1)^3(k + 1)^4(n_p + 1)(F + 1)(T + 1)^2$: the cost of `SmallEig`
+operands is at most $370059(n + 1)^3(k + 1)^4(n_p + 1)(F + 1)(T + 1)^2$: the cost of `SmallEig`
 is counted. -/
 theorem roundedShQRSmallEig_work_le (sG n k np F T : ℕ) :
     Count.size (stmtCost (roundedShQRSmallEig (O := O) (Q := Q) sG).instrument
         [n + 1, k, np, F, T, F * (k + 1 + np), k * (n + 1), 0, 0, 0, 0, 0, 0, 0]) ≤
-      369224 * (n + 1) ^ 3 * (k + 1) ^ 4 * (np + 1) * (F + 1) * (T + 1) ^ 2 := by
+      370059 * (n + 1) ^ 3 * (k + 1) ^ 4 * (np + 1) * (F + 1) * (T + 1) ^ 2 := by
   have hσ : SlotsLe [n + 1, k + 1, np + 1, F + 1, T + 1]
       [n + 1, k, np, F, T, F * (k + 1 + np), k * (n + 1), 0, 0, 0, 0, 0, 0, 0]
       ([⟨1, [1]⟩, ⟨1, [0, 1]⟩, ⟨1, [0, 0, 1]⟩, ⟨1, [0, 0, 0, 1]⟩, ⟨1, [0, 0, 0, 0, 1]⟩,
@@ -751,14 +761,14 @@ theorem roundedShQRSmallEig_work_le (sG n k np F T : ℕ) :
 /-- The instructions of the Schur core: the instrumented static count of
 `NLAlib.ShiftedQR.roundedShQRSchur` at the order $n + 1$, $n_q$ words, the shift degree $k$, the
 iteration cap $F$, the leaf cap $T$, the parameter words at the offset $p$ and the other operands
-at offset zero is at most $380748(n + 1)^3(k + 1)^4(p + n_q + 1)(F + 1)(T + 1)^2$: the frame's
+at offset zero is at most $381583(n + 1)^3(k + 1)^4(p + n_q + 1)(F + 1)(T + 1)^2$: the frame's
 $36$ structural instructions and the count of `NLAlib.ShiftedQR.roundedShQRSmallEig` at the frame's
 dimensions and offsets (`NLAlib.ShiftedQR.stmtWorkMono_roundedShQRSmallEig`), the cost of
 `SmallEig` included. -/
 theorem size_stmtCost_roundedShQRSchur_le (sG n nq k F T p : ℕ) :
     Count.size (stmtCost (roundedShQRSchur (O := O) (Q := Q) sG).instrument
         [n + 1, nq, k, F, T, 0, p, 0, 0, 0, 0]) ≤
-      380748 * (n + 1) ^ 3 * (k + 1) ^ 4 * (p + nq + 1) * (F + 1) * (T + 1) ^ 2 := by
+      381583 * (n + 1) ^ 3 * (k + 1) ^ 4 * (p + nq + 1) * (F + 1) * (T + 1) ^ 2 := by
   have hσ : SlotsLe [n + 1, k + 1, p + nq + 1, F + 1, T + 1]
       [n + 1, k, nq - 1, F, T, F * (k + 1 + (nq - 1)), k * (n + 1), 0, p, p + 1, 0, 0, 0, 0]
       ([⟨1, [1]⟩, ⟨1, [0, 1]⟩, ⟨1, [0, 0, 1]⟩, ⟨1, [0, 0, 0, 1]⟩, ⟨1, [0, 0, 0, 0, 1]⟩,
@@ -775,7 +785,7 @@ theorem size_stmtCost_roundedShQRSchur_le (sG n nq k F T p : ℕ) :
   rw [stmtWorkMono_roundedShQRSmallEig] at h
   have hin : Count.size (stmtCost (roundedShQRSmallEig (O := O) (Q := Q) sG).instrument
       [n + 1, k, nq - 1, F, T, F * (k + 1 + (nq - 1)), k * (n + 1), 0, p, p + 1, 0, 0, 0, 0]) ≤
-      369224 * ((n + 1) ^ 3 * (k + 1) ^ 4 * (p + nq + 1) * (F + 1) * (T + 1) ^ 2) := by
+      370059 * ((n + 1) ^ 3 * (k + 1) ^ 4 * (p + nq + 1) * (F + 1) * (T + 1) ^ 2) := by
     simpa [WorkMono.eval, mul_assoc] using h
   have hframe : ∀ X, Count.size (stmtCost (roundedShQRSmallEig (O := O) (Q := Q) sG).instrument
       [n + 1, k, nq - 1, F, T, F * (k + 1 + (nq - 1)), k * (n + 1), 0, p, p + 1, 0, 0, 0, 0]) ≤ X →
@@ -805,7 +815,8 @@ $\mathbf{H} + \mathbf{E}$ with $\|\mathbf{E}\|_2 \le \delta\|\mathbf{H}\|_2$ is 
 $\varphi$.
 Result: shifted-qr-rounded-small-eig-backward-error -/
 theorem roundedShQRSmallEig_relative {Mch : Machine ℝ} {I : Interp O Q ℝ} {u : ℝ} {n : ℕ}
-    (hS : IsScalar Mch I) (hM : StdModel u id Mch) (hL : IsIndexLit Mch I)
+    (hS : IsScalar Mch I) (hM : StdModel u id Mch) (hL : DimensionLiterals Mch I)
+    (hcopy : IsIndexCopy I)
     (hNat : IsExactNatLit id Mch (n + 1)) (hQ : IsToNat id I) (hC : IsCmp id I)
     (hI : I.IsMeasurable) {win : O → List ℕ → ℕ} (hloc : ∀ o, I.TapeLocal o (win o))
     (hSmp : IsSample I) {law : ℕ → Measure ℝ} {sU sG : ℕ}
@@ -830,7 +841,7 @@ theorem roundedShQRSmallEig_relative {Mch : Machine ℝ} {I : Interp O Q ℝ} {u
   have h1 : 0 < δ * S / c := by positivity
   have h2 : δ * S / c ≤ S := by rw [div_le_iff₀ hc0]; nlinarith
   have h3 : δ * S / c ≤ δ * specNorm H := by rw [div_le_iff₀ hc0]; nlinarith
-  have hT := roundedShQRSmallEig_measureReal_not_spectrum_le hS hM hL hNat hQ hC hI hloc hSmp
+  have hT := roundedShQRSmallEig_measureReal_not_spectrum_le hS hM hL hcopy hNat hQ hC hI hloc hSmp
     hDisk hU hG hA hB hb₁ hb₂ hHess hV hHV hκ hΓ hgap hHS h1 h2 hφ hφ1 hk hu hin hξ
   have := hξ.isProbabilityMeasure
   refine le_trans ?_ hT
@@ -847,7 +858,8 @@ $B = 1$. Then the probability that the run fails, writes outside the matrix, the
 failure word, or lists no spectrum of $\mathbf{H} + \mathbf{E}$ with $\|\mathbf{E}\|_2 \le \delta$
 is at most $\varphi$. -/
 theorem roundedShQRSmallEig_hermitian {Mch : Machine ℝ} {I : Interp O Q ℝ} {u : ℝ} {n : ℕ}
-    (hS : IsScalar Mch I) (hM : StdModel u id Mch) (hL : IsIndexLit Mch I)
+    (hS : IsScalar Mch I) (hM : StdModel u id Mch) (hL : DimensionLiterals Mch I)
+    (hcopy : IsIndexCopy I)
     (hNat : IsExactNatLit id Mch (n + 1)) (hQ : IsToNat id I) (hC : IsCmp id I)
     (hI : I.IsMeasurable) {win : O → List ℕ → ℕ} (hloc : ∀ o, I.TapeLocal o (win o))
     (hSmp : IsSample I) {law : ℕ → Measure ℝ} {sU sG : ℕ}
@@ -878,7 +890,8 @@ theorem roundedShQRSmallEig_hermitian {Mch : Machine ℝ} {I : Interp O Q ℝ} {
     intro i j hij
     rw [← Complex.ofReal_sub, Complex.norm_real, Real.norm_eq_abs]
     exact hgap i j hij
-  exact roundedShQRSmallEig_measureReal_not_spectrum_le hS hM hL hNat hQ hC hI hloc hSmp hDisk hU
+  exact roundedShQRSmallEig_measureReal_not_spectrum_le hS hM hL hcopy hNat hQ hC hI hloc hSmp
+    hDisk hU
     hG hA hB hb₁ hb₂ hHess hUo.isUnit hHU hUo.pseudoConditionNumber_eq_one.le hΓ hgap' hHS hδ hδS
     hφ hφ1 (by rw [mul_one]; exact hk) hu hin hξ
 
@@ -893,7 +906,8 @@ of a complex Ginibre perturbation are proved, at the records
 Result: shifted-qr-rounded-small-eig-backward-error -/
 theorem roundedShQRSmallEig_measureReal_not_spectrum_le_unconditional {Mch : Machine ℝ} {I : Interp
   O Q ℝ}
-    {u : ℝ} {n : ℕ} (hS : IsScalar Mch I) (hM : StdModel u id Mch) (hL : IsIndexLit Mch I)
+    {u : ℝ} {n : ℕ} (hS : IsScalar Mch I) (hM : StdModel u id Mch) (hL : DimensionLiterals Mch I)
+    (hcopy : IsIndexCopy I)
     (hNat : IsExactNatLit id Mch (n + 1)) (hQ : IsToNat id I) (hC : IsCmp id I)
     (hI : I.IsMeasurable) {win : O → List ℕ → ℕ} (hloc : ∀ o, I.TapeLocal o (win o))
     (hSmp : IsSample I) {law : ℕ → Measure ℝ} {sU sG : ℕ}
@@ -914,7 +928,7 @@ theorem roundedShQRSmallEig_measureReal_not_spectrum_le_unconditional {Mch : Mac
       (Env.frame (shqrSmallEigDims n k B Γ S δ φ ginibreGapTail
         ginibreConditionTail) [a, t, p, out, a, out, f]) (shqrFp n a out f)
       (ShQRSpectrum a out f H δ) μ} ≤ φ := by
-  apply roundedShQRSmallEig_measureReal_not_spectrum_le
+  apply roundedShQRSmallEig_measureReal_not_spectrum_le (hcopy := hcopy)
     (hA := boundsGinibreGap_ginibreGapTail) (hB := boundsGinibreCondition_ginibreConditionTail)
     (hb₁ := ginibreGapTail_b_pos) (hb₂ := ginibreConditionTail_b_pos) <;> assumption
 
@@ -927,7 +941,8 @@ of a complex Ginibre perturbation are proved, at the records
 Result: shifted-qr-rounded-small-eig-backward-error -/
 theorem roundedShQRSmallEig_relative_unconditional {Mch : Machine ℝ} {I : Interp O Q ℝ} {u : ℝ} {n
   : ℕ}
-    (hS : IsScalar Mch I) (hM : StdModel u id Mch) (hL : IsIndexLit Mch I)
+    (hS : IsScalar Mch I) (hM : StdModel u id Mch) (hL : DimensionLiterals Mch I)
+    (hcopy : IsIndexCopy I)
     (hNat : IsExactNatLit id Mch (n + 1)) (hQ : IsToNat id I) (hC : IsCmp id I)
     (hI : I.IsMeasurable) {win : O → List ℕ → ℕ} (hloc : ∀ o, I.TapeLocal o (win o))
     (hSmp : IsSample I) {law : ℕ → Measure ℝ} {sU sG : ℕ}
@@ -949,7 +964,7 @@ theorem roundedShQRSmallEig_relative_unconditional {Mch : Machine ℝ} {I : Inte
       (Env.frame (shqrSmallEigDims n k B Γ S (δ * S / c) φ ginibreGapTail
         ginibreConditionTail) [a, t, p, out, a, out, f])
       (shqrFp n a out f) (ShQRSpectrum a out f H (δ * specNorm H)) μ} ≤ φ := by
-  apply roundedShQRSmallEig_relative
+  apply roundedShQRSmallEig_relative (hcopy := hcopy)
     (hA := boundsGinibreGap_ginibreGapTail) (hB := boundsGinibreCondition_ginibreConditionTail)
     (hb₁ := ginibreGapTail_b_pos) (hb₂ := ginibreConditionTail_b_pos) <;> assumption
 
@@ -960,7 +975,8 @@ of a complex Ginibre perturbation are proved, at the records
 `NLAlib.ginibreConditionTail` <!-- value ginibreConditionTail --> $(128e, 3, 2, 2)$. -/
 theorem roundedShQRSmallEig_hermitian_unconditional {Mch : Machine ℝ} {I : Interp O Q ℝ} {u : ℝ} {n
   : ℕ}
-    (hS : IsScalar Mch I) (hM : StdModel u id Mch) (hL : IsIndexLit Mch I)
+    (hS : IsScalar Mch I) (hM : StdModel u id Mch) (hL : DimensionLiterals Mch I)
+    (hcopy : IsIndexCopy I)
     (hNat : IsExactNatLit id Mch (n + 1)) (hQ : IsToNat id I) (hC : IsCmp id I)
     (hI : I.IsMeasurable) {win : O → List ℕ → ℕ} (hloc : ∀ o, I.TapeLocal o (win o))
     (hSmp : IsSample I) {law : ℕ → Measure ℝ} {sU sG : ℕ}
@@ -979,7 +995,7 @@ theorem roundedShQRSmallEig_hermitian_unconditional {Mch : Machine ℝ} {I : Int
       (Env.frame (shqrSmallEigDims n k 1 Γ S δ φ ginibreGapTail
         ginibreConditionTail) [a, t, p, out, a, out, f]) (shqrFp n a out f)
       (ShQRSpectrum a out f H δ) μ} ≤ φ := by
-  apply roundedShQRSmallEig_hermitian
+  apply roundedShQRSmallEig_hermitian (hcopy := hcopy)
     (hA := boundsGinibreGap_ginibreGapTail) (hB := boundsGinibreCondition_ginibreConditionTail)
     (hb₁ := ginibreGapTail_b_pos) (hb₂ := ginibreConditionTail_b_pos) <;> assumption
 

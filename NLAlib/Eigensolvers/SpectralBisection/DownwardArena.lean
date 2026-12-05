@@ -45,10 +45,10 @@ local notation "region" => (fun d => downLevelOutputFp n d lv su sg ma ua qa ea 
 complete downward traversal. Every local node and fresh-scratch obligation is derived from
 this layout; no per-level execution or geometry callback is assumed.
 A fragment of `NLAlib.SpectralBisection.bisectionRoutine`. -/
-theorem downwardPass_writes_of_arenas (hS : IsScalar M I) (hL : IsIndexLit M I)
+theorem downwardPass_writes_of_arenas (hS : IsScalar M I) (hL : DimensionLiterals M I)
     (hC : IsCmp dec I)
     (hMM : IsMatrixMul (EntryCodec.pair K) mm I) (hQR : IsMatrixQR (EntryCodec.pair K) qr I)
-    (hQ : IsToNat dec I) (hSample : IsSample I)
+    (hQ : IndexQueries dec I) (hSample : IsSample I)
     (hexact : IsExactNatLit dec M (max n 4))
     (hl : μ.Live [par, lv, su, sg, ma, ua, qa, ea, sz, kd, kp, c])
     (hPos : μ.pos = base)

@@ -5,6 +5,7 @@ Authors: NLAlib contributors
 -/
 module
 
+public import NLAlib.Ops.FiniteCertificate
 public import NLAlib.Matrix.Factorizations.Cholesky.Resources
 public import NLAlib.Matrix.Factorizations.DenseInputs
 public import NLAlib.Ops.Profiles.ScalarIndex
@@ -103,7 +104,7 @@ appropriate diagonal sign and exact Gram identity. The source and all extents ar
 Work and sequential span satisfy the closed instruction cubic, and resident memory charges
 the two caller matrices plus the square residual, two saved vectors and three scalar cells. -/
 theorem algorithm_checked (M : Machine ℝ) (hM : ExactModel id M) :
-    inputs.Checked (algorithm M hM) := inputs.checked_all _
+    inputs.ExecutionGuarantees (algorithm M hM) := inputs.executionGuarantees _
 
 end NLAlib.Cholesky.Certification
 
@@ -185,7 +186,7 @@ appropriate diagonal sign and exact Gram identity. The source and all extents ar
 Work and sequential span satisfy the closed instruction cubic, and resident memory charges
 the two caller matrices plus the square residual, two saved vectors and three scalar cells. -/
 theorem algorithm_checked (M : Machine ℝ) (hM : ExactModel id M) :
-    inputs.Checked (algorithm M hM) := inputs.checked_all _
+    inputs.ExecutionGuarantees (algorithm M hM) := inputs.executionGuarantees _
 
 end NLAlib.Cholesky.SemidefiniteCertification
 

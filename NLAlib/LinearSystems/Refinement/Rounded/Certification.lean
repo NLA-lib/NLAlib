@@ -8,7 +8,7 @@ module
 public import NLAlib.LinearSystems.Refinement.Rounded.Solve
 public import NLAlib.Ops.OperationCount
 public import NLAlib.Ops.Profiles.Confined
-public import NLAlib.Ops.RoutineProblem
+public import NLAlib.Ops.FiniteCertificate
 
 /-!
 # Certified iterative refinement in three precisions
@@ -269,6 +269,8 @@ $\xi = (1+u)(1+\theta)2\kappa\eta+u$.
 
 Note: the machines are in the standard model on all operands, so overflow and underflow are not
 modelled. The matrix is stored and read through scalar operations: the model has no oracle.
+The same output and resource bounds hold for finite machines meeting the execution limits
+and primitive contracts.
 Result: three-precision-iterative-refinement -/
 theorem algorithm_checked {Mf Mw Mr : Machine ℝ} {cWF cFW cWR cRW : ℝ → ℝ} {uf u ur : ℝ}
     (hS : IsArithmetic Mf Mw Mr cWF cFW cWR cRW uf u ur) (hur1 : ur < 1)
@@ -277,33 +279,31 @@ theorem algorithm_checked {Mf Mw Mr : Machine ℝ} {cWF cFW cWR cRW : ℝ → �
     (hsmall : 24 * ((d 0 : ℝ) + 1) ^ 2 * (uf + uf) * pseudoConditionNumber A ≤ 1)
     (hφ : refinementContractionFactor (pseudoConditionNumber A)
       (24 * ((d 0 : ℝ) + 1) ^ 2 * (uf + uf) * pseudoConditionNumber A)
-      ((1 + u) * (((d 0 : ℝ) + 1) * roundingFactor (d 0 + 1) ur)) u u < 1)
-    (I : Interp Signature CmpTst ℝ)
-    (hI : (model Mf Mw Mr cWF cFW cWR cRW uf u ur hur1).contracts d
-      ((inputs uf u ur hur1).input d (A, rhs, x₀) ⟨hA, hsmall, hφ⟩) I)
-    (τ : Tape ℝ) :
-    ∃ st, Reference.Execution program I (model Mf Mw Mr cWF cFW cWR cRW uf u ur hur1).resources
-        (inputs uf u ur hur1).formats τ d ((inputs uf u ur hur1).memory d (A, rhs, x₀)) st ∧
-      (model Mf Mw Mr cWF cFW cWR cRW uf u ur hur1).resources.work st.cost ≤
-        52 * d 0 ^ 3 + 104 * d 0 ^ 2 * d 1 + 97 * d 0 ^ 2 + 125 * d 0 * d 1 + 38 * d 0 +
-          113 * d 1 + 119 ∧
-      (inputs uf u ur hur1).bytes d + st.peak ≤
-        (inputs uf u ur hur1).bytes d +
-          staticPeak (model Mf Mw Mr cWF cFW cWR cRW uf u ur hur1).resources program d ∧
-      ∃ x : Fin (d 0) → ℝ, st.mem.Holds (Codec.vector (d 0)) 2 x ∧
-        ∀ xstar : Fin (d 0) → ℝ, A *ᵥ xstar = rhs →
-          ‖WithLp.toLp 2 (xstar - x)‖ ≤
-            refinementContractionFactor (pseudoConditionNumber A)
-                (24 * ((d 0 : ℝ) + 1) ^ 2 * (uf + uf) * pseudoConditionNumber A)
-                ((1 + u) * (((d 0 : ℝ) + 1) * roundingFactor (d 0 + 1) ur)) u u ^ d 1 *
-                ‖WithLp.toLp 2 (xstar - x₀)‖ +
-              refinementAccuracyBound (pseudoConditionNumber A)
+      ((1 + u) * (((d 0 : ℝ) + 1) * roundingFactor (d 0 + 1) ur)) u u < 1) :
+    (algorithm hS hur1).ExecutionResult d
+      ((inputs uf u ur hur1).input d (A, rhs, x₀) ⟨hA, hsmall, hφ⟩) (fun _ st =>
+        (model Mf Mw Mr cWF cFW cWR cRW uf u ur hur1).resources.work st.cost ≤
+          52 * d 0 ^ 3 + 104 * d 0 ^ 2 * d 1 + 97 * d 0 ^ 2 + 125 * d 0 * d 1 + 38 * d 0 +
+            113 * d 1 + 119 ∧
+        (inputs uf u ur hur1).bytes d + st.peak ≤
+          (inputs uf u ur hur1).bytes d +
+            staticPeak (model Mf Mw Mr cWF cFW cWR cRW uf u ur hur1).resources program d ∧
+        ∃ x : Fin (d 0) → ℝ, st.mem.Holds (Codec.vector (d 0)) 2 x ∧
+          ∀ xstar : Fin (d 0) → ℝ, A *ᵥ xstar = rhs →
+            ‖WithLp.toLp 2 (xstar - x)‖ ≤
+              refinementContractionFactor (pseudoConditionNumber A)
                   (24 * ((d 0 : ℝ) + 1) ^ 2 * (uf + uf) * pseudoConditionNumber A)
-                  ((1 + u) * (((d 0 : ℝ) + 1) * roundingFactor (d 0 + 1) ur)) u /
-                (1 - refinementContractionFactor (pseudoConditionNumber A)
-                  (24 * ((d 0 : ℝ) + 1) ^ 2 * (uf + uf) * pseudoConditionNumber A)
-                  ((1 + u) * (((d 0 : ℝ) + 1) * roundingFactor (d 0 + 1) ur)) u u) *
-                ‖WithLp.toLp 2 xstar‖ := by
+                  ((1 + u) * (((d 0 : ℝ) + 1) * roundingFactor (d 0 + 1) ur)) u u ^ d 1 *
+                  ‖WithLp.toLp 2 (xstar - x₀)‖ +
+                refinementAccuracyBound (pseudoConditionNumber A)
+                    (24 * ((d 0 : ℝ) + 1) ^ 2 * (uf + uf) * pseudoConditionNumber A)
+                    ((1 + u) * (((d 0 : ℝ) + 1) * roundingFactor (d 0 + 1) ur)) u /
+                  (1 - refinementContractionFactor (pseudoConditionNumber A)
+                    (24 * ((d 0 : ℝ) + 1) ^ 2 * (uf + uf) * pseudoConditionNumber A)
+                    ((1 + u) * (((d 0 : ℝ) + 1) * roundingFactor (d 0 + 1) ur)) u u) *
+                  ‖WithLp.toLp 2 xstar‖) := by
+  apply Algorithm.executionResult _ hd
+  intro I hI τ
   obtain ⟨st, hr, hw, hm, ys, hys, hpost⟩ :=
     (inputs uf u ur hur1).checked_post (Sp := fun _ x => solveSpec x.1 uf u ur)
       (work := operationCount) (algorithm hS hur1) d hd (A, rhs, x₀) ⟨hA, hsmall, hφ⟩ I hI τ

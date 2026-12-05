@@ -122,7 +122,8 @@ $\|\mathbf{A} - \widehat{\mathbf{U}}\widehat{\mathbf{T}}\widehat{\mathbf{U}}^{\m
 No printed source.
 Result: verified-schur-every-tape -/
 theorem verifiedSchur_writes {Mch : Machine ℝ} {I : Interp O Q ℝ} {u : ℝ} {n : ℕ}
-    (hS : IsScalar Mch I) (hM : StdModel u id Mch) (hL : IsIndexLit Mch I)
+    (hS : IsScalar Mch I) (hM : StdModel u id Mch) (hL : DimensionLiterals Mch I)
+    (hcopy : IsIndexCopy I)
     (hNat : IsExactNatLit id Mch (n + 1)) (hQ : IsToNat id I) (hC : IsCmp id I)
     (hSmp : IsSample I) {sU sG : ℕ} (hDisk : IsPolarDiskSampler sU I)
     {A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ} {δ φ : ℝ} (hδ : 0 < δ) (hδ1 : δ ≤ 1)
@@ -138,7 +139,7 @@ theorem verifiedSchur_writes {Mch : Machine ℝ} {I : Interp O Q ℝ} {u : ℝ} 
   replace hd1 : verifiedSchurDelta n δ ≤ 1 := by linarith
   have hud : u ≤ uDenseSchur n (verifiedSchurDelta n δ) φ := hu.trans (min_le_left _ _)
   exact verifiedSchurWith_writes hS hM hL hC
-    (fun A' hin' => denseSchur_terminates hS hM hL hNat hQ hC hSmp hDisk hd0 hd1 hud hin' _)
+    (fun A' hin' => denseSchur_terminates hS hM hL hcopy hNat hQ hC hSmp hDisk hd0 hd1 hud hin' _)
     hu64 le_rfl hθ0 hθ (by simp [denseSchurParams, denseSchurParamsWith]) hin τ
 
 /-- **The verified dense Schur solver** (Las Vegas, the probability half): on the machine and
@@ -163,7 +164,8 @@ is `NLAlib.Schur.denseSchurRotations` at $\delta_{\mathrm{int}}$.
 for the solver; the a posteriori check has no printed source.
 Result: verified-schur-failure -/
 theorem verifiedSchur_measureReal_not_schur_le {Mch : Machine ℝ} {I : Interp O Q ℝ} {u : ℝ}
-    {n : ℕ} (hS : IsScalar Mch I) (hM : StdModel u id Mch) (hL : IsIndexLit Mch I)
+    {n : ℕ} (hS : IsScalar Mch I) (hM : StdModel u id Mch) (hL : DimensionLiterals Mch I)
+    (hcopy : IsIndexCopy I)
     (hNat : IsExactNatLit id Mch (n + 1)) (hQ : IsToNat id I) (hC : IsCmp id I)
     (hI : I.IsMeasurable) {win : O → List ℕ → ℕ} (hloc : ∀ o, I.TapeLocal o (win o))
     (hSmp : IsSample I) {law : ℕ → Measure ℝ} {sU sG : ℕ}
@@ -192,7 +194,7 @@ theorem verifiedSchur_measureReal_not_schur_le {Mch : Machine ℝ} {I : Interp O
     linarith
   have h := verifiedSchurWith_measureReal_not_flag_le (κ := 32 * ((n : ℝ) + 2) ^ 2 * u) hS hM hL
     hC hI hloc
-    (fun μ' hin' {Ω} _ {P} {ξ} hξ' => denseSchur_measureReal_not_schur_le hS hM hL hNat hQ hC
+    (fun μ' hin' {Ω} _ {P} {ξ} hξ' => denseSchur_measureReal_not_schur_le hS hM hL hcopy hNat hQ hC
       hI hloc hSmp hDisk hU hG hd0 hd1 hφ hφ1 hud hin' hξ')
     (measurableSet_eqOff_schurOutput _ a uo f A _ _) (fun _ h => h) ?_ ?_ hu64 (by positivity)
     hκ hθ1 huθ (h58.trans (by linarith)) hδ' (by simp [denseSchurParams, denseSchurParamsWith])

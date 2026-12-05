@@ -536,7 +536,8 @@ Shared by the trees of `NLAlib.ShiftedQR.shqrSmallEigRoutine` and `NLAlib.SmallE
 on their scratch. -/
 theorem roundedWorklistRound_pwrites {Mch : Machine ℝ} {I : Interp O Q ℝ} {u : ℝ}
     (hS : IsScalar Mch I) (hM : StdModel u id Mch) (hu0 : 0 ≤ u) (hu : u ≤ 1 / 100)
-    (hL : IsIndexLit Mch I) {n : ℕ} (hNat : IsExactNatLit id Mch (n + 1)) (hQ : IsToNat id I)
+    (hL : IsIndexLit Mch I)
+    (hcopy : IsIndexCopy I) {n : ℕ} (hNat : IsExactNatLit id Mch (n + 1)) (hQ : IsToNat id I)
     (hC : IsCmp id I) (hI : I.IsMeasurable) {win : O → List ℕ → ℕ}
     (hloc : ∀ o, I.TapeLocal o (win o)) {law : ℕ → Measure ℝ}
     {B g φD φL N₀ εL β e ω c thr : ℝ} {k F T ns w m : ℕ} (hm1 : ns * w ≤ m)
@@ -585,7 +586,7 @@ theorem roundedWorklistRound_pwrites {Mch : Machine ℝ} {I : Interp O Q ℝ} {u
       (by simpa [schurBlock] using g 8 5 (by simp) (by decide) : Fp.Disj (Store.inBlock r.1 r.2 5)
         (Store.inBlock st.1 st.2 (1 + 2 * (n + 1)))).mono (by fp_sub) le_rfl
     have hlSR : μ.Live [st, r] := hG.live_of_subset (by simp)
-    refine ((rangePop_writes_of_isExactNatLit (τ := τ) hS hL hQ hNat hSt (by omega)
+    refine ((rangePop_writes_of_isExactNatLit (τ := τ) hcopy hL hQ hNat hSt (by omega)
       (by simpa only [Nat.add_assoc] using hG.room.2.2.2.2.2.1)
       (by have := hG.room.2.2.2.2.2.2.2.2.1; omega) hlSR hRS).in_frame rfl rfl hlSR).mono
       le_rfl ?_
@@ -693,7 +694,8 @@ Shared by the trees of `NLAlib.ShiftedQR.shqrSmallEigRoutine` and `NLAlib.SmallE
 on their scratch. -/
 theorem roundedWorklist_pwrites {Mch : Machine ℝ} {I : Interp O Q ℝ} {u : ℝ}
     (hS : IsScalar Mch I) (hM : StdModel u id Mch) (hu0 : 0 ≤ u) (hu : u ≤ 1 / 100)
-    (hL : IsIndexLit Mch I) {n : ℕ} (hNat : IsExactNatLit id Mch (n + 1)) (hQ : IsToNat id I)
+    (hL : IsIndexLit Mch I)
+    (hcopy : IsIndexCopy I) {n : ℕ} (hNat : IsExactNatLit id Mch (n + 1)) (hQ : IsToNat id I)
     (hC : IsCmp id I) (hI : I.IsMeasurable) {win : O → List ℕ → ℕ}
     (hloc : ∀ o, I.TapeLocal o (win o)) {law : ℕ → Measure ℝ}
     {B g φD φL N₀ εL β e ω c thr : ℝ} {k F T ns w m : ℕ} (hm1 : ns * w ≤ m)
@@ -781,7 +783,8 @@ theorem roundedWorklist_pwrites {Mch : Machine ℝ} {I : Interp O Q ℝ} {u : �
     obtain ⟨-, -, -, -, rs, -, -, -, hSt, -⟩ := hst
     exact ⟨_, by rw [Interp.testAt_eq rfl rfl, hC.test_isPos hSt.1]⟩
   · intro i hi
-    refine ((roundedWorklistRound_pwrites hS hM hu0 hu hL hNat hQ hC hI hloc hm1 hm2 D hD L hLeaf
+    refine ((roundedWorklistRound_pwrites hS hM hu0 hu hL hcopy hNat hQ hC hI hloc hm1 hm2 D
+      hD L hLeaf
       hφD hφL hV hHV hκ hg hgap hεL hfind hcut hc heD heL hroomD hroomL he0 hN₀ hsmall
       hi).in_frame rfl rfl fun μ h => h.1.1.live_of_subset (by simp)).mono
       (fun μ ⟨hst, htest⟩ => ?_) le_rfl (fun _ h => h) le_rfl
@@ -819,7 +822,8 @@ Shared by the trees of `NLAlib.ShiftedQR.shqrSmallEigRoutine` and `NLAlib.SmallE
 on their scratch. -/
 theorem solveRoundedWith_pwrites {Mch : Machine ℝ} {I : Interp O Q ℝ} {u : ℝ} {n : ℕ}
     (hS : IsScalar Mch I) (hM : StdModel u id Mch) (hu : 0 ≤ u) (hu1 : u ≤ 1 / 100)
-    (hL : IsIndexLit Mch I) (hNat : IsExactNatLit id Mch (n + 1)) (hQ : IsToNat id I)
+    (hL : IsIndexLit Mch I)
+    (hcopy : IsIndexCopy I) (hNat : IsExactNatLit id Mch (n + 1)) (hQ : IsToNat id I)
     (hC : IsCmp id I) (hI : I.IsMeasurable) {win : O → List ℕ → ℕ}
     (hloc : ∀ o, I.TapeLocal o (win o)) {law : ℕ → Measure ℝ} {B g φD εL β φL : ℝ}
     {k F T ns w : ℕ} {ps : List ℝ} {ω : ℝ} {ε : ℝ → ℝ} (D : Stmt O Q) {N₀ : ℝ}
@@ -880,7 +884,8 @@ theorem solveRoundedWith_pwrites {Mch : Machine ℝ} {I : Interp O Q ℝ} {u : �
   · rintro μ ⟨hl, -⟩ s s' pos hBelow ⟨hf, U', Tm, hTm, hU', hrest⟩
     exact ⟨((hBelow f.1 (hl f (by simp))).2 _).trans hf, U', Tm,
       hTm.of_below hBelow (hl a (by simp)), hU'.of_below hBelow (hl uo (by simp)), hrest⟩
-  refine ((roundedWorklist_pwrites (F := F) (T := T) (st := (b₀, 0)) (wk := (b₀ + 1, 0))
+  refine ((roundedWorklist_pwrites (hcopy := hcopy) (F := F) (T := T) (st := (b₀, 0)) (wk :=
+    (b₀ + 1, 0))
     (ub := (b₀ + 2, 0)) (r := (b₀ + 3, 0)) (e := e) hS hM hu hu1 hL hNat hQ hC hI hloc le_self_add
     le_add_self D hD L hLeaf hφD hφL hHess hV hHV hκ hg hgap hεL hfind hcut hc
     (by rw [hnw]; simp only [e]; linarith) (by simp only [e]; linarith) hroomD hroomL he0 hN₀

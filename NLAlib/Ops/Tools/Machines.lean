@@ -177,7 +177,7 @@ def withQueries {Op : Type} (F : Op → BlockFn K) : Interp Op Qry K where
     | .inl c => (m.readBlocks a c.lens).bind (cmpTest c)
     | .inr _ => none
   index q a m := match q, a with
-    | .inr .toNat, [x] => (m.store.get x.1 x.2).bind Concrete.toNat?
+    | .inr .toNat, [x] | .inr .scalarFloor, [x] => (m.store.get x.1 x.2).bind Concrete.toNat?
     | _, _ => none
 
 /-- A deterministic tape of signs `±1`, from a linear congruential generator seeded by `seed`. -/
@@ -239,6 +239,6 @@ instance : ShowKey CmpOp := ⟨fun | .cmp c => s!"cmp {ShowKey.showKey c}"⟩
 
 instance : ShowKey FlagTst := ⟨fun | .isSet => "isSet?"⟩
 
-instance : ShowKey IdxTst := ⟨fun | .toNat => "toNat"⟩
+instance : ShowKey IdxTst := ⟨fun | .toNat => "toNat" | .scalarFloor => "scalarFloor"⟩
 
 end NLAlib.Ops.Tools

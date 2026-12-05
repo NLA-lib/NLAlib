@@ -32,9 +32,9 @@ open Ops
 scan alone. Scalar arithmetic and samples retain their independent full canonical charges. -/
 theorem downLevelBody_kernelWeight_sum_le_of_exec {K : Type} [Inhabited K]
     (M : Machine K) (dec : K → ℝ) (mm : MatMulMap (K × K)) (qr : QRMap (K × K))
-    {I : Interp DenseOp (CmpTst ⊕ IdxTst) K} (hS : IsScalar M I) (hL : IsIndexLit M I)
+    {I : Interp DenseOp (CmpTst ⊕ IdxTst) K} (hS : IsScalar M I) (hL : DimensionLiterals M I)
     (hC : IsCmp dec I) (hMM : IsMatrixMul (EntryCodec.pair K) mm I)
-    (hQR : IsMatrixQR (EntryCodec.pair K) qr I) (hQ : IsToNat dec I) (hSample : IsSample I)
+    (hQR : IsMatrixQR (EntryCodec.pair K) qr I) (hQ : IndexQueries dec I) (hSample : IsSample I)
     {τ : Tape K} {μ : Mem K} {n L fuel d : ℕ}
     {par lv su sg ma ua qa ea sz kd kp c t : ℕ × ℕ}
     (ks : ℕ → ℕ) (A : (lo : ℕ) → Matrix (Fin (ks lo)) (Fin (ks lo)) (K × K))

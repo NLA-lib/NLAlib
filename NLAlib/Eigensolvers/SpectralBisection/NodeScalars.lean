@@ -72,7 +72,7 @@ the machine literal of `L+d`, the rounded radius quotient and the sampled shift.
 operations remain explicit; a division requires no meta-level successful-run assumption.
 A fragment of `NLAlib.SpectralBisection.bisectionRoutine`. -/
 theorem nodeScalars_writes {K Op Tst : Type} [Has ScalarOp Op] [Has IndexOp Op]
-    {M : Machine K} {I : Interp Op Tst K} (hS : IsScalar M I) (hL : IsIndexLit M I)
+    {M : Machine K} {I : Interp Op Tst K} (hS : IsScalar M I) (hL : IsDimensionCast M I)
     {τ : Tape K} {μ : Mem K} {L d lo : ℕ} {lv c su t : ℕ × ℕ} (R two U : K)
     (hR : μ.store.get lv.1 (lv.2 + 2 * d) = some R)
     (htwo : μ.store.get c.1 (c.2 + 1) = some two)
@@ -101,7 +101,7 @@ theorem nodeScalars_writes {K Op Tst : Type} [Has ScalarOp Op] [Has IndexOp Op]
   · simp [xs, ScalarIns.evalBlock, Operand.evalList, Operand.eval, Env.frame, IExp.eval,
       Store.cellFn, Machine.eval, hR, htwo, List.range_succ, half]
   intro μ₁ hfr₁ hp₁ hhalf
-  refine (writes_indexLit hL rfl rfl (by room)).readBlock_of_get.seq_readBlock
+  refine (writes_dimensionCast hL rfl rfl (by room)).readBlock_of_get.seq_readBlock
     (by disjoint) ?_
   intro μ₂ hfr₂ hp₂ hlevel
   have hframe : μ.store.EqOff (Store.inBlock t.1 t.2 5) μ₂.store :=

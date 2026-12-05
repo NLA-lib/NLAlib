@@ -5,6 +5,7 @@ Authors: NLAlib contributors
 -/
 module
 
+public import NLAlib.Ops.FiniteCertificate
 public import NLAlib.Matrix.Factorizations.LDL.Routine
 public import NLAlib.Matrix.Factorizations.LDL.Resources
 public import NLAlib.Matrix.Factorizations.DenseInputs
@@ -111,6 +112,6 @@ resident memory includes the source, lower factor and pivot vector and the addit
 factor, residual, two saved
 vectors and three scalar cells. No execution or hardware-performance hypothesis is supplied. -/
 theorem algorithm_checked (M : Machine ℝ) (hM : ExactModel id M) :
-    inputs.Checked (algorithm M hM) := inputs.checked_all _
+    inputs.ExecutionGuarantees (algorithm M hM) := inputs.executionGuarantees _
 
 end NLAlib.LDL.Certification

@@ -5,6 +5,7 @@ Authors: NLAlib contributors
 -/
 module
 
+public import NLAlib.Ops.FiniteCertificate
 public import NLAlib.Eigensolvers.SpectralBisection.Specification
 public import NLAlib.Eigensolvers.SpectralBisection.Solve
 
@@ -137,15 +138,15 @@ interpretation satisfying the contracts of the model and every tape, the run of 
 from the supplied buffers succeeds within the scratch, the budget, the work, the span and the
 memory of the
 specification, and its final memory satisfies the output condition
-(`NLAlib.Ops.Inputs.Checked`). The accuracy of the stored diagonalization holds with
+(`NLAlib.Ops.Inputs.ExecutionGuarantees`). The accuracy of the stored diagonalization holds with
 probability over the draws: `NLAlib.SpectralBisection.countedBisectionClaim`. -/
 theorem bisection_checked (M : Machine K) (dec : K → ℝ)
     (mm : MatMulMap (K × K)) (qr : QRMap (K × K))
     (domain : (Fin 3 → ℕ) → Prop) (admitted : ∃ d, domain d)
     (matrixWork matrixWorkspace : MatrixOp → List ℕ → ℕ)
     (hLit : ∀ d, domain d → IsExactNatLit dec M (max (d 0) 4)) :
-    (inputs (K := K) domain admitted).Checked
+    (inputs (K := K) domain admitted).ExecutionGuarantees
       (bisectionAlgorithm M dec mm qr domain admitted matrixWork matrixWorkspace hLit) :=
-  (inputs (K := K) domain admitted).checked_all _
+  (inputs (K := K) domain admitted).executionGuarantees _
 
 end NLAlib.SpectralBisection

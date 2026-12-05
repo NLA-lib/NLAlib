@@ -5,6 +5,7 @@ Authors: NLAlib contributors
 -/
 module
 
+public import NLAlib.Ops.FiniteCertificate
 public import Mathlib.Data.Fin.VecNotation
 public import NLAlib.Krylov.GolubKahan.Band.Solve
 public import NLAlib.Ops.AllocationFree
@@ -683,13 +684,14 @@ interpretation satisfying the contracts of the model and every tape, the run of 
 from the supplied buffers succeeds within the scratch, the budget, the work, the span and the
 memory of the
 specification, and its final memory satisfies the output condition
-(`NLAlib.Ops.Inputs.Checked`). The matrix is not in memory: it is reached only
+(`NLAlib.Ops.Inputs.ExecutionGuarantees`). The matrix is not in memory: it is reached only
 through the two products of the model (`NLAlib.Krylov.GolubKahan.Band.Certification.oracles`),
 and the work is counted in those products and the vector operations. The accuracy of the stored
 product for a Gaussian start block is `NLAlib.BlockKrylov.gaussianClaim`. -/
 theorem algorithm_checked (work workspace : Operation → List ℕ → ℕ) (stream : ℕ) :
-    (inputs.cast (solveRoutine stream) rfl rfl).Checked (algorithm work workspace stream) :=
-  (inputs.cast (solveRoutine stream) rfl rfl).checked_all _
+    (inputs.cast (solveRoutine stream) rfl rfl).ExecutionGuarantees
+      (algorithm work workspace stream) :=
+  (inputs.cast (solveRoutine stream) rfl rfl).executionGuarantees _
 
 end Certification
 

@@ -33,7 +33,8 @@ geometry supplies capacity for the stack, output and scratch before execution. A
 runs only inside the tree of `NLAlib.ShiftedQR.worklistSolve`.
 A fragment of the tree `NLAlib.ShiftedQR.worklistSolve`. -/
 theorem worklistRound_writes {Mch : Machine ℝ} {I : Interp O Q ℝ}
-    (hS : IsScalar Mch I) (hE : ExactModel id Mch) (hL : IsIndexLit Mch I) (hQ : IsToNat id I)
+    (hS : IsScalar Mch I) (hE : ExactModel id Mch) (hL : IsIndexLit Mch I)
+    (hcopy : IsIndexCopy I) (hQ : IsToNat id I)
     {θ : ℝ} {K : KernelRoutines θ} (hK : IsEigenvalueKernels K I)
     (D : Stmt O Q) (hD : DecouplingContract θ D I)
     {tape : Tape ℝ} {μ : Mem ℝ} {n j count m F M : ℕ} {a p stack out w r : ℕ × ℕ}
@@ -71,7 +72,7 @@ theorem worklistRound_writes {Mch : Machine ℝ} {I : Interp O Q ℝ}
           (Store.inBlock stack.1 stack.2 (1 + 2 * (n + 1))) := by
         simpa using hG.disj 5 2 (by omega)
       exact hfull.mono (by fp_sub) le_rfl
-    have hw := rangePop_writes (τ := tape) hS hL hQ hE htop
+    have hw := rangePop_writes (τ := tape) hcopy hL hQ hE htop
       (by simpa using hcap) (by simpa only [Nat.add_assoc] using hG.room.2.2.1)
       (by have hb := hG.room.2.2.2.2.2.1; omega)
       (by simpa [Mem.Live] using And.intro (hG.live stack (by simp)) (hG.live r (by simp))) hRS

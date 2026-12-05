@@ -45,7 +45,7 @@ def improveComplete : Routine Op Tst :=
   routine% [c] (r : 1, a : 1, b : 1, p : 2) → (b, p) {
     if (Has.inj CmpTst.lt) [] (b, a) {
       call (Has.inj ScalarOp.copy) [] (a) → (b);
-      call (Has.inj ScalarOp.copy) [] (r) → (p);
+      call (Has.inj IndexOp.copy) [] (r) → (p);
       call (Has.inj IndexOp.lit) [c] () → (p[1])
     } else {
       skip
@@ -97,9 +97,9 @@ def improveCompleteSpec (M : Machine K) (dec : K → ℝ) : Routine.Spec K :=
     else b' = b ∧ r' = pr ∧ c' = pc
 
 omit [Has IdxTst Tst] [Inhabited K] in
-/-- Each actual comparison, scalar copy and index literal succeeds from the primitive laws. -/
+/-- A strict improvement copies the scalar magnitude and row index, then stores the column. -/
 theorem improveComplete_meets {M : Machine K} {I : Interp Op Tst K} {dec : K → ℝ}
-    (hI : IsScalar M I) (hcmp : IsCmp dec I) (hlit : IsIndexLit M I) :
+    (hI : IsScalar M I) (hcmp : IsCmp dec I) (hlit : IsIndexLit M I) (hcopy : IsIndexCopy I) :
     (improveComplete (Op := Op) (Tst := Tst)).Meets I (improveCompleteSpec M dec) := by
   routine_intro [c] (r, a, b, p) reads (rs, ass, bs, ps)
   obtain ⟨r₀, hr₀, rfl⟩ := Store.readBlock_one_eq_some.mp hrs
@@ -110,7 +110,7 @@ theorem improveComplete_meets {M : Machine K} {I : Interp Op Tst K} {dec : K →
   by_cases hlt : dec b₀ < dec a₀
   · simp only [hlt, decide_true, ite_true]
     step (hI .copy) as m₁ hfr₁ ⟨hpos₁, v, hv, rfl⟩
-    step (hI .copy) as m₂ hfr₂ ⟨hpos₂, w, hw, rfl⟩
+    step hcopy as m₂ hfr₂ ⟨hpos₂, w, hw, rfl⟩
     step hlit as m₃ hfr₃ ⟨hpos₃, z, hz, hword⟩
     have he : M.lit (c : ℕ) = z := by simpa [Machine.indexFn] using hword
     subst z
@@ -143,7 +143,7 @@ def advanceCompleteSpec (M : Machine K) (dec : K → ℝ) (bound : ℕ) : Routin
 candidate words. Its output specification preserves the original input words. -/
 theorem advanceComplete_meets {M : Machine K} {I : Interp Op Tst K} {dec : K → ℝ}
     {u : ℝ} {bound : ℕ} (hI : IsScalar M I) (hcmp : IsCmp dec I)
-    (hlit : IsIndexLit M I) (hQ : IsToNat dec I) (hM : StdModel u dec M)
+    (hlit : IsIndexLit M I) (hcopy : IsIndexCopy I) (hQ : IsToNat dec I) (hM : StdModel u dec M)
     (hNat : IsExactNatLit dec M bound) :
     (advanceComplete (Op := Op) (Tst := Tst)).Meets I (advanceCompleteSpec M dec bound) := by
   routine_intro [n, k, c] (R, best, p) reads (rs, bs, ps)
@@ -183,7 +183,7 @@ theorem advanceComplete_meets {M : Machine K} {I : Interp Op Tst K} {dec : K →
   have hpc₀ : m.store.get p.1 (p.2 + 1) = some pc := by
     simpa using Store.get_of_readBlock hps (by omega : 1 < 2) default
   have hpc₁ : m₁.store.get p.1 (p.2 + 1) = some pc := by keep
-  call (improveComplete_meets hI hcmp hlit) [c]
+  call (improveComplete_meets hI hcmp hlit hcopy) [c]
     ((candidateRow, 0), (candidateMagnitude, 0), best, p)
     as m₂ hfr₂ hpos₂ (bs, ps) hchange
   case' hlive =>
@@ -322,7 +322,7 @@ private theorem completePrefix_changed {M : Machine K} {dec : K → ℝ}
 contracts. It retains the first column-major maximum, including all-zero active squares. -/
 theorem completeChoice_meets {M : Machine K} {I : Interp Op Tst K} {dec : K → ℝ}
     {u : ℝ} {bound : ℕ} (hI : IsScalar M I) (hcmp : IsCmp dec I)
-    (hlit : IsIndexLit M I) (hQ : IsToNat dec I) (hM : StdModel u dec M)
+    (hlit : IsIndexLit M I) (hcopy : IsIndexCopy I) (hQ : IsToNat dec I) (hM : StdModel u dec M)
     (hNat : IsExactNatLit dec M bound) :
     (completeChoice (Op := Op) (Tst := Tst)).Meets I (completeChoiceSpec dec bound) := by
   routine_intro [n, k] (R, p) reads (rs)
@@ -361,7 +361,7 @@ theorem completeChoice_meets {M : Machine K} {I : Interp Op Tst K} {dec : K → 
     have hR₃ : m₃.store.readBlock R.1 R.2 (n * n) = some rs := by keep
     have hps₃ : m₃.store.readBlock p.1 p.2 2 = some [r, c] :=
       Store.readBlock_succ_of (Store.readBlock_one_of_get hr) hc
-    call (advanceComplete_meets hI hcmp hlit hQ hM hNat) [n, k, k + j + 1]
+    call (advanceComplete_meets hI hcmp hlit hcopy hQ hM hNat) [n, k, k + j + 1]
       (R, (best, 0), p) (pre := ⟨hkn, hcn, hnb⟩)
       as m₄ hfr₄ hpos₄ (bs, ps) hadvance
     case' hlive =>

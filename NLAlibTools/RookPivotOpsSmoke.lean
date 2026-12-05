@@ -25,7 +25,7 @@ namespace NLAlibTools.RookPivotOpsSmoke
 private abbrev Operation := ScalarOp ⊕ IndexOp
 
 private def interpreter : Interp Operation Qry Float :=
-  withQueries (fun op => op.elim floatMachine.fn (fun _ => floatMachine.indexFn))
+  withQueries (fun op => op.elim floatMachine.fn floatMachine.indexOperation)
 
 -- Run the public initializer on three scratch words, followed by the uncapped loop.
 private def runControl (n k : ℕ) (p : ℕ × ℕ) (initial : Mem Float) : Option (Mem Float) := do

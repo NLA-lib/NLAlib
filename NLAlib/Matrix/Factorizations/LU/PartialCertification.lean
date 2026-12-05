@@ -5,6 +5,7 @@ Authors: NLAlib contributors
 -/
 module
 
+public import NLAlib.Ops.FiniteCertificate
 public import NLAlib.Matrix.Factorizations.LU.PartialResources
 public import NLAlib.Matrix.Factorizations.DenseInputs
 public import NLAlib.Ops.RoutineFramed
@@ -100,6 +101,6 @@ actual row history determines a permutation and canonical LU factors. Source wor
 all extents and off-output cells are retained; closed work, span and fully charged resident
 memory bounds hold for the actual instruction tree. -/
 theorem algorithm_checked (M : Machine ℝ) (hM : ExactModel id M) :
-    inputs.Checked (algorithm M hM) := inputs.checked_all _
+    inputs.ExecutionGuarantees (algorithm M hM) := inputs.executionGuarantees _
 
 end NLAlib.LU.PartialCertification

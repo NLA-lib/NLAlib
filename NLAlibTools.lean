@@ -89,12 +89,14 @@ import NLAlibTools.Fortran.TrsmFactorSolve
 import NLAlibTools.Fortran.TrsmMemory
 import NLAlibTools.Fortran.TrsmRoundedExample
 import NLAlibTools.Fortran.TrsmRoundedRun
+import NLAlibTools.IntegerPivotSmoke
 import NLAlibTools.LDLOpsSmoke
 import NLAlibTools.LDLSolveOpsSmoke
 import NLAlibTools.LUBlockedOpsSmoke
 import NLAlibTools.LUPartialOpsSmoke
 import NLAlibTools.LUPivotSwapSmoke
 import NLAlibTools.LUScaledOpsSmoke
+import NLAlibTools.MixedPrecisionSmoke
 import NLAlibTools.OpsNotes
 import NLAlibTools.OpsSmoke
 import NLAlibTools.PivotIndicesOpsSmoke

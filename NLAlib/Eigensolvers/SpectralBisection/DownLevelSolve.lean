@@ -49,9 +49,9 @@ local notation "scanRegion" => (Fp.loopPrefix
 /-- A complete allocated level returns its records and successor inputs, then frees scratch.
 The geometry premise describes arbitrary fresh storage, independently of all numeric words.
 A fragment of `NLAlib.SpectralBisection.bisectionRoutine`. -/
-theorem downLevel_writes (hS : IsScalar M I) (hL : IsIndexLit M I) (hC : IsCmp dec I)
+theorem downLevel_writes (hS : IsScalar M I) (hL : DimensionLiterals M I) (hC : IsCmp dec I)
     (hMM : IsMatrixMul (EntryCodec.pair K) mm I) (hQR : IsMatrixQR (EntryCodec.pair K) qr I)
-    (hQ : IsToNat dec I) (hSample : IsSample I)
+    (hQ : IndexQueries dec I) (hSample : IsSample I)
     (hexact : IsExactNatLit dec M (max n 4))
     (hl : μ.Live [par, lv, su, sg, ma, ua, qa, ea, sz, kd, kp, c])
     (hPos : μ.pos = base + d * levelSampleSize n)

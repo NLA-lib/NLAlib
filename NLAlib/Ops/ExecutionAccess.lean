@@ -49,6 +49,18 @@ private theorem shape_prefixes (I : Interp Op Tst K) (R : ResourceModel Op Tst) 
       at *
   all_goals first | rfl | assumption | grind
 
+/-- A completed source statement preserves the shape of the caller's store. -/
+theorem Derives.shape_eq {s ρ a b} (h : Derives I R τ s ρ a b) :
+    b.mem.store.shape = a.mem.store.shape := (shape_prefixes I R τ).1 h
+
+/-- Completed iterations preserve the shape at entry to the loop. -/
+theorem Repeats.shape_eq {s ρ n a b} (h : Repeats I R τ s ρ n a b) :
+    b.mem.store.shape = a.mem.store.shape := (shape_prefixes I R τ).2.1 h
+
+/-- An early-exit prefix preserves its shape and returns an index within its fuel interval. -/
+theorem While.shape_and_bounds {q ds xs t ρ n i a j b} (h : While I R τ q ds xs t ρ n i a j b) :
+    b.mem.store.shape = a.mem.store.shape ∧ i ≤ j ∧ j ≤ i + n := (shape_prefixes I R τ).2.2 h
+
 /-- A point at which source expressions or words are evaluated, with its actual local state. -/
 inductive AccessPoint (Op Tst K : Type) where
   /-- Enter a source statement. -/

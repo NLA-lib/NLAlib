@@ -629,7 +629,7 @@ theorem measurable_get_getD (b i : ℕ) :
   measurable_snd.comp (Mem.measurable_cell (b, i))
 
 /-- A finite product of measurable matrix-valued maps is measurable. -/
-private theorem measurable_list_prod {X : Type*} [MeasurableSpace X] {n : ℕ} {ι : Type*}
+theorem measurable_list_matrix_prod {X : Type*} [MeasurableSpace X] {n : ℕ} {ι : Type*}
     (l : List ι) {f : ι → X → Matrix (Fin n) (Fin n) ℂ} (hf : ∀ i ∈ l, Measurable (f i)) :
     Measurable fun x => (l.map fun i => f i x).prod := by
   induction l with
@@ -639,8 +639,9 @@ private theorem measurable_list_prod {X : Type*} [MeasurableSpace X] {n : ℕ} {
     exact (hf a (by simp)).mul (ih fun i hi => hf i (by simp [hi]))
 
 /-- The unitary of a slot read under a measurable validity test is measurable. -/
-private theorem measurable_givensLog_slot {n w : ℕ} {p : Mem ℝ → Prop} [DecidablePred p]
-    (hp : MeasurableSet {m | p m}) {f : Mem ℝ → List GivensEntry}
+theorem measurable_givensLog_slot {X : Type*} [MeasurableSpace X] {n w : ℕ}
+    {p : X → Prop} [DecidablePred p]
+    (hp : MeasurableSet {m | p m}) {f : X → List GivensEntry}
     (hf : Measurable fun m => givensLog n (padEntries w (f m))) :
     Measurable fun m =>
       givensLog n ((Option.map (padEntries w) (if p m then some (f m) else none)).getD []) := by
@@ -656,12 +657,12 @@ private theorem measurable_givensLog_slot {n w : ℕ} {p : Mem ℝ → Prop} [De
 theorem measurable_givensLog_slottedLogRead (lg : ℕ × ℕ) (ns w n : ℕ) :
     Measurable fun m : Mem ℝ => givensLog n (slotEntries w (slottedLogRead lg ns w m.store)) := by
   simp only [slotEntries, slottedLogRead, List.flatMap_map, givensLog_flatMap]
-  refine measurable_list_prod _ fun j _ => ?_
+  refine measurable_list_matrix_prod _ fun j _ => ?_
   have hx (t : ℕ) := measurable_get_getD lg.1 (lg.2 + j * (1 + 5 * w) + t)
   refine measurable_givensLog_slot (measurableSet_lt measurable_const (hx 0)) ?_
   simp only [padEntries, List.length_map, List.length_range,
     Nat.sub_self, List.replicate_zero, List.append_nil, givensLog, List.map_map]
-  refine measurable_list_prod _ fun i _ => ?_
+  refine measurable_list_matrix_prod _ fun i _ => ?_
   refine (continuous_star.measurable.comp (measurable_givensAt n)).comp ?_
   refine (Measurable.nat_floor (hx _)).prodMk (Measurable.prodMk ?_ ?_)
   · exact Complex.equivRealProdCLM.symm.continuous.measurable.comp ((hx _).prodMk (hx _))

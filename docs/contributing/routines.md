@@ -363,16 +363,17 @@ the model for that.
 
 ```lean
 theorem sum2_checked (M : Machine ℝ) (u : ℝ) (hM : StdModel u id M) (hu : 0 ≤ u)
-    (d : Fin 1 → ℕ) (x y : Fin (d 0) → ℝ) (I : Interp ScalarOp CmpTst ℝ)
-    (hI : (sum2Model M).contracts d (sum2Domain.input d (x, y) trivial) I) (τ : Tape ℝ) :
-    ∃ st, exec sum2Program I (sum2Model M).resources sum2Domain.formats τ d
-        (sum2Domain.memory d (x, y)) = some st ∧
-      (sum2Model M).resources.work st.cost ≤ 24 * d 0 + 63 ∧
-      sum2Domain.bytes d + st.peak ≤
-        sum2Domain.bytes d + staticPeak (sum2Model M).resources sum2Program d ∧
-      ∃ v, st.mem.Holds Codec.scalar 2 v ∧
-        |v - (∑ i, x i + ∑ i, y i)| ≤
-          ((1 + u) * (1 + u) ^ (d 0 - 1) - 1) * (∑ i, |x i| + ∑ i, |y i|) := by
+    (d : Fin 1 → ℕ) (x y : Fin (d 0) → ℝ) :
+    (sum2Algorithm M u hM hu).ExecutionResult d
+      (sum2Domain.input d (x, y) trivial) (fun _ st =>
+        (sum2Model M).resources.work st.cost ≤ 24 * d 0 + 63 ∧
+        sum2Domain.bytes d + st.peak ≤
+          sum2Domain.bytes d + staticPeak (sum2Model M).resources sum2Program d ∧
+        ∃ v, st.mem.Holds Codec.scalar 2 v ∧
+          |v - (∑ i, x i + ∑ i, y i)| ≤
+            ((1 + u) * (1 + u) ^ (d 0 - 1) - 1) * (∑ i, |x i| + ∑ i, |y i|)) := by
+  apply Algorithm.executionResult _ trivial
+  intro I hI τ
   obtain ⟨st, hr, hw, hm, ys, hys, hpost⟩ :=
     sum2Domain.checked_post (Sp := fun _ _ => sum2Spec id u) (work := sum2Work)
       (sum2Algorithm M u hM hu) d trivial (x, y) trivial I hI τ
@@ -381,11 +382,13 @@ theorem sum2_checked (M : Machine ℝ) (u : ℝ) (hM : StdModel u id M) (hu : 0 
   …
 ```
 
-(`Examples/RoutineCertification.lean`; the rest of the proof rewrites sums over positions as
-sums over `Fin`.) The statement mentions the execution rules (`Reference.Execution … st`:
-the rules derive the outcome `st`), the inputs as mathematical values and the output as a value held by a buffer (`Mem.Holds codec i v`), and nothing of
-routines, judgments or the program logic. `checked_post` gives it from a certificate built by
-`certify`; **read_outputs** names the reported blocks.
+The predicate states a bound on the stored scalar, the observed work and the peak
+memory. Its `.reference` field applies to every interpretation satisfying the scalar
+contracts. Its `.finite` field gives a successful bounded execution under the selected
+machine's admission conditions and proves that same predicate on the returned state.
+The proof uses `checked_post` to recover the original routine specification, names the
+reported blocks with **read_outputs**, and rewrites sums over positions as sums over `Fin`.
+[Two sums with a rounding-error bound](../../NLAlib/Ops/Examples/RoutineCertification.lean)
 
 A block-valued output is stated with the codec of its type: for a vector,
 `st.mem.Holds (Codec.vector (d 0)) 2 fun i => M.add (x i) (y i)`. `Mem.Holds c i a` says that
@@ -400,17 +403,24 @@ encoding, with a lemma about values, and close with the read:
   exact hzs
 ```
 
-(`Examples/VectorSum.lean`, `vadd_checked`.) When the statement is about the decoded value and
+(`Examples/VectorSum.lean`, `vadd_reference`.) When the statement is about the decoded value and
 not a formula for it, `Mem.holds_decode c hzs` gives `st.mem.Holds c i (c.decode zs)` from the
 read.
 
-The shortest form, for any certificate, is
-the proposition `Inputs.Checked` (every run from the buffers of the slots is accepted,
-`Specification.Accepts`: success, the five resource bounds and the output condition), proved by
-`Inputs.checked_all`
-(`NLAlib/Krylov/CG/HSPCG/Certification.lean`, `algorithm_checked`, two lines). The docstring says in words
-what the statement says, and what a reader must check beyond it (declared oracles; the
-probability theorem, when the deterministic claim is termination).
+Use `Inputs.ExecutionGuarantees` for the public statement on a routine's input domain,
+proved by `Inputs.executionGuarantees`. Its `reference` field retains the numerical theorem
+for every admitted interpretation. Its `finite` field produces a successful checked run,
+the numerical result, all five resource bounds and safety of every reached index and address.
+`Inputs.checkSize` uses only dimensions, slot lengths and the machine's primitive extents.
+`Inputs.indexWidth?` finds the least admissible bit width up to a supplied maximum at fixed
+payload and instruction budgets. A symbolic size theorem can discharge admission directly.
+For vector addition, `vadd_checked` proves the result for every length from three inequalities
+on the index range, resident payload and instructions.
+
+For a decoded numerical statement, use `Algorithm.ExecutionResult` and prove the reference
+conclusion with `Algorithm.executionResult`. The same decoded values and costs then hold in
+the finite result. State any oracle or tape assumptions needed by the chosen machine.
+[Certificate interface](../../NLAlib/Ops/FiniteCertificate.lean) · [Vector addition](../../NLAlib/Ops/Examples/VectorSum.lean)
 
 ### 2.7 The certificate check
 
@@ -511,7 +521,7 @@ and its theorem records which words can change.
   notation generates (the `draws` of a routine, a `Routine.Spec` without `spec%`), use
   `d.getD i 0`, and let **routine_intro** name the dimensions before reasoning about lengths.
 - **The problem is an `abbrev`.** `abbrev problem := inputs.problem` (or `sum2Domain.problem`).
-  With `def`, the model, the specification and `checked_all` no longer see that the problem is
+  With `def`, the model, the specification and `executionGuarantees` no longer see that the problem is
   the one of the domain, and the errors are unification failures far from the cause.
 - **A postcondition does not unfold under `simp`.** After **routine_exit**, or in `hpost` after a
   `call`, the postcondition of a `spec%` is closed by `exact` with a term of the written

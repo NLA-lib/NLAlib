@@ -66,6 +66,7 @@ public import NLAlib.Eigensolvers.ShiftedQR.Grid
 public import NLAlib.Eigensolvers.ShiftedQR.GridSearch
 public import NLAlib.Eigensolvers.ShiftedQR.HalfNorm
 public import NLAlib.Eigensolvers.ShiftedQR.Hessenberg
+public import NLAlib.Eigensolvers.ShiftedQR.IntegerWorklist
 public import NLAlib.Eigensolvers.ShiftedQR.Iteration
 public import NLAlib.Eigensolvers.ShiftedQR.IterationAlg
 public import NLAlib.Eigensolvers.ShiftedQR.IterationCorrect
@@ -264,6 +265,7 @@ public import NLAlib.Eigensolvers.SpectralBisection.InitialParameters
 public import NLAlib.Eigensolvers.SpectralBisection.InitialSizes
 public import NLAlib.Eigensolvers.SpectralBisection.Initialization
 public import NLAlib.Eigensolvers.SpectralBisection.Instance
+public import NLAlib.Eigensolvers.SpectralBisection.IntegerMetadata
 public import NLAlib.Eigensolvers.SpectralBisection.Leaf
 public import NLAlib.Eigensolvers.SpectralBisection.LeafPacked
 public import NLAlib.Eigensolvers.SpectralBisection.LevelInput
@@ -358,6 +360,7 @@ public import NLAlib.Eigensolvers.SpectralSubdivision.Problem
 public import NLAlib.Eigensolvers.SpectralSubdivision.Rank
 public import NLAlib.Eigensolvers.SpectralSubdivision.Schedule
 public import NLAlib.Eigensolvers.SpectralSubdivision.Split
+public import NLAlib.Eigensolvers.SpectralSubdivision.Typed
 public import NLAlib.Estimation.Spectral.RandomStart
 public import NLAlib.Estimation.Spectral.SpectralDensity
 public import NLAlib.Estimation.Spectral.SpectralDensitySphere
@@ -901,6 +904,7 @@ public import NLAlib.Matrix.Factorizations.Cholesky.DiagonalChoice
 public import NLAlib.Matrix.Factorizations.Cholesky.FiniteRange
 public import NLAlib.Matrix.Factorizations.Cholesky.InPlace
 public import NLAlib.Matrix.Factorizations.Cholesky.Initialize
+public import NLAlib.Matrix.Factorizations.Cholesky.IntegerPivots
 public import NLAlib.Matrix.Factorizations.Cholesky.MixedPrefix
 public import NLAlib.Matrix.Factorizations.Cholesky.MixedSteps
 public import NLAlib.Matrix.Factorizations.Cholesky.PivotPrefix
@@ -985,6 +989,8 @@ public import NLAlib.Matrix.Factorizations.LU.CompleteColumn
 public import NLAlib.Matrix.Factorizations.LU.CompleteResources
 public import NLAlib.Matrix.Factorizations.LU.CompleteSolve
 public import NLAlib.Matrix.Factorizations.LU.Initialize
+public import NLAlib.Matrix.Factorizations.LU.IntegerPivotCorrect
+public import NLAlib.Matrix.Factorizations.LU.IntegerPivots
 public import NLAlib.Matrix.Factorizations.LU.LineChoice
 public import NLAlib.Matrix.Factorizations.LU.Partial
 public import NLAlib.Matrix.Factorizations.LU.PartialCertification
@@ -1018,6 +1024,7 @@ public import NLAlib.Matrix.Factorizations.LU.RookResources
 public import NLAlib.Matrix.Factorizations.LU.RookRow
 public import NLAlib.Matrix.Factorizations.LU.RookSearch
 public import NLAlib.Matrix.Factorizations.LU.RoundedComplete
+public import NLAlib.Matrix.Factorizations.LU.RoundedIntegerPivots
 public import NLAlib.Matrix.Factorizations.LU.RoundedLoop
 public import NLAlib.Matrix.Factorizations.LU.RoundedPartial
 public import NLAlib.Matrix.Factorizations.LU.RoundedPivotedPrefix
@@ -1128,6 +1135,7 @@ public import NLAlib.Matrix.FinitePrecision.GivensReplay
 public import NLAlib.Matrix.FinitePrecision.GivensReplayBlocks
 public import NLAlib.Matrix.FinitePrecision.GivensRotation
 public import NLAlib.Matrix.FinitePrecision.GivensRounded
+public import NLAlib.Matrix.FinitePrecision.GivensTypedLog
 public import NLAlib.Matrix.FinitePrecision.GridMachine
 public import NLAlib.Matrix.FinitePrecision.HessenbergRowPoly
 public import NLAlib.Matrix.FinitePrecision.Machine
@@ -1409,6 +1417,7 @@ public import NLAlib.Ops.ArithmeticError
 public import NLAlib.Ops.Attr
 public import NLAlib.Ops.Blas.Absolute
 public import NLAlib.Ops.Blas.BlockCopy
+public import NLAlib.Ops.Blas.BoundedStridedCopy
 public import NLAlib.Ops.Blas.Broadcast
 public import NLAlib.Ops.Blas.CheckedBlockCopy
 public import NLAlib.Ops.Blas.Clamp
@@ -1458,8 +1467,11 @@ public import NLAlib.Ops.BlockRel
 public import NLAlib.Ops.Blocks
 public import NLAlib.Ops.BoundedAccess
 public import NLAlib.Ops.BoundedIndex
+public import NLAlib.Ops.BoundedLaunch
 public import NLAlib.Ops.BoundedProgram
+public import NLAlib.Ops.BoundedReplay
 public import NLAlib.Ops.BoundedScalar
+public import NLAlib.Ops.BoundedStraight
 public import NLAlib.Ops.CallSupport
 public import NLAlib.Ops.Catalog.Blas1
 public import NLAlib.Ops.Catalog.Compare
@@ -1547,8 +1559,10 @@ public import NLAlib.Ops.Examples.WorkedInstances.Strided
 public import NLAlib.Ops.Examples.WorkedInstances.VectorSum
 public import NLAlib.Ops.Exec
 public import NLAlib.Ops.ExecutionAccess
+public import NLAlib.Ops.FiniteCertificate
 public import NLAlib.Ops.Frame
 public import NLAlib.Ops.IndexDegrees
+public import NLAlib.Ops.IntegerMemory
 public import NLAlib.Ops.Law
 public import NLAlib.Ops.Link
 public import NLAlib.Ops.LinkWorkspace
@@ -1601,9 +1615,11 @@ public import NLAlib.Ops.Logic.ScalarLoop
 public import NLAlib.Ops.Logic.ScalarOutput
 public import NLAlib.Ops.Logic.SpatialScalar
 public import NLAlib.Ops.Logic.Step
+public import NLAlib.Ops.Logic.StoredIndex
 public import NLAlib.Ops.Logic.StoredOperator
 public import NLAlib.Ops.Logic.Tactic
 public import NLAlib.Ops.Logic.TapeMeas
+public import NLAlib.Ops.Logic.TypedRoutine
 public import NLAlib.Ops.Logic.VectorUpdate
 public import NLAlib.Ops.Logic.View
 public import NLAlib.Ops.Logic.ViewBlock
@@ -1618,6 +1634,7 @@ public import NLAlib.Ops.Probability
 public import NLAlib.Ops.Profile
 public import NLAlib.Ops.Profiles.Blas
 public import NLAlib.Ops.Profiles.BlasCert
+public import NLAlib.Ops.Profiles.BoundedFunctional
 public import NLAlib.Ops.Profiles.Confined
 public import NLAlib.Ops.Profiles.ContextDense
 public import NLAlib.Ops.Profiles.ContextDenseRounded
@@ -1625,7 +1642,9 @@ public import NLAlib.Ops.Profiles.ContextLinear
 public import NLAlib.Ops.Profiles.ContextLinearGuarded
 public import NLAlib.Ops.Profiles.ContextLinearRounded
 public import NLAlib.Ops.Profiles.ContextLinearRoundedGuarded
+public import NLAlib.Ops.Profiles.DecodedScalarInteger
 public import NLAlib.Ops.Profiles.Dense
+public import NLAlib.Ops.Profiles.DenseInteger
 public import NLAlib.Ops.Profiles.DenseWeight
 public import NLAlib.Ops.Profiles.DenseWork
 public import NLAlib.Ops.Profiles.ExactBlas
@@ -1639,6 +1658,7 @@ public import NLAlib.Ops.Profiles.RealStar
 public import NLAlib.Ops.Profiles.RoundedBlas
 public import NLAlib.Ops.Profiles.RoundedScalarBlas
 public import NLAlib.Ops.Profiles.ScalarIndex
+public import NLAlib.Ops.Profiles.ScalarInteger
 public import NLAlib.Ops.Profiles.ScalarOnly
 public import NLAlib.Ops.Profiles.Standard
 public import NLAlib.Ops.Profiles.StandardOracles
@@ -1665,6 +1685,7 @@ public import NLAlib.Ops.RoutineProblem
 public import NLAlib.Ops.RoutineSyntax
 public import NLAlib.Ops.Rules
 public import NLAlib.Ops.RunMeasurable
+public import NLAlib.Ops.ScratchFormat
 public import NLAlib.Ops.SelectedWork
 public import NLAlib.Ops.Specification
 public import NLAlib.Ops.Static
@@ -1689,6 +1710,9 @@ public import NLAlib.Ops.Tools.ProgramFixtures
 public import NLAlib.Ops.Tools.Run
 public import NLAlib.Ops.Tools.Tables
 public import NLAlib.Ops.Transfer
+public import NLAlib.Ops.TypedMemory
+public import NLAlib.Ops.TypedValueMap
+public import NLAlib.Ops.ValueMap
 public import NLAlib.Ops.WeightEnvelope
 public import NLAlib.Ops.WeightedCost
 public import NLAlib.Ops.Window

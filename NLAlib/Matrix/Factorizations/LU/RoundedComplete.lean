@@ -35,7 +35,7 @@ with both actual logs, triangular factors and multiplier bound one plus roundoff
 below one gives the original componentwise backward-error budget; no run is assumed. -/
 theorem factorComplete_meets {M : Machine K} {I : Interp Op Tst K} {dec : K → ℝ}
     {u : ℝ} {literalBound : ℕ}
-    (hI : IsScalar M I) (hcmp : IsCmp dec I) (hlit : IsIndexLit M I)
+    (hI : IsScalar M I) (hcmp : IsCmp dec I) (hlit : IsIndexLit M I) (hcopy : IsIndexCopy I)
     (hQ : IsToNat dec I) (hM : StdModel u dec M) (hu : 0 ≤ u)
     (hNat : IsExactNatLit dec M literalBound) :
     (LU.factorComplete (Op := Op) (Tst := Tst)).Meets I
@@ -46,7 +46,7 @@ theorem factorComplete_meets {M : Machine K} {I : Interp Op Tst K} {dec : K → 
   · rw [if_pos hn]
     call (factorPivoted_meets (quality := 1) (fixedColumns := false)
       hI hcmp hlit hQ hM hu hNat (by norm_num) le_rfl
-      (completeChoice_meets_choice hI hcmp hlit hQ hM hNat)) [n] (A, L, U, H, Q)
+      (completeChoice_meets_choice hI hcmp hlit hcopy hQ hM hNat)) [n] (A, L, U, H, Q)
       (pre := hpre) as m₁ hfr₁ hpos₁ (ls, us, hs, qs) hout
     routine_exit
     exact hout

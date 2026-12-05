@@ -58,8 +58,10 @@ inductive CmpTst where
 
 /-- The conversion of a cell to an index. -/
 inductive IdxTst where
-  /-- `toNat [x]`: the floor of the cell; fails on a negative value. -/
+  /-- Load an unsigned cell. Its homogeneous reference model decodes a natural numeral. -/
   | toNat
+  /-- Floor a nonnegative numerical scalar to a bounded index register. -/
+  | scalarFloor
   deriving DecidableEq
 
 variable {K Op Tst : Type}
@@ -170,6 +172,20 @@ a negative value. -/
 def IsToNat [Has IdxTst Tst] (dec : K → ℝ) (I : Interp Op Tst K) : Prop :=
   I.IsIndex (Has.inj IdxTst.toNat) (toNatFn dec)
 
+/-- The numerical query floors one nonnegative scalar and rejects negative values. -/
+def IsScalarFloor [Has IdxTst Tst] (dec : K → ℝ) (I : Interp Op Tst K) : Prop :=
+  I.IsIndex (Has.inj IdxTst.scalarFloor) (toNatFn dec)
+
+/-- Queries used by programs that read unsigned metadata and convert numerical scalars. -/
+structure IndexQueries [Has IdxTst Tst] (dec : K → ℝ) (I : Interp Op Tst K) : Prop where
+  /-- Read an unsigned storage cell. -/
+  unsigned : IsToNat dec I
+  /-- Floor a numerical scalar. -/
+  scalar : IsScalarFloor dec I
+
+instance [Has IdxTst Tst] {I : Interp Op Tst K} {dec : K → ℝ} :
+    Coe (IndexQueries dec I) (IsToNat dec I) := ⟨IndexQueries.unsigned⟩
+
 section Use
 
 variable [Has CmpTst Tst] {dec : K → ℝ} {I : Interp Op Tst K}
@@ -239,7 +255,8 @@ noncomputable def cmpInterp : Interp Empty (CmpTst ⊕ IdxTst) ℝ where
     | .inl c => (m.readBlocks a c.lens).map (c.fn id)
     | .inr _ => none
   index q a m := match q with
-    | .inr .toNat => (m.readBlocks a (a.map fun _ => 1)).bind fun xs => toNatFn id xs.flatten
+    | .inr .toNat | .inr .scalarFloor =>
+      (m.readBlocks a (a.map fun _ => 1)).bind fun xs => toNatFn id xs.flatten
     | .inl _ => none
 
 /-- **Witness**: the contracts of the comparisons and of the conversion to an index can be met

@@ -105,7 +105,7 @@ The [readable full-work certificate](../../NLAlib/Eigensolvers/ShiftedQR/Cost.le
 `countedDeflationAlgorithm`, combines both numerical guarantees with
 
 ```text
-work, sequential span <= 17109 * b^14 * (1 + K(b^5)),
+work, sequential span <= 17205 * b^14 * (1 + K(b^5)),
 b = N + m + k + F + M + 1.
 ```
 

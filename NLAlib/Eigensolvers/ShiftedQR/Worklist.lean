@@ -16,14 +16,19 @@ public import NLAlib.Matrix.QRIteration.HessenbergDeflation
 
 The stack occupies one count word followed by pairs of natural words. The last pair is the
 top. Counts are read through the actual bounded natural-index query; pushes materialize the
-new range and count through counted dimension literals. Persistent capacity is a raw premise.
+new range and count through counted dimension literals. A full push and an empty pop abort
+before writing. Each guard uses the natural quotient `1 / (k + 1)`, which is one precisely
+when its argument `k` is zero. Its Boolean value also makes the loop guard's subtraction
+representable on an unsigned machine.
 
 ## Main results
 
 * `NLAlib.ShiftedQR.StackHolds` describes the actual active stack words.
-* `NLAlib.ShiftedQR.rangePush`, `NLAlib.ShiftedQR.rangePop` are scalar/index implementations.
+* `NLAlib.ShiftedQR.rangePush`, `NLAlib.ShiftedQR.rangePop` operate on stored integer words.
 * `NLAlib.ShiftedQR.rangePush_writes_of_isExactNatLit` proves total range insertion on any machine
   whose natural literals are exact (`NLAlib.ShiftedQR.rangePush_writes`: exact arithmetic).
+* `NLAlib.ShiftedQR.rangePush_full` and `NLAlib.ShiftedQR.rangePop_empty` prove rejection at
+  the stack boundaries even when the arena contains extra words.
 -/
 
 @[expose] public section
@@ -32,7 +37,7 @@ namespace NLAlib.ShiftedQR
 
 open Ops
 
-/-- One real count followed by pairs `(lo,d)`, with the final pair at the top of the stack. -/
+/-- An exact natural count followed by interval pairs, with the last pair on top. -/
 def StackHolds (b : ℕ × ℕ) (rs : List (ℕ × ℕ)) (st : Store ℝ) : Prop :=
   st.get b.1 b.2 = some (rs.length : ℝ) ∧ ∀ t (ht : t < rs.length),
     st.get b.1 (b.2 + 1 + 2 * t) = some (rs[t].1 : ℝ) ∧
@@ -44,18 +49,44 @@ variable {Op Tst : Type} [Has IndexOp Op] [Has IdxTst Tst]
 The stack view reserves `1+2*capacity` words; it is mutated in place. -/
 def rangePush : Stmt Op Tst := ops% [capacity, lo, size] (St) → () {
   let count ← index (Has.inj IdxTst.toNat) (St) ≤ capacity;
-  call (Has.inj IndexOp.lit) [lo] () → (St[1 + 2 * count]);
-  call (Has.inj IndexOp.lit) [size] () → (St[2 + 2 * count]);
-  call (Has.inj IndexOp.lit) [count + 1] () → (St)
+  ifPos (1 / (capacity - count + 1)) { abort };
+  ifZero (1 / (capacity - count + 1)) {
+    call (Has.inj IndexOp.lit) [lo] () → (St[1 + 2 * count]);
+    call (Has.inj IndexOp.lit) [size] () → (St[2 + 2 * count]);
+    call (Has.inj IndexOp.lit) [count + 1] () → (St)
+  }
 }
 
 /-- Read the actual count, copy the top pair to `R`, and write the decremented count.
 Total execution requires a nonempty stack and a disjoint two-word output range. -/
-def rangePop [Has ScalarOp Op] : Stmt Op Tst := ops% [capacity] (St) → (R) {
+def rangePop : Stmt Op Tst := ops% [capacity] (St) → (R) {
   let count ← index (Has.inj IdxTst.toNat) (St) ≤ capacity;
-  run (unaryMap (Has.inj ScalarOp.copy)) [2] (St[1 + 2 * (count - 1)], R);
-  call (Has.inj IndexOp.lit) [count - 1] () → (St)
+  ifPos (1 / (count + 1)) { abort };
+  ifZero (1 / (count + 1)) {
+    run (unaryMap (Has.inj IndexOp.copy)) [2] (St[1 + 2 * (count - 1)], R);
+    call (Has.inj IndexOp.lit) [count - 1] () → (St)
+  }
 }
+
+/-- A full stack rejects a push, including when there are other words after its declared
+capacity in the same arena. -/
+theorem rangePush_full {I : Interp Op Tst ℝ} (hQ : IsToNat id I) (τ : Tape ℝ)
+    {capacity lo size : ℕ} {b : ℕ × ℕ} {m : Mem ℝ}
+    (h : m.store.get b.1 b.2 = some (capacity : ℝ)) :
+    eval I τ rangePush (Env.frame [capacity, lo, size] [b]) m = none := by
+  have hq := hQ.index_eq_of_decode_nat h (show id (capacity : ℝ) = (capacity : ℝ) from rfl)
+  change (I.index _ [b] m).bind _ = none
+  rw [hq]
+  simp [eval, Stmt.ifPos, Env.frame, IExp.eval, iter]
+
+/-- Empty stacks reject a pop before reading an old top pair. -/
+theorem rangePop_empty {I : Interp Op Tst ℝ} (hQ : IsToNat id I) (τ : Tape ℝ)
+    {capacity : ℕ} {b out : ℕ × ℕ} {m : Mem ℝ} (h : m.store.get b.1 b.2 = some 0) :
+    eval I τ rangePop (Env.frame [capacity] [b, out]) m = none := by
+  have hq := hQ.index_eq_of_decode_nat (n := 0) h (by norm_num)
+  change (I.index _ [b] m).bind _ = none
+  rw [hq]
+  simp [eval, Stmt.ifPos, Env.frame, IExp.eval, iter]
 
 /-- The two new range words and the count are the only cells changed by a push. -/
 def pushFp (b : ℕ × ℕ) (count : ℕ) : Fp :=
@@ -108,6 +139,17 @@ theorem rangePush_writes_of_isExactNatLit {M : Machine ℝ} {I : Interp Op Tst �
       ⟨hp.1, hSt.push (lo, size) hfr hp.2.1 hp.2.2.1 hp.2.2.2⟩
   unfold rangePush
   refine writes_bindIdx_of_decode_nat hQ rfl rfl hSt.1 rfl hcap.le ?_
+  have hguard : 1 / (capacity - rs.length + 1) = 0 := Nat.div_eq_of_lt (by omega)
+  refine wp_seq (wp_ifPos (n := 0) ?_ ?_)
+  · change (if capacity - rs.length + 1 = 0 then none
+      else some (1 / (capacity - rs.length + 1))) = _
+    simp [hguard]
+  rw [if_neg (lt_irrefl 0)]
+  refine writes_ifZero (n := 0) ?_ ?_
+  · change (if capacity - rs.length + 1 = 0 then none
+      else some (1 / (capacity - rs.length + 1))) = _
+    simp [hguard]
+  rw [if_pos rfl]
   refine (writes_indexLit hL rfl rfl (by dsimp only; omega)).seq_le (by fp_sub [pushFp]) ?_
   intro m₁ hfr₁ ⟨hp₁, hLo⟩
   refine (writes_indexLit hL rfl rfl (by dsimp only; rw [hfr₁.len_eq]; omega)).seq_le
@@ -187,8 +229,8 @@ the earlier ranges and tape position are preserved by the same total run. Only t
 literal needs to be exact.
 Shared by the trees of `NLAlib.ShiftedQR.shqrSmallEigRoutine`
 and `NLAlib.SmallEig.smallEigRoutine`, on their scratch. -/
-theorem rangePop_writes_of_isExactNatLit [Has ScalarOp Op] {M : Machine ℝ} {I : Interp Op Tst ℝ}
-    (hS : IsScalar M I) (hL : IsIndexLit M I) (hQ : IsToNat id I) {capacity : ℕ}
+theorem rangePop_writes_of_isExactNatLit {M : Machine ℝ} {I : Interp Op Tst ℝ}
+    (hcopy : IsIndexCopy I) (hL : IsIndexLit M I) (hQ : IsToNat id I) {capacity : ℕ}
     (hN : IsExactNatLit id M capacity)
     {τ : Tape ℝ} {m : Mem ℝ} {b out : ℕ × ℕ}
     {rs : List (ℕ × ℕ)} {r : ℕ × ℕ} (hSt : StackHolds b (rs ++ [r]) m.store)
@@ -211,8 +253,17 @@ theorem rangePop_writes_of_isExactNatLit [Has ScalarOp Op] {M : Machine ℝ} {I 
     exact hd c j hO ⟨hB.1, by have := hB.2.1; omega, by have := hB.2.2; omega⟩
   unfold rangePop
   refine writes_bindIdx_of_decode_nat hQ rfl rfl hcount rfl hcap ?_
+  have hguard : 1 / (rs.length + 1 + 1) = 0 := Nat.div_eq_of_lt (by omega)
+  refine wp_seq (wp_ifPos (n := 0) ?_ ?_)
+  · change (if rs.length + 1 + 1 = 0 then none else some (1 / (rs.length + 1 + 1))) = _
+    simp [hguard]
+  rw [if_neg (lt_irrefl 0)]
+  refine writes_ifZero (n := 0) ?_ ?_
+  · change (if rs.length + 1 + 1 = 0 then none else some (1 / (rs.length + 1 + 1))) = _
+    simp [hguard]
+  rw [if_pos rfl]
   have hw := unaryMap_writes_of_disj_or_eq (md := .total) (τ := τ) (f := id)
-    (x := (b.1, b.2 + 1 + 2 * rs.length)) (y := out) (hS .copy) (Or.inl hsep) htop hout
+    (x := (b.1, b.2 + 1 + 2 * rs.length)) (y := out) hcopy (Or.inl hsep) htop hout
   simp only [List.map_id] at hw
   refine hw.frame_seq_le rfl rfl (by simpa [Mem.Live] using hl) le_sup_right ?_
   intro m₁ hfr₁ ⟨hp₁, hOut⟩
@@ -235,8 +286,8 @@ and writes the decremented count. The persistent stack and output capacities are
 the earlier ranges and tape position are preserved by the same total run.
 Shared by the trees of `NLAlib.ShiftedQR.shqrSmallEigRoutine`
 and `NLAlib.SmallEig.smallEigRoutine`, on their scratch. -/
-theorem rangePop_writes [Has ScalarOp Op] {M : Machine ℝ} {I : Interp Op Tst ℝ}
-    (hS : IsScalar M I) (hL : IsIndexLit M I) (hQ : IsToNat id I) (hE : ExactModel id M)
+theorem rangePop_writes {M : Machine ℝ} {I : Interp Op Tst ℝ}
+    (hcopy : IsIndexCopy I) (hL : IsIndexLit M I) (hQ : IsToNat id I) (hE : ExactModel id M)
     {τ : Tape ℝ} {m : Mem ℝ} {capacity : ℕ} {b out : ℕ × ℕ}
     {rs : List (ℕ × ℕ)} {r : ℕ × ℕ} (hSt : StackHolds b (rs ++ [r]) m.store)
     (hcap : rs.length + 1 ≤ capacity)
@@ -249,7 +300,7 @@ theorem rangePop_writes [Has ScalarOp Op] {M : Machine ℝ} {I : Interp Op Tst �
       (Store.inBlock b.1 b.2 1 ⊔ Store.inBlock out.1 out.2 2)
       (fun m' => m'.pos = m.pos ∧ StackHolds b rs m'.store ∧
         m'.store.readBlock out.1 out.2 2 = some [(r.1 : ℝ), (r.2 : ℝ)]) m :=
-  rangePop_writes_of_isExactNatLit hS hL hQ (hE.isExactNatLit capacity) hSt hcap hroom hout hl hd
+  rangePop_writes_of_isExactNatLit hcopy hL hQ (hE.isExactNatLit capacity) hSt hcap hroom hout hl hd
 
 /-- Initialize an empty count and push one initial range into reserved stack storage. -/
 def stackInit : Stmt Op Tst := ops% [capacity, lo, size] () → (St) {

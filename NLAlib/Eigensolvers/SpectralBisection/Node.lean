@@ -116,7 +116,7 @@ exactly the node's machine-word evaluation order. -/
 def nodeScalars : Stmt Op Tst := ops% [L, d, lo] (Lv, c, Su) → (t) {
   call (Has.inj ScalarOp.div) [] (Lv[2 * d], c[1]) → (t);
   call (Has.inj ScalarOp.neg) [] (t) → (t[1]);
-  call (Has.inj IndexOp.lit) [L + d] () → (t[2]);
+  call (Has.inj IndexOp.toScalar) [L + d] () → (t[2]);
   call (Has.inj ScalarOp.div) [] (Lv[2 * d], t[2]) → (t[3]);
   call (Has.inj ScalarOp.mul) [] (t[3], Su[lo]) → (t[4])
 }
@@ -157,8 +157,8 @@ Only cells two, three, five and six of the supplied temporary block are written.
 def nodeSplitIndex : Stmt Op Tst := ops% [k] (Pp, c) → (t) {
   run PairMatrix.traceReRoutine [k] (Pp, t[5]);
   call (Has.inj ScalarOp.add) [] (t[5], c[2]) → (t[6]);
-  call (Has.inj IndexOp.lit) [0] () → (t[2]);
-  call (Has.inj IndexOp.lit) [k] () → (t[3]);
+  call (Has.inj IndexOp.toScalar) [0] () → (t[2]);
+  call (Has.inj IndexOp.toScalar) [k] () → (t[3]);
   run clampRoutine [] (t[2], t[3], t[6])
 }
 
@@ -177,7 +177,7 @@ def nodeBody : Stmt Op Tst := ops% [n, L, F, d, lo, k]
   run nodePrepare [n, L, F, d, lo, k]
     (par, Lv, Su, Sg, Ma, Qa, Sz, Kd, Kp, c, t, sp, W, B, T, Pp, Pm);
   run nodeSplitIndex [k] (Pp, c, t);
-  let kp ← index (Has.inj IdxTst.toNat) (t[6]) ≤ k;
+  let kp ← index (Has.inj IdxTst.scalarFloor) (t[6]) ≤ k;
   run nodeBranch [n, d, lo, k, kp] (Sg, Pp, Pm, Ma, Qa, Sz, Kd, Kp, c, t)
 }
 

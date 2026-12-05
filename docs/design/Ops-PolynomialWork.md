@@ -72,7 +72,7 @@ Searched Mathlib/Ops: power monotonicity and aligned-list operations are reused;
 context-sensitive full-program polynomial majorant was found. The abandoned uniform-base
 prototype is replaced, rather than retained as a parallel cost analysis.
 
-The final actual profile is `C=17109`, `D=14`, `E=5`, `A=2`. The public equalities
+The final actual profile is `C=17205`, `D=14`, `E=5`, `A=2`. The public equalities
 `exactWorkCoefficient_eq`, `exactWorkDegree_eq`, `exactCallDegree_eq`, and
 `exactCallArity_eq` use kernel reduction (`rfl`), and `exactPolynomialWork_eq` rewrites the
-named expression into `17109 * b^14 * (1 + K(2,b^5))`. No unchecked evaluator supplies a proof.
+named expression into `17205 * b^14 * (1 + K(2,b^5))`. No unchecked evaluator supplies a proof.

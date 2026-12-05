@@ -5,6 +5,7 @@ Authors: NLAlib contributors
 -/
 module
 
+public import NLAlib.Ops.FiniteCertificate
 public import NLAlib.Matrix.Factorizations.LU.CompleteResources
 public import NLAlib.Matrix.Factorizations.DenseInputs
 public import NLAlib.Ops.RoutineFramed
@@ -80,7 +81,7 @@ noncomputable def algorithm (M : Machine ℝ) (hM : ExactModel id M) :
   apply inputs.certifyFramed (fun _ _ => factorCompleteSpec id) work scratch
   · intro d hd X I hI
     obtain ⟨hs, hl, hc, hq⟩ := ScalarIndex.laws hI
-    exact factorComplete_meets hs hc hl hq hM
+    exact factorComplete_meets hs hc hl (ScalarIndex.isIndexCopy hI) hq hM
   · intro d hd A hA τ
     trivial
   · intro d hd
@@ -100,6 +101,6 @@ actual histories determine independent permutations and canonical LU factors. So
 all extents and off-output cells are retained; closed work, span and fully charged resident
 memory bounds hold for the actual instruction tree. -/
 theorem algorithm_checked (M : Machine ℝ) (hM : ExactModel id M) :
-    inputs.Checked (algorithm M hM) := inputs.checked_all _
+    inputs.ExecutionGuarantees (algorithm M hM) := inputs.executionGuarantees _
 
 end NLAlib.LU.CompleteCertification

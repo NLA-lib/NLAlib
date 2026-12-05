@@ -15,7 +15,7 @@ public import NLAlib.Ops.Catalog.Sampling
 # Exact real or complex linear-algebra operation model
 
 One standardized collection combines field arithmetic, Hermitian level-one operations,
-explicit-data matrix-vector application, scalar sampling and dimension literals. The
+explicit-data matrix-vector application, scalar sampling and index operations. The
 closed model is generated from its local functions. No algorithm or whole-program
 correctness predicate is included in a primitive contract.
 
@@ -32,7 +32,7 @@ correctness predicate is included in a primitive contract.
 
 namespace NLAlib.Ops.ExactLinear
 
-/-- Exact scalar/vector arithmetic, explicit-data matvec, sampling and dimension literals. -/
+/-- Exact scalar/vector arithmetic, explicit-data matvec, sampling and index operations. -/
 abbrev Operation := RCLikeBlas.Operation ⊕ (StoredOperatorOp ⊕ (SampleOp ⊕ IndexOp))
 
 instance : Has ScalarOp Operation :=
@@ -65,7 +65,7 @@ noncomputable def functions (dataLength : ℕ → ℕ → ℕ)
   | .inl (.inr o) => RCLikeBlas.functions o
   | .inr (.inl o) => StoredOperator.functions dataLength matrix o
   | .inr (.inr (.inl (.draw stream))) => .draw stream
-  | .inr (.inr (.inr _)) => RCLikeBlas.machine.indexFn
+  | .inr (.inr (.inr o)) => RCLikeBlas.machine.indexOperation o
 
 /-- The allowed scalar-cell storage shapes of every operation in the collection. A complex
 field entry is one abstract cell here; no physical encoding or byte width is asserted. -/
@@ -78,7 +78,8 @@ def signature : Operation → OperandSignature
   | .inl (.inr .dot) | .inl (.inr .scal) => ⟨[.cell, .cell], [.cell]⟩
   | .inl (.inr .axpy) => ⟨[.cell, .cell, .cell], [.cell]⟩
   | .inr (.inl _) => ⟨[.cell, .cell], [.cell]⟩
-  | .inr (.inr _) => ⟨[], [.cell]⟩
+  | .inr (.inr (.inl _)) => ⟨[], [.cell]⟩
+  | .inr (.inr (.inr o)) => o.signature .cell
 
 /-- Matrix-vector and BLAS operations use their declared spatial admissions. Scalar
 cell functions admit arbitrary operands. Geometry is an explicit operation-model choice. -/

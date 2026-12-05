@@ -32,7 +32,7 @@ It draws exactly `levelSampleSize n` words, including for empty matrices.
 A fragment of `NLAlib.SpectralBisection.bisectionRoutine`. -/
 theorem downPrepare_writes {K Op Tst : Type} [Has ScalarOp Op] [Has IndexOp Op]
     [Has SampleOp Op] {M : Machine K} {I : Interp Op Tst K}
-    (hS : IsScalar M I) (hIndex : IsIndexLit M I) (hSample : IsSample I)
+    (hS : IsScalar M I) (hIndex : IsDimensionCast M I) (hSample : IsSample I)
     {τ : Tape K} {n L d : ℕ} {c lv su sg t : ℕ × ℕ} {m : Mem K}
     (one two half R eps : K) (hl : m.Live [c, lv, su, sg, t])
     (hAP : Fp.Apart [c, (lv.1, lv.2 + 2 * d), (lv.1, lv.2 + 2 * (d + 1)), su, sg, t]

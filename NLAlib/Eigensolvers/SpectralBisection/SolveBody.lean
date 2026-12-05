@@ -45,9 +45,9 @@ local notation "ARENA" => Fp.blocks (arenaOperands c ma ua qa ea sz kd kp lv su 
 
 /-- Initialization and the two actual traversals return exactly the mathematical solver.
 A fragment of `NLAlib.SpectralBisection.bisectionRoutine`. -/
-theorem solveBody_writes {I : Interp Op Tst K} (hS : IsScalar M I) (hL : IsIndexLit M I)
+theorem solveBody_writes {I : Interp Op Tst K} (hS : IsScalar M I) (hL : DimensionLiterals M I)
     (hC : IsCmp dec I) (hMM : IsMatrixMul (EntryCodec.pair K) mm I)
-    (hQR : IsMatrixQR (EntryCodec.pair K) qr I) (hQ : IsToNat dec I) (hSample : IsSample I)
+    (hQR : IsMatrixQR (EntryCodec.pair K) qr I) (hQ : IndexQueries dec I) (hSample : IsSample I)
     (hLit : IsExactNatLit dec M (max n 4)) (hPos : μ.pos = base)
     (hl : μ.Live ([a, par, u, dv] ++ arenaOperands c ma ua qa ea sz kd kp lv su sg))
     (hA : μ.store.readBlock a.1 a.2 (2 * (n * n)) =

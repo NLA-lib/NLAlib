@@ -5,6 +5,7 @@ Authors: NLAlib contributors
 -/
 module
 
+public import NLAlib.Ops.FiniteCertificate
 public import NLAlib.Eigensolvers.ShiftedQR.DeflationInput
 public import NLAlib.Eigensolvers.ShiftedQR.DeflationProgram
 public import NLAlib.Eigensolvers.ShiftedQR.DeflationRoutine
@@ -73,10 +74,10 @@ noncomputable def deflationAlgorithm (D : Stmt Op Tst)
       (deflationInputParams d x 4) (deflationInputs.accepts_data x).2.2.1.choose)
     (ht := hTyped) ?_ ?_ ?_ (hmemory := ?_)
   · intro d _ x I hI
-    obtain ⟨hS, hL, hK, hC, hQ⟩ := laws_model exactRoutines _ d x I hI
+    obtain ⟨hS, hL, hcopy, hK, hC, hQ⟩ := laws_model exactRoutines _ d x I hI
     have hθ := (deflationInputs.accepts_data x).2.2.1.choose_spec.2.2.2.1
     have hKθ := hK.exactRoutinesFor _ hθ
-    exact deflationRoutine_meets hS exactModel_exactMachine hL hQ hC hKθ D
+    exact deflationRoutine_meets (hcopy := hcopy) hS exactModel_exactMachine hL hQ hC hKθ D
       (hD _ hθ I hS hL hC hQ hKθ)
   · intro d _ x _
     obtain ⟨hk, hHess, -, hM⟩ := deflationInputs.accepts_data x
@@ -104,7 +105,7 @@ interpretation satisfying the contracts of the model and every tape, the run of 
 from the supplied buffers succeeds within the scratch, the budget, the work, the span and the
 memory of the
 specification, and its final memory satisfies the output condition
-(`NLAlib.Ops.Inputs.Checked`). -/
+(`NLAlib.Ops.Inputs.ExecutionGuarantees`). -/
 theorem deflation_checked (D : Stmt Op Tst)
     (kernelWork kernelWorkspace : EigenvalueKernelOp → List ℕ → ℕ)
     (hTyped : (deflationProgram D).wellTyped (resources kernelWork kernelWorkspace)
@@ -112,8 +113,8 @@ theorem deflation_checked (D : Stmt Op Tst)
     (hD : ∀ (θ : ℝ) (hθ : 1 ≤ θ) (I : Interp Op Tst ℝ),
       IsScalar exactMachine I → IsIndexLit exactMachine I → IsCmp id I → IsToNat id I →
       IsEigenvalueKernels (exactRoutinesFor θ hθ) I → DecouplingContract θ D I) :
-    (deflationInputs.cast (deflationRoutine D) rfl rfl).Checked
+    (deflationInputs.cast (deflationRoutine D) rfl rfl).ExecutionGuarantees
       (deflationAlgorithm D kernelWork kernelWorkspace hTyped hD) :=
-  (deflationInputs.cast (deflationRoutine D) rfl rfl).checked_all _
+  (deflationInputs.cast (deflationRoutine D) rfl rfl).executionGuarantees _
 
 end NLAlib.ShiftedQR

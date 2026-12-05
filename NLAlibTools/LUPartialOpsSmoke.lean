@@ -30,7 +30,7 @@ private def interpreter (rejectDiv : Bool) : Interp (ScalarOp ⊕ IndexOp) Qry F
     | .inl o => if rejectDiv && o == .div then
         { floatMachine.fn o with fn := fun _ _ _ => none }
       else floatMachine.fn o
-    | .inr .lit => floatMachine.indexFn
+    | .inr o => floatMachine.indexOperation o
 
 private def replay (n : ℕ) (history : List Float) : Option (List ℕ) := Id.run do
   let mut order := List.range n

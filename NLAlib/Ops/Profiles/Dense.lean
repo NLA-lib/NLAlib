@@ -28,9 +28,10 @@ namespace NLAlib.Ops.Dense
 /-- The scalar, index, matrix and sample groups use abstract scalar cells. A complex pair
 uses two such words; the codec's positive width specifies its actual number of words. -/
 def signature : DenseOp → OperandSignature
-  | .scalar (.lit _) | .index _ | .sample _ => ⟨[], [.cell]⟩
+  | .scalar (.lit _) | .sample _ => ⟨[], [.cell]⟩
   | .scalar .add | .scalar .sub | .scalar .mul | .scalar .div => ⟨[.cell, .cell], [.cell]⟩
   | .scalar .neg | .scalar .sqrt | .scalar .copy => ⟨[.cell], [.cell]⟩
+  | .index o => o.signature .cell
   | .matrix .mul => ⟨[.cell, .cell], [.cell]⟩
   | .matrix .qr => ⟨[.cell], [.cell, .cell]⟩
 
@@ -74,7 +75,7 @@ noncomputable def queryContract (dec : K → ℝ) : (CmpTst ⊕ IdxTst) → Quer
   | .inl c => {
       test _ a m result := ∀ xs, m.readBlocks a c.lens = some xs → result = some (c.fn dec xs)
       index _ _ result := result = none }
-  | .inr .toNat => {
+  | .inr .toNat | .inr .scalarFloor => {
       test _ _ _ result := result = none
       index a m result := ∀ xs, m.readBlocks a (a.map fun _ => 1) = some xs →
         result = toNatFn dec xs.flatten }
@@ -104,8 +105,7 @@ noncomputable def functionalModel {r b : ℕ} (P : Problem K r b)
       rcases q with c | q
       · exact ⟨fun d a m xs h => (denseInterp_contracts M dec C mm qr).2.2.2.2.2.1 c d a m xs h,
           fun _ _ => rfl⟩
-      · cases q
-        exact ⟨fun _ _ _ => rfl,
+      · cases q <;> exact ⟨fun _ _ _ => rfl,
           fun a m xs h => (denseInterp_contracts M dec C mm qr).2.2.2.2.2.2 a m xs h⟩
 
 /-- Satisfying the generated access model supplies precisely the scalar, literal, matrix,
@@ -119,13 +119,12 @@ theorem laws_functionalModel {r b : ℕ} {P : Problem K r b}
     (R : ResourceModel DenseOp (CmpTst ⊕ IdxTst)) (d : Fin r → ℕ) (x : P.Input d)
     (I : Interp DenseOp (CmpTst ⊕ IdxTst) K)
     (h : (functionalModel P M dec C mm qr R).contracts d x I) :
-    IsScalar M I ∧ IsIndexLit M I ∧ IsMatrixMul C mm I ∧ IsMatrixQR C qr I ∧
-      IsSample I ∧ IsCmp dec I ∧ IsToNat dec I := by
-  refine ⟨fun o => h.1 (.scalar o), h.1 (.index .lit), h.1 (.matrix .mul),
+    IsScalar M I ∧ DimensionLiterals M I ∧ IsMatrixMul C mm I ∧ IsMatrixQR C qr I ∧
+      IsSample I ∧ IsCmp dec I ∧ IndexQueries dec I := by
+  refine ⟨fun o => h.1 (.scalar o), ⟨h.1 (.index .lit), h.1 (.index .toScalar)⟩, h.1 (.matrix .mul),
     h.1 (.matrix .qr), fun stream => h.1 (.sample (.draw stream)), ?_, ?_⟩
   · intro c ds a m xs hr
     exact (h.2 (.inl c)).1 ds a m xs hr
-  · intro a m xs hr
-    exact (h.2 (.inr .toNat)).2 a m xs hr
+  · exact ⟨(h.2 (.inr .toNat)).2, (h.2 (.inr .scalarFloor)).2⟩
 
 end NLAlib.Ops.Dense

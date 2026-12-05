@@ -97,7 +97,7 @@ def initialScalars : Stmt Op Tst := ops% [] (eps, den) → (t) {
 /-- Initialize caller-owned workspace and execute the capped iteration. -/
 def initialized [Has IndexOp Op] (mm : Op) : Stmt Op Tst :=
     ops% [n, cap] (A, par, X, W, V, t) → (X, W, V, t) {
-  call (Has.inj IndexOp.lit) [4 * n] () → (t[2]);
+  call (Has.inj IndexOp.toScalar) [4 * n] () → (t[2]);
   run initialScalars [] (par, t[2], t);
   run Hermitian.scale [n] (A, par[1], X);
   run (start mm) [n, cap] (X, W, V, t, X, W, V, t)

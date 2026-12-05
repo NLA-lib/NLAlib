@@ -90,7 +90,7 @@ raw input, with error at most $n\tau$ for order $n+1$. Scratch and output need n
 contents; the raw spectral and numerical parameter hypotheses guarantee total execution.
 A fragment of `NLAlib.ShiftedQR.deflationRoutine`. -/
 theorem solveAllocated_writes {Mch : Machine ℝ} {I : Interp O Q ℝ}
-    (hS : IsScalar Mch I) (hE : ExactModel id Mch) (hL : IsIndexLit Mch I)
+    (hS : IsScalar Mch I) (hE : ExactModel id Mch) (hL : IsIndexLit Mch I) (hcopy : IsIndexCopy I)
     (hQ : IsToNat id I) (hC : IsCmp id I)
     {θ : ℝ} {K : KernelRoutines θ} (hK : IsEigenvalueKernels K I)
     (D : Stmt O Q) (hD : DecouplingContract θ D I)
@@ -123,7 +123,7 @@ theorem solveAllocated_writes {Mch : Machine ℝ} {I : Interp O Q ℝ}
     have hG := geometry_allocated hl hr ha hs hlens hBelow
     have hA' := hA.of_below hBelow (hl a (by simp))
     have hP' := (hBelow.readBlock (hl p (by simp)) p.2 5).trans hParams
-    have hw := worklistSolve_writes (tape := tape) hS hE hL hQ hC hK D hD hG
+    have hw := worklistSolve_writes (hcopy := hcopy) (tape := tape) hS hE hL hQ hC hK D hD hG
       hHess hA' hGlobal hτ hM hP'
     refine (hw.in_frame rfl rfl hG.live).mono ?_ (fun _ _ hp => hp)
     fp_sub [worklistFp]

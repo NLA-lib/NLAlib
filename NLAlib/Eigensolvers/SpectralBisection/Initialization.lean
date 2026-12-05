@@ -36,7 +36,7 @@ random tape position. The input matrix is copied as stored, with no numerical as
 A fragment of `NLAlib.SpectralBisection.bisectionRoutine`. -/
 theorem initializeArenas_writes {K Op Tst : Type} [Inhabited K] [Has ScalarOp Op]
     [Has IndexOp Op] {M : Machine K} {I : Interp Op Tst K}
-    (hS : IsScalar M I) (hIndex : IsIndexLit M I) {τ : Tape K} {n L : ℕ}
+    (hS : IsScalar M I) (hIndex : DimensionLiterals M I) {τ : Tape K} {n L : ℕ}
     {a par c ma sz lv : ℕ × ℕ} {m : Mem K} (xs : List K) (R eps : K)
     (hl : m.Live [a, par, c, ma, sz, lv])
     (hOut : Fp.Apart [c, sz, ma, lv] [5, n * (L + 2) + 1, 2 * (n * n), 2])
@@ -65,10 +65,10 @@ theorem initializeArenas_writes {K Op Tst : Type} [Inhabited K] [Has ScalarOp Op
   obtain ⟨⟨hca, hsa, hma', -⟩, hcp, hsp, hmp, hlp⟩ := hIn
   have hSource := (Store.readsOnly_readBlock a.1 a.2 (2 * (n * n)) xs).and
     (Store.readsOnly_readBlock par.1 par.2 2 [R, eps])
-  have hC := initialConstants_writes (τ := τ) hS hIndex hc
+  have hC := initialConstants_writes (τ := τ) hS hIndex.scalar hc
   refine (writes_frame rfl rfl (by room) hC).seq_readBlock hOut.1 fun μ hfr0 _ _ => ?_
   have hSz := initialSizes_writes (τ := τ) (m := μ) (b := sz.1) (off := sz.2)
-    (n := n) (L := L) hIndex
+    (n := n) (L := L) hIndex.index
     (by rw [hfr0.len_eq]; exact hsz)
   refine (writes_frame rfl rfl (by room) hSz).seq_readBlock hOut.2.1 fun ν hfr1 _ _ => ?_
   have hfr01 := hfr0.trans' hfr1

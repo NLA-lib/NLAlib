@@ -66,6 +66,7 @@ Shared by the trees of `NLAlib.ShiftedQR.roundedShQRSmallEig`,
 `NLAlib.ShiftedQR.roundedShQRSchurWith`. -/
 theorem roundedShQRWith_pwrites_of_le {Mch : Machine ℝ} {I : Interp O Q ℝ}
     {u : ℝ} {n : ℕ} (hS : IsScalar Mch I) (hM : StdModel u id Mch) (hL : IsIndexLit Mch I)
+    (hcopy : IsIndexCopy I)
     (hNat : IsExactNatLit id Mch (n + 1)) (hQ : IsToNat id I) (hC : IsCmp id I)
     (hI : I.IsMeasurable) {win : O → List ℕ → ℕ} (hloc : ∀ o, I.TapeLocal o (win o))
     {law : ℕ → Measure ℝ} {sU : ℕ} (hDisk : IsPolarDiskSampler sU I)
@@ -153,7 +154,8 @@ theorem roundedShQRWith_pwrites_of_le {Mch : Machine ℝ} {I : Interp O Q ℝ}
   have hfail : 2 * ((n' : ℝ) + 1) * (F * (φL + shqrRegularizeFailure n B Γ S δ φ / 2 +
       shqrSmallEigFailure n B Γ S δ φ) + φL) ≤ φ :=
     le_trans (by gcongr) (IT.hfail φL hφL0 hφL)
-  refine (solveRoundedWith_pwrites hS hM hu0 hu1 hL (hNat.mono (by omega)) hQ hC hI hloc _ hD _
+  refine (solveRoundedWith_pwrites hS hM hu0 hu1 hL hcopy (hNat.mono (by omega)) hQ hC hI hloc _
+    hD _
     hLeaf' hφD hφL0 hεL hHess hV hHV hκ hΓ hgap SR.hfind SR.hcut SR.hc hβL0 hE0 (by linarith)
     (by linarith) (hbud.trans (hbΓ.trans hΓn))).mono (fun _ h => h) le_rfl ?_ hfail
   rintro μ' ⟨hf, U', Tm, hTm, hU', hT, htr⟩
@@ -199,6 +201,7 @@ values (`NLAlib.ShiftedQR.schurDiag`), turned into forward accuracy by the match
 `NLAlib.ShiftedQR.roundedShQRSchurWith_randomSchurCoreContract`. -/
 theorem roundedShQRWith_measureReal_not_spectrum_le {Mch : Machine ℝ} {I : Interp O Q ℝ}
     {u : ℝ} {n : ℕ} (hS : IsScalar Mch I) (hM : StdModel u id Mch) (hL : IsIndexLit Mch I)
+    (hcopy : IsIndexCopy I)
     (hNat : IsExactNatLit id Mch (n + 1)) (hQ : IsToNat id I) (hC : IsCmp id I)
     (hI : I.IsMeasurable) {win : O → List ℕ → ℕ} (hloc : ∀ o, I.TapeLocal o (win o))
     {law : ℕ → Measure ℝ} {sU : ℕ} (hDisk : IsPolarDiskSampler sU I)
@@ -234,7 +237,8 @@ theorem roundedShQRWith_measureReal_not_spectrum_le {Mch : Machine ℝ} {I : Int
         [a, t, p, out, a, out, f]) (shqrFp n a out f) (ShQRSpectrum a out f H δ) μ} ≤ φ := by
   have := hξ.isProbabilityMeasure
   have hB : 1 ≤ B := (one_le_pseudoConditionNumber hV.ne_zero).trans hκ
-  have h := (roundedShQRWith_pwrites_of_le hS hM hL hNat hQ hC hI hloc hDisk hU hB hΓ hδ hδS hφ
+  have h := (roundedShQRWith_pwrites_of_le hS hM hL hcopy hNat hQ hC hI hloc hDisk hU
+    hB hΓ hδ hδS hφ
     hφ1 hk hLeaf hqs hεL hεLR hβL0 hβL hφL0 hφL hu hur le_rfl hHess hV hHV hκ hgap hHS
     (U := U₀)).measureReal_not_writes_le ⟨hl, hr, ha, hA, hU₀, ht, hp⟩ hξ
   refine le_trans ?_ h
@@ -256,7 +260,8 @@ $B, \Gamma, \Sigma, \delta, \varphi$ and $k$ the degree of (eqn:setk) at $4B$, t
 the accumulator and the failure word. -/
 theorem roundedShQRWith_terminates {Mch : Machine ℝ} {I : Interp O Q ℝ}
     {n : ℕ} (hS : IsScalar Mch I)
-    (hL : IsIndexLit Mch I) (hNat : IsExactNatLit id Mch (n + 1)) (hQ : IsToNat id I)
+    (hL : IsIndexLit Mch I)
+    (hcopy : IsIndexCopy I) (hNat : IsExactNatLit id Mch (n + 1)) (hQ : IsToNat id I)
     (hC : IsCmp id I) {sU : ℕ} (hDisk : IsPolarDiskSampler sU I)
     {H : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ} {k : ℕ}
     {B Γ S δ φ : ℝ} (hk : k = shqrDegree (4 * B)) {T : ℕ} {qs : List ℝ} {L : Stmt O Q}
@@ -291,7 +296,7 @@ theorem roundedShQRWith_terminates {Mch : Machine ℝ} {I : Interp O Q ℝ}
         (Nat.mul_le_mul_left _ (by omega))
     · intro n' w q f tape μ' H' hk' hn'
       omega
-  exact (solveRoundedWith_completes hS hL hNat hQ hC _ hD _
+  exact (solveRoundedWith_completes (hcopy := hcopy) hS hL hNat hQ hC _ hD _
     (hLeaf.onTailWords hqs _) (tape := τ) hl hr ha hA hU₀ ht hp).mono le_rfl fun _ _ _ => trivial
 
 /-- **The rounded shifted QR algorithm with any small-block Schur solver is a Schur core**
@@ -326,6 +331,7 @@ replays, the products and the leaf accumulators within a quarter of the merged b
 Result: shifted-qr-rounded-schur-any-leaf -/
 theorem roundedShQRSchurWith_randomSchurCoreContract {Mch : Machine ℝ} {I : Interp O Q ℝ}
     {u : ℝ} {n : ℕ} (hS : IsScalar Mch I) (hM : StdModel u id Mch) (hL : IsIndexLit Mch I)
+    (hcopy : IsIndexCopy I)
     (hNat : IsExactNatLit id Mch (n + 1)) (hQ : IsToNat id I) (hC : IsCmp id I)
     (hI : I.IsMeasurable) {win : O → List ℕ → ℕ} (hloc : ∀ o, I.TapeLocal o (win o))
     {law : ℕ → Measure ℝ} {sU : ℕ} (hDisk : IsPolarDiskSampler sU I)
@@ -346,7 +352,8 @@ theorem roundedShQRSchurWith_randomSchurCoreContract {Mch : Machine ℝ} {I : In
       (shqrDeflationThreshold n k B Γ S δ φ :: (shqrParams n k B Γ S δ φ ++ qs))
       (roundedShQRSchurWith L) I := by
   intro n' a p uo f H U hn hHess hHS ⟨V, d, hV, hHV, hκ, hgap⟩
-  have hw := roundedShQRWith_pwrites_of_le (t := p) (p := (p.1, p.2 + 1)) (a := a) (uo := uo)
+  have hw := roundedShQRWith_pwrites_of_le (hcopy := hcopy) (t := p) (p := (p.1, p.2 + 1))
+    (a := a) (uo := uo)
     (f := f) (U := U) hS hM hL hNat hQ hC hI hloc hDisk hU hB hΓ hδ hδS hφ hφ1 hk hLeaf hqs hεL
     hεLR hβL0 hβL hφL0 hφL hu hur (by omega : n' ≤ n) hHess hV hHV hκ hgap hHS
   set ps := shqrParams n k B Γ S δ φ ++ qs with hps
@@ -420,7 +427,8 @@ $n + 1$ with the relative accumulator error $(1 + 24\boldsymbol{u})^R - 1$,
 $R$ = `NLAlib.ShiftedQR.shqrSchurRotations` (`NLAlib.ShiftedQR.solveRoundedWith_terminates`). -/
 theorem roundedShQRSchurWith_terminatingSchurCore {Mch : Machine ℝ} {I : Interp O Q ℝ} {u : ℝ}
     {n : ℕ} (hS : IsScalar Mch I) (hM : StdModel u id Mch) (hu1 : u ≤ 1 / 100)
-    (hL : IsIndexLit Mch I) (hNat : IsExactNatLit id Mch (n + 1)) (hQ : IsToNat id I)
+    (hL : IsIndexLit Mch I)
+    (hcopy : IsIndexCopy I) (hNat : IsExactNatLit id Mch (n + 1)) (hQ : IsToNat id I)
     (hC : IsCmp id I) {sU : ℕ} (hDisk : IsPolarDiskSampler sU I) {k : ℕ} {B Γ S δ φ : ℝ}
     (hk : k = shqrDegree (4 * B)) {εL : ℝ} {T RL : ℕ} {qs : List ℝ} {L : Stmt O Q}
     (hLeaf : TerminatingLeafRoutine εL (min k (n + 1)) qs T L I) (hqs : qs.length = 12)
@@ -465,7 +473,7 @@ theorem roundedShQRSchurWith_terminatingSchurCore {Mch : Machine ℝ} {I : Inter
     Fp.inBlock_le_inBlock (by omega) (by simp; omega)
   have hw := solveRoundedWith_terminates (n := n') (D := roundedDecoupleWith (schurDiag L))
     (L := leafOnTailWords L) (F := shqrCap n B Γ S δ) (T := T) (tape := tape)
-    (t := p) (p := (p.1, p.2 + 1)) hS hM hu1 hL (hNat.mono (by omega)) hQ hC hεL hD
+    (t := p) (p := (p.1, p.2 + 1)) hS hM hu1 hL hcopy (hNat.mono (by omega)) hQ hC hεL hD
     (TerminatingLeafRoutine.onTailWords
       (hLeaf.mono_kmax (kmax' := min k (n' + 1)) (min_le_min le_rfl (by omega))) hqs _)
     (fun v hv => by

@@ -55,13 +55,13 @@ singular and empty matrices. The concrete selector judgment is proved from actua
 instructions and exact rational literal decoding, rather than assumed by this theorem. -/
 theorem factorThreshold_meets {M : Machine K} {I : Interp Op Tst K} {dec : K → ℝ}
     (threshold : ℚ) (hτ : 0 < threshold) (hτ₁ : threshold ≤ 1)
-    (hI : IsScalar M I) (hcmp : IsCmp dec I) (hlit : IsIndexLit M I)
+    (hI : IsScalar M I) (hcmp : IsCmp dec I) (hlit : IsIndexLit M I) (hcopy : IsIndexCopy I)
     (hQ : IsToNat dec I) (hM : ExactModel dec M) :
     (factorThreshold (Op := Op) (Tst := Tst) threshold).Meets I
       (factorThresholdSpec dec threshold) := by
   have hτR : 0 < (threshold : ℝ) := by exact_mod_cast hτ
   have hτR₁ : (threshold : ℝ) ≤ 1 := by exact_mod_cast hτ₁
   exact factorRowPivoted_meets hI hcmp hlit hQ hM hτR hτR₁
-    (fun _ => thresholdChoice_meets_choice threshold hτ hτ₁ hI hcmp hlit hQ hM)
+    (fun _ => thresholdChoice_meets_choice threshold hτ hτ₁ hI hcmp hlit hcopy hQ hM)
 
 end NLAlib.LU

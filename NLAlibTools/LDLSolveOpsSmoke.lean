@@ -26,7 +26,7 @@ private def interpreter (rejectAll : Bool := false) : Interp (ScalarOp ⊕ Index
   withQueries fun op => match op with
     | .inl o => if rejectAll then { floatMachine.fn o with fn := fun _ _ _ => none }
       else floatMachine.fn o
-    | .inr .lit => floatMachine.indexFn
+    | .inr o => floatMachine.indexOperation o
 
 private def lower (i j : ℕ) : Float :=
   if i < j then 0 else if i == j then 1 else Float.ofNat (i - j)

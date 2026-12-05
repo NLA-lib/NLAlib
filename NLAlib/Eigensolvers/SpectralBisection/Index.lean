@@ -40,7 +40,7 @@ theorem nodeSplitIndex_writes {K Su Sg Op Tst : Type} [Inhabited K] [Has ScalarO
     [Has IndexOp Op] [Has CmpTst Tst] {M : Machine K} (dec : K → ℝ)
     (mm : MatMulMap (K × K)) (qr : QRMap (K × K)) (unif : K → Su → K)
     (normal : Sg → K × K) {I : Interp Op Tst K} (hS : IsScalar M I)
-    (hL : IsIndexLit M I) (hC : IsCmp dec I) {τ : Tape K} {μ : Mem K} {k : ℕ}
+    (hL : IsDimensionCast M I) (hC : IsCmp dec I) {τ : Tape K} {μ : Mem K} {k : ℕ}
     {pp c t : ℕ × ℕ} (Pp : Matrix (Fin k) (Fin k) (K × K)) (half : K)
     (hl : μ.Live [pp, c, t])
     (hPp : μ.store.readBlock pp.1 pp.2 (2 * (k * k)) =
@@ -81,9 +81,9 @@ theorem nodeSplitIndex_writes {K Su Sg Op Tst : Type} [Inhabited K] [Has ScalarO
   refine (writes_call_bin (hS .add) rfl rfl trivial htrace hhalf₁ rfl
     (fun _ => ⟨by room, by room⟩)).seq_le (by fp_sub [indexCells]) ?_
   intro μ₂ hfr₂ ⟨hp₂, hsum⟩
-  refine (writes_indexLit hL rfl rfl (by room)).seq_le (by fp_sub [indexCells]) ?_
+  refine (writes_dimensionCast hL rfl rfl (by room)).seq_le (by fp_sub [indexCells]) ?_
   intro μ₃ hfr₃ ⟨hp₃, hzero⟩
-  refine (writes_indexLit hL rfl rfl (by room)).seq_le (by fp_sub [indexCells]) ?_
+  refine (writes_dimensionCast hL rfl rfl (by room)).seq_le (by fp_sub [indexCells]) ?_
   intro μ₄ hfr₄ ⟨hp₄, hsize⟩
   call (clampRoutine_meets hS hC) [] ((t.1, t.2 + 2), (t.1, t.2 + 3), (t.1, t.2 + 6))
     as μ₅ hfr₅ hp₅ (zs) hpost

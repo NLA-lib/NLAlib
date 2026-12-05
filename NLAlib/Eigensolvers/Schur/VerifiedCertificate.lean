@@ -5,6 +5,7 @@ Authors: NLAlib contributors
 -/
 module
 
+public import NLAlib.Ops.FiniteCertificate
 public import NLAlib.Eigensolvers.Schur.VerifiedDense
 public import NLAlib.Eigensolvers.Schur.Certification
 
@@ -94,7 +95,8 @@ $n + 1$, a flag $0$ certifies the Schur form with the errors $\delta$ and $58R\b
 (`NLAlib.Schur.verifiedSchur_writes`), $R$ = `NLAlib.Schur.denseSchurRotations` at the internal
 backward error. -/
 theorem verifiedSchurRoutine_meets {Mch : Machine ℝ} {I : Interp SmallEigOp Tst ℝ} {u : ℝ} {n : ℕ}
-    (hS : IsScalar Mch I) (hM : StdModel u id Mch) (hL : IsIndexLit Mch I)
+    (hS : IsScalar Mch I) (hM : StdModel u id Mch) (hL : DimensionLiterals Mch I)
+    (hcopy : IsIndexCopy I)
     (hNat : IsExactNatLit id Mch (n + 1)) (hQ : IsToNat id I) (hC : IsCmp id I)
     (hSmp : IsSample I) {sU sG : ℕ} (hDisk : IsPolarDiskSampler sU I)
     (A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ) {δ φ : ℝ} (hδ : 0 < δ) (hδ1 : δ ≤ 1)
@@ -127,7 +129,8 @@ theorem verifiedSchurRoutine_meets {Mch : Machine ℝ} {I : Interp SmallEigOp Ts
     simp only [Mem.room_cons, Mem.room_nil, and_true]
     exact ⟨hroom.1, Store.le_len_of_readBlock hps (by rw [hlen]; omega),
       hroom.2.1, hroom.2.2⟩
-  have hT := verifiedSchur_writes (O := SmallEigOp) (Q := Tst) (sG := sG) hS hM hL hNat hQ hC hSmp
+  have hT := verifiedSchur_writes (O := SmallEigOp) (Q := Tst) (sG := sG) hS hM hL hcopy hNat hQ
+    hC hSmp
     hDisk hδ hδ1 hu hin τ
   refine (hT.in_frame (ρ := Env.frame [n',
     (denseSchurRegParams n' (verifiedSchurDelta n' δ) φ).length,
@@ -236,10 +239,10 @@ theorem verifiedSchurProgram_eq (sG : ℕ) :
 
 /-- **The work (and span) of the verified dense Schur solver** at the sizes
 $(n, n_r, n_q, k, F, T)$ = `d`: the dense solver's
-$384547(n + 1)^3(k + 1)^4(n_r + n_q + 1)(F + 1)(T + 1)^2$ (`NLAlib.Schur.denseSchur_work_le`),
+$385382(n + 1)^3(k + 1)^4(n_r + n_q + 1)(F + 1)(T + 1)^2$ (`NLAlib.Schur.denseSchur_work_le`),
 the check's $1619(n + 1)^3$, the copy's $32(n + 1)^2$ and $128$ for the frames. -/
 def verifiedSchurWork (d : Fin 6 → ℕ) : ℕ :=
-  384547 * (d 0 + 1) ^ 3 * (d 3 + 1) ^ 4 * (d 1 + d 2 + 1) * (d 4 + 1) * (d 5 + 1) ^ 2 +
+  385382 * (d 0 + 1) ^ 3 * (d 3 + 1) ^ 4 * (d 1 + d 2 + 1) * (d 4 + 1) * (d 5 + 1) ^ 2 +
     1619 * (d 0 + 1) ^ 3 + 32 * (d 0 + 1) ^ 2 + 128
 
 /-- The payload words of the four supplied buffers. -/
@@ -268,14 +271,14 @@ noncomputable def verifiedSchurSpecification (Mch : Machine ℝ) (u : ℝ)
 /-- **The operation count of the verified dense Schur solver** (on every tape): the instrumented
 static count of `NLAlib.Schur.verifiedSchur` at the order $n + 1$, $n_r$ regularizer words, $n_q$
 core words, the shift degree $k$, the iteration cap $F$, the leaf cap $T$ and zero offsets is at
-most the dense solver's $384547(n + 1)^3(k + 1)^4(n_r + n_q + 1)(F + 1)(T + 1)^2$
+most the dense solver's $385382(n + 1)^3(k + 1)^4(n_r + n_q + 1)(F + 1)(T + 1)^2$
 (`NLAlib.Schur.denseSchur_work_le`) and $1619(n + 1)^3 + 32(n + 1)^2 + 64$ for the copy and the
 check (`NLAlib.Schur.size_stmtCost_verifiedSchurWith_le`). -/
 theorem verifiedSchur_work_le {O Q : Type} [Has ScalarOp O] [Has IndexOp O] [Has SampleOp O]
     [Has DiskSampleOp O] [Has CmpTst Q] [Has IdxTst Q] (sG n nr nq k F T : ℕ) :
     Count.size (stmtCost (verifiedSchur (O := O) (Q := Q) sG).instrument
         [n + 1, nr, nq, k, F, T, 0, 0, 0, 0, 0]) ≤
-      384547 * (n + 1) ^ 3 * (k + 1) ^ 4 * (nr + nq + 1) * (F + 1) * (T + 1) ^ 2 +
+      385382 * (n + 1) ^ 3 * (k + 1) ^ 4 * (nr + nq + 1) * (F + 1) * (T + 1) ^ 2 +
         1619 * (n + 1) ^ 3 + 32 * (n + 1) ^ 2 + 64 := by
   have h1 := size_stmtCost_verifiedSchurWith_le (denseSchur (O := O) (Q := Q) sG) n nr nq k F T
   have h2 := denseSchur_work_le (O := O) (Q := Q) sG n nr nq k F T
@@ -375,9 +378,9 @@ noncomputable def verifiedSchurAlgorithm (Mch : Machine ℝ) {u : ℝ} (hM : Std
     (fun d x => verifiedSchurSpec x.matrix (verifiedSchurParams u (d 0) x.δ x.φ) (List.ofFn d)
       x.δ (58 * denseSchurRotations (d 0) (verifiedSchurDelta (d 0) x.δ) x.φ * u))
     (fun d hd X I hI => by
-      obtain ⟨hS, hL, hC, hQ, hSmp, hDisk⟩ := smallEigModel_laws hI
+      obtain ⟨hS, hL, hcopy, hC, hQ, hSmp, hDisk⟩ := smallEigModel_laws hI
       obtain ⟨hsz, hδ, hδ1, -, -, hu⟩ := (verifiedSchurInputs Mch u admitted).accepts_data X
-      have h := verifiedSchurRoutine_meets (sG := sG) hS hM hL hd.1 hQ hC hSmp hDisk
+      have h := verifiedSchurRoutine_meets (sG := sG) hS hM hL hcopy hd.1 hQ hC hSmp hDisk
         X.val.1.matrix hδ hδ1 hu
       have hdims : d 0 :: (denseSchurDims (d 0) (verifiedSchurDelta (d 0) X.val.1.δ)
           X.val.1.φ).tail = List.ofFn d := by
@@ -446,10 +449,11 @@ theorem verifiedSchur_algorithm_measureReal_not_accepts_le {Mch : Machine ℝ} {
           (58 * denseSchurRotations (d 0) (verifiedSchurDelta (d 0) x.val.1.δ) x.val.1.φ * u)
           m} ≤ x.val.1.φ := by
   have := hξ.isProbabilityMeasure
-  obtain ⟨hS, hL, hC, hQ, hSmp, hDisk⟩ := smallEigModel_laws hI
+  obtain ⟨hS, hL, hcopy, hC, hQ, hSmp, hDisk⟩ := smallEigModel_laws hI
   obtain ⟨hsz, hδ, hδ1, hφ, hφ1, hu⟩ := (verifiedSchurInputs Mch u admitted).accepts_data x
   have hin := verifiedSchurProblem_initial_input (admitted := admitted) d x
-  have hT := verifiedSchur_measureReal_not_schur_le (O := SmallEigOp) (Q := Tst) (sG := sG) hS hM
+  have hT := verifiedSchur_measureReal_not_schur_le (hcopy := hcopy) (O := SmallEigOp)
+    (Q := Tst) (sG := sG) hS hM
     hL hd.1 hQ hC hIm hloc hSmp hDisk hU hG hδ hδ1 hφ hφ1 hu hin hξ
   refine (verifiedSchurAlgorithm Mch hM admitted sU sG).measureReal_not_accepts_le_of_wp hd x
     I hI P ξ _ ?_
@@ -471,14 +475,17 @@ theorem verifiedSchur_algorithm_measureReal_not_accepts_le {Mch : Machine ℝ} {
 interpretation satisfying the contracts of the model and every tape, the run of the fixed program
 from the supplied buffers succeeds within the scratch, the budget, the work, the span and the
 memory of the specification, and its final memory satisfies the output condition
-(`NLAlib.Ops.Inputs.Checked`): it writes only the matrix, the accumulator and the flag, and a flag
+(`NLAlib.Ops.Inputs.ExecutionGuarantees`): it writes only the matrix, the accumulator and the
+flag, and a flag
 $0$ certifies the Schur form. That the flag is $0$ with probability at least $1 - \varphi$ is
 `NLAlib.Schur.verifiedSchurClaim`. -/
 theorem verifiedSchur_checked (Mch : Machine ℝ) {u : ℝ} (hM : StdModel u id Mch)
     (admitted : ∃ d, VerifiedSchurSizes Mch u d) (sU sG : ℕ) :
-    ((verifiedSchurInputs Mch u admitted).cast (verifiedSchurRoutine sG) rfl rfl).Checked
+    ((verifiedSchurInputs Mch u admitted).cast
+      (verifiedSchurRoutine sG) rfl rfl).ExecutionGuarantees
       (verifiedSchurAlgorithm Mch hM admitted sU sG) :=
-  ((verifiedSchurInputs Mch u admitted).cast (verifiedSchurRoutine sG) rfl rfl).checked_all _
+  ((verifiedSchurInputs Mch u admitted).cast
+      (verifiedSchurRoutine sG) rfl rfl).executionGuarantees _
 
 /-! ### The randomized claim -/
 

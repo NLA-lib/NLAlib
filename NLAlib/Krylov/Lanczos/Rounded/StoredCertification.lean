@@ -5,6 +5,7 @@ Authors: NLAlib contributors
 -/
 module
 
+public import NLAlib.Ops.FiniteCertificate
 public import NLAlib.Krylov.Lanczos.Rounded.StoredRoutine
 public import NLAlib.Ops.RoutineProblem
 public import NLAlib.Krylov.Lanczos.StoredProgram
@@ -183,13 +184,13 @@ interpretation satisfying the contracts of the model and every tape, the run of 
 from the supplied buffers succeeds within the scratch, the budget, the work, the span and the
 memory of the
 specification, and its final memory satisfies the output condition
-(`NLAlib.Ops.Inputs.Checked`). -/
+(`NLAlib.Ops.Inputs.ExecutionGuarantees`). -/
 theorem algorithm_checked (M : Machine ℝ) (u : ℝ) (hM : StdModel u id M) (hu : 0 ≤ u)
     (cost : Standard.Costing) (E : (Fin 2 → ℕ) → ℝ)
     (hprec : ∀ d, domain d → Lanczos.Rounded.Precision
       (ScalarProducts.roundoff u (d 0) * Real.sqrt (d 0)) u (E d) (Blas.seq.err u) (d 0)) :
-    (inputs domain admitted).Checked
+    (inputs domain admitted).ExecutionGuarantees
       (algorithm M u hM hu cost E hprec) :=
-  (inputs domain admitted).checked_all _
+  (inputs domain admitted).executionGuarantees _
 
 end NLAlib.Krylov.Lanczos.Rounded.Stored.Certification

@@ -199,6 +199,7 @@ unitary $\mathbf{V}_1$, the stored accumulator is near a unitary
 (`NLAlib.SmallEig.smallEigProg_accumulator_le`). The frame is given by its evaluations. -/
 theorem smallEigProg_core_terminates {M : Machine ℝ} {I : Interp O Q ℝ} {u : ℝ}
     (hS : IsScalar M I) {P : Prop} (hP : P → StdModel u id M ∧ u ≤ 1 / 100) (hL : IsIndexLit M I)
+    (hcopy : IsIndexCopy I)
     {n kmax : ℕ} (hdk : n + 1 ≤ kmax) (hNat : IsExactNatLit id M (n + 1)) (hC : IsCmp id I)
     (hQ : IsToNat id I) (hSmp : IsSample I) {sU sG : ℕ} (hDisk : IsPolarDiskSampler sU I)
     {T : ℕ} {qs : List ℝ} (hqs : SmallEigCaps T qs) (hlen : 12 ≤ qs.length) {ρ : Env}
@@ -230,7 +231,8 @@ theorem smallEigProg_core_terminates {M : Machine ℝ} {I : Interp O Q ℝ} {u :
       (identityLeaf (O := O) (Q := Q)) I := by
     rw [show min 1 (n + 1) = 1 by omega]
     exact TerminatingLeafRoutine.terminatingLeafRoutineIf (identityLeaf_terminates hS h0 h1 qs T) P
-  refine ((solveRoundedWith_terminates_if (n := n) (k := 1) (F := T) (T := T) (ns := T + (n + 1))
+  refine ((solveRoundedWith_terminates_if (hcopy := hcopy) (n := n) (k := 1) (F := T) (T := T)
+    (ns := T + (n + 1))
     (w := n + 1) (εL := 0) hS hP hL hNat hQ hC (fun _ => le_rfl) _ hD _ hLeaf (tape := tape)
     (H := H) (U := X') hl hr hap hA hX ht hp).in_frame hd ha
     (fun x hx => hl x (by simp at hx ⊢; tauto))).mono le_rfl ?_
@@ -415,6 +417,7 @@ stored, and the accumulator near a unitary if `P` (which gives the standard mode
 $\boldsymbol{u} \le 1/100$). The frames are given by their evaluations. -/
 theorem smallEigProg_reduce_terminates {M : Machine ℝ} {I : Interp O Q ℝ} {u : ℝ}
     (hS : IsScalar M I) {P : Prop} (hP : P → StdModel u id M ∧ u ≤ 1 / 100) (hL : IsIndexLit M I)
+    (hcopy : IsIndexCopy I)
     {n kmax : ℕ} (hn1 : 1 ≤ n) (hdk : n + 1 ≤ kmax) (hNat : IsExactNatLit id M (n + 1))
     (hC : IsCmp id I) (hQ : IsToNat id I) (hSmp : IsSample I) {sU sG : ℕ}
     (hDisk : IsPolarDiskSampler sU I) {T : ℕ} {qs : List ℝ} (hqs : SmallEigCaps T qs)
@@ -459,7 +462,7 @@ theorem smallEigProg_reduce_terminates {M : Machine ℝ} {I : Interp O Q ℝ} {u
   refine (Writes.seq_assoc_iff.mpr (smallEigProg_reduce_writes_if hS hP hL hn1 hNat hC hQ hlen
     hd₁ ha₁ hd₂ ha₂ hd₃ ha₃ hwL hpL huL hlen₂ hFl hTh hLg hB hU hp hThv hwu hpwu)).seq_le le_rfl ?_
   rintro μ₅ hfr₅ ⟨X', ⟨hl, hr, hap, hH, hX', hTh₅, hp₅⟩, hX'b⟩
-  refine (smallEigProg_core_terminates hS hP hL hdk hNat hC hQ hSmp hDisk hqs hlen hd₄ ha₄
+  refine (smallEigProg_core_terminates hS hP hL hcopy hdk hNat hC hQ hSmp hDisk hqs hlen hd₄ ha₄
     hl hr hap hH hX' hTh₅ hp₅ (hasOrthonormalCols_givensLog _ _) hX'b).mono
     (sup_le (sup_le (le_sup_left.trans le_sup_left) (le_sup_right.trans le_sup_left))
       (hab _ _ _ le_rfl)) fun _ _ h => h
@@ -471,7 +474,7 @@ if `P`** ([BanksGarzaVargasSrivastava2025, Theorem 1.1], every loop capped): the
 $\boldsymbol{u} \le 1/100$). -/
 theorem smallEigProg_terminatingLeafRoutineIf {M : Machine ℝ} {I : Interp O Q ℝ} {u : ℝ}
     (hS : IsScalar M I) {P : Prop} (hP : P → StdModel u id M ∧ u ≤ 1 / 100)
-    (hL : IsIndexLit M I) {kmax : ℕ}
+    (hL : DimensionLiterals M I) (hcopy : IsIndexCopy I) {kmax : ℕ}
     (hNat : IsExactNatLit id M kmax) (hC : IsCmp id I) (hQ : IsToNat id I)
     (hSmp : IsSample I) {sU sG : ℕ} (hDisk : IsPolarDiskSampler sU I) {T : ℕ} {qs : List ℝ}
     (hqs : SmallEigCaps T qs) (hlen : 12 ≤ qs.length) :
@@ -538,7 +541,7 @@ theorem smallEigProg_terminatingLeafRoutineIf {M : Machine ℝ} {I : Interp O Q 
   have hU₂ := hU₁.of_eqOff hfr₁ (hnew huL (by omega)).symm
   have hp₂ := hfr₁.keep (Store.readsOnly_readBlock _ _ _ _) (hnew hpL (by omega)).symm hp₁
   -- the perturbation
-  refine (ginibrePerturb_writes_word hS hL hSmp (sG := sG) (nq := qs.length) (τ := tape)
+  refine (ginibrePerturb_writes_word hS hL.scalar hSmp (sG := sG) (nq := qs.length) (τ := tape)
     (a := w) (q := p) (by simp [Mem.Live, hlen₁']; omega) hB₂
     (by simpa using Store.get_of_readBlock hp₂ (j := 0) (by omega) 0)).frame_seq_le rfl rfl
     (by simp [Mem.Live, hlen₁']; omega) (le_sup_left.trans le_sup_left) ?_
@@ -550,7 +553,7 @@ theorem smallEigProg_terminatingLeafRoutineIf {M : Machine ℝ} {I : Interp O Q 
   have hTh₃ : μ₂.store.get (L + 1) 0 = some (qs.getD 6 0) :=
     hfr₂.keep (Store.readsOnly_get _ _ _) (hnew hwL (by omega)) hTh₁
   have hlen₂ : μ₂.store.length = L + 3 := by rw [hfr₂.length_eq]; exact hlen₁'
-  exact smallEigProg_reduce_terminates hS hP hL hn1 hdk (hNat.mono (by omega)) hC hQ hSmp
+  exact smallEigProg_reduce_terminates hS hP hL hcopy hn1 hdk (hNat.mono (by omega)) hC hQ hSmp
     hDisk hqs hlen rfl rfl rfl rfl rfl rfl rfl rfl hwL hpL huL hlen₂ (by simp [hfr₂.len_eq,
       hfr₁.len_eq, hFl]) (by simp [hfr₂.len_eq, hfr₁.len_eq, hTh])
     (by simp [hfr₂.len_eq, hfr₁.len_eq, hLg]) hB₃ hU₃ hp₃ hTh₃ hwu hpwu
@@ -565,12 +568,14 @@ sampler, `NLAlib.SmallEig.smallEigProg` is a completing Schur leaf
 accumulator, and leaves both stored. The accumulator bound under the standard model is
 `NLAlib.SmallEig.smallEigProg_terminates`. -/
 theorem smallEigProg_completes {M : Machine ℝ} {I : Interp O Q ℝ} (hS : IsScalar M I)
-    (hL : IsIndexLit M I) {kmax : ℕ} (hNat : IsExactNatLit id M kmax) (hC : IsCmp id I)
+    (hL : DimensionLiterals M I)
+    (hcopy : IsIndexCopy I) {kmax : ℕ} (hNat : IsExactNatLit id M kmax) (hC : IsCmp id I)
     (hQ : IsToNat id I) (hSmp : IsSample I) {sU sG : ℕ} (hDisk : IsPolarDiskSampler sU I) {T : ℕ}
     {qs : List ℝ} (hqs : SmallEigCaps T qs) (hlen : 12 ≤ qs.length) :
     CompletingLeafRoutine kmax qs T (smallEigProg (O := O) (Q := Q) sG) I :=
   TerminatingLeafRoutineIf.completing
-    (smallEigProg_terminatingLeafRoutineIf (u := 0) hS (P := False) False.elim hL hNat hC hQ hSmp
+    (smallEigProg_terminatingLeafRoutineIf (u := 0) hS (P := False) False.elim hL hcopy hNat hC
+      hQ hSmp
       hDisk hqs hlen)
 
 /-- **The small-eigenvalue program in Schur mode terminates, with its accumulator near a unitary
@@ -582,7 +587,8 @@ $(1 + 24\boldsymbol{u})^{k^2 + 2(k+1)((T + k)k + 6)} - 1$ at $k = k_{\max}$: the
 reduction and the replays of the core's rounds (`NLAlib.ShiftedQR.solveRoundedWith_terminates`
 at the bottom width $1$, whose leaf is exact). -/
 theorem smallEigProg_terminates {M : Machine ℝ} {I : Interp O Q ℝ} {u : ℝ} (hS : IsScalar M I)
-    (hM : StdModel u id M) (hu : u ≤ 1 / 100) (hL : IsIndexLit M I) {kmax : ℕ}
+    (hM : StdModel u id M) (hu : u ≤ 1 / 100) (hL : DimensionLiterals M I)
+    (hcopy : IsIndexCopy I) {kmax : ℕ}
     (hNat : IsExactNatLit id M kmax) (hC : IsCmp id I) (hQ : IsToNat id I)
     (hSmp : IsSample I) {sU sG : ℕ} (hDisk : IsPolarDiskSampler sU I) {T : ℕ} {qs : List ℝ}
     (hqs : SmallEigCaps T qs) (hlen : 12 ≤ qs.length) :
@@ -590,7 +596,8 @@ theorem smallEigProg_terminates {M : Machine ℝ} {I : Interp O Q ℝ} {u : ℝ}
       ((1 + 24 * u) ^ (kmax * kmax + 2 * (kmax + 1) * ((T + kmax) * kmax + 6)) - 1) kmax qs T
       (smallEigProg (O := O) (Q := Q) sG) I :=
   TerminatingLeafRoutineIf.terminating
-    (smallEigProg_terminatingLeafRoutineIf hS (P := True) (fun _ => ⟨hM, hu⟩) hL hNat hC hQ hSmp
+    (smallEigProg_terminatingLeafRoutineIf hS (P := True) (fun _ => ⟨hM, hu⟩) hL hcopy hNat hC
+      hQ hSmp
       hDisk hqs hlen) trivial
 
 end Termination

@@ -5,6 +5,7 @@ Authors: NLAlib contributors
 -/
 module
 
+public import NLAlib.Ops.FiniteCertificate
 public import NLAlib.Matrix.Factorizations.MGS.Routine
 public import NLAlib.Matrix.Factorizations.MGS.Resources
 public import NLAlib.Ops.Certification
@@ -161,9 +162,9 @@ interpretation satisfying the contracts of the model and every tape, the run of 
 from the supplied buffers succeeds within the scratch, the budget, the work, the span and the
 memory of the
 specification, and its final memory satisfies the output condition
-(`NLAlib.Ops.Inputs.Checked`). Every matrix is admitted. -/
+(`NLAlib.Ops.Inputs.ExecutionGuarantees`). Every matrix is admitted. -/
 theorem algorithm_checked (cost : Standard.Costing) :
-    (inputs (𝕜 := 𝕜)).Checked (algorithm (𝕜 := 𝕜) cost) :=
-  (inputs (𝕜 := 𝕜)).checked_all _
+    (inputs (𝕜 := 𝕜)).ExecutionGuarantees (algorithm (𝕜 := 𝕜) cost) :=
+  (inputs (𝕜 := 𝕜)).executionGuarantees _
 
 end NLAlib.MGS.Certification

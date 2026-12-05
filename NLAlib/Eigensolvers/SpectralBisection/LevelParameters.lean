@@ -218,7 +218,7 @@ parameter pairs occupy disjoint regions of the same level arena. No nonzero-deno
 successful-execution hypothesis is needed for the functional word computation.
 A fragment of `NLAlib.SpectralBisection.bisectionRoutine`. -/
 theorem levelParameters_writes {I : Interp Op Tst K} (hS : IsScalar M I)
-    (hIndex : IsIndexLit M I) {τ : Tape K} {L d : ℕ} {c lv t : ℕ × ℕ} {m : Mem K}
+    (hIndex : IsDimensionCast M I) {τ : Tape K} {L d : ℕ} {c lv t : ℕ × ℕ} {m : Mem K}
     (one two half R eps : K)
     (hAP : Fp.Apart [c, (lv.1, lv.2 + 2 * d), (lv.1, lv.2 + 2 * (d + 1)), t]
       [3, 2, 2, 4])
@@ -231,7 +231,7 @@ theorem levelParameters_writes {I : Interp Op Tst K} (hS : IsScalar M I)
       (fun μ => μ.pos = m.pos ∧ μ.store.readBlock lv.1 (lv.2 + 2 * (d + 1)) 2 =
         some [M.mul (M.add half (M.div two (M.lit (L + d : ℕ)))) R,
           M.mul (M.sub one (M.div one (M.lit (L + d : ℕ)))) eps]) m := by
-  have hi := writes_indexLit (m := m) (τ := τ)
+  have hi := writes_dimensionCast (m := m) (τ := τ)
     (ρ := Env.frame [L, d] [c, lv, t, lv, t]) hIndex
     (e := .var 0 + .var 1) (out := ⟨2, .var 4⟩) rfl rfl (by dsimp; omega)
   refine hi.seq_le ((Fp.inBlock_le_inBlock (by omega) (by omega)).trans le_sup_right)

@@ -951,10 +951,10 @@ Current constants of the static counts (all kernel-checked by `kernel_rfl`), aft
 | statement | constant (after SCHUR) | at the end of SMALLEIG |
 |---|---|---|
 | RF7, `stmtWorkMono_shqrProgram` (merged certificate) | removed with the oracle program | $196218\,b_0^3b_1^3b_2b_3$ (196017 on `main` before) |
-| TH5, `smallEig_work_le` (instrumented, explicit) | $80390\,(n+1)^4(T+1)^2$ | $\exists c$, witness $3473$, uninstrumented |
-| HL5, `roundedShQRSmallEig_work_le` (instrumented, explicit, log dims $F(k+1+n_p)$, $k(n+1)$) | $369224\,(n+1)^3(k+1)^4(n_p+1)(F+1)(T+1)^2$ | $\exists c$, witness $15895$, uninstrumented |
-| TH6, `smallEigWork` (certificate, instrumented) | $517058\,(n+1)^4(T+1)^2$ | $373483$ |
-| HL6, `shqrSmallEigWork` (certificate, instrumented) | $967736\,(n+1)^3(k+1)^4(n_p+1)(F+1)(T+1)^2$ | $675307$ |
+| TH5, `smallEig_work_le` (instrumented, explicit) | $80557\,(n+1)^4(T+1)^2$ | $\exists c$, witness $3473$, uninstrumented |
+| HL5, `roundedShQRSmallEig_work_le` (instrumented, explicit, log dims $F(k+1+n_p)$, $k(n+1)$) | $370059\,(n+1)^3(k+1)^4(n_p+1)(F+1)(T+1)^2$ | $\exists c$, witness $15895$, uninstrumented |
+| TH6, `smallEigWork` (certificate, instrumented) | $517367\,(n+1)^4(T+1)^2$ | $373483$ |
+| HL6, `shqrSmallEigWork` (certificate, instrumented) | $969381\,(n+1)^3(k+1)^4(n_p+1)(F+1)(T+1)^2$ | $675307$ |
 
 The certificates' constants are larger than TH5 and HL5 because they also count the frame of the
 program. HL5's exponent of $k + 1$ is $4$, not the $5$ of the target row.

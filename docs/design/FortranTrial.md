@@ -265,3 +265,22 @@ five. Both original and transposed solves satisfy the end-to-end bound after rou
 every triangular scalar operation to the nearest eighth. Relative accuracy is checked on
 these operands at solve unit roundoff one third and factorization unit roundoff one eighth.
 The fixture reads the residual back from the overwritten words of the original RHS buffer.
+
+### Applying the triangular solve from another caller
+
+The reusable BLAS results take an ordinary Ops memory, two strided views, and the
+four-mode substitution kernel. A caller supplies its input representation and a codec
+that reads its own scalar encoding at the actual address. A and B may share a backing
+buffer when the stored coefficient cells are disjoint from every RHS destination.
+Unused triangular cells and implicit unit diagonal cells need no data. With no RHS
+columns, the factor needs no initialized cells.
+
+Both numerical theorems identify the full result as the original memory with the active
+RHS words replaced by the computed matrix X. The exact theorem gives T X = B for exact
+rational multiply, subtract and divide. The standard-model theorem gives
+|B − T X| ≤ ((1 − u)^(-n) − 1) |T| |X| entrywise, assuming the primitive errors on
+the executed arithmetic and 0 ≤ u < 1. Non-unit solves require a nonzero diagonal
+when a RHS is present. T is the selected triangle in its effective orientation.
+DGETRS instantiates the same physical and numerical results for its own slots and
+source flag tuples. The kernel runs directly on Ops memory and composes through its
+returned-memory equality.

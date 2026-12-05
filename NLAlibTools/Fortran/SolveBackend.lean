@@ -67,7 +67,8 @@ def putRhs (x : Call n r) (μ : Mem Value) (X : Rect n r) : Mem Value :=
     if h : x.offB ≤ off ∧ q % x.ldb < n ∧ q / x.ldb < r then
       some (.real (X ⟨_,h.2.1⟩ ⟨_,h.2.2⟩)) else old))}
 
-private theorem put_ready (x : Call n r) (B X : Rect n r) :
+/-- Overwriting the active region in a ready call preserves the other caller words. -/
+theorem putRhs_ready (x : Call n r) (B X : Rect n r) :
     putRhs x (x.ready B) X = x.ready X := by
   have hh : (x.rhs B).mapIdx (fun off old =>
       let q := off - x.offB
@@ -126,7 +127,7 @@ theorem physical_calls {x : Call n r} {P : Rect n n}
       (x.ready b).store.get 4 0 = some (.int x.lda) ∧
       (x.ready b).store.get 7 0 = some (.int x.ldb) :=
     ⟨rfl,rfl,rfl,rfl,rfl⟩
-  simp [physical, ctl, kind_actuals, ht, hb, put_ready]
+  simp [physical, ctl, kind_actuals, ht, hb, putRhs_ready]
 
 /-- The same physical exact solver discharges all four flag-specific memory effects and
 numerical contracts on the factor buffer returned by DGETF2, for every initialized RHS. -/

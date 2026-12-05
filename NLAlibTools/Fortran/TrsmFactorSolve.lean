@@ -63,13 +63,10 @@ theorem simple_solve_residual (f : Factorization n) (s : RightHandSides n r) (B 
     ∃ μ ν, simpleFactorSolve f s prev τ M = some (μ,ν) ∧
       SolveOutput f u s B (Simple.passes M f.finish.a)
         (fun _ => substitutionAllowance n v) μ ν := by
-  apply linked_solve_residual f s B prev τ _ _ _ _ u hf hs hB hflag hbound
-  · rw [trsmPhysical_attach s f (f.layout.original f.previous) f.buffers M]
-    apply trsm_physical_calls (P := f.finish.a)
-    intro i j
-    exact f.layout.output_entry f.finish i j
-  · exact Simple.triangular_contract M f.finish.a hv hv₁
-  · exact hr
+  obtain ⟨hmem,hnum⟩ := trsm_standard_contract (x := s.attach f f.buffers) (P := f.finish.a)
+    (fun i j => f.layout.output_entry f.finish i j) M hv hv₁
+  rw [← trsmPhysical_attach s f (f.layout.original f.previous) f.buffers M] at hmem
+  exact linked_solve_residual f s B prev τ _ _ _ _ u hf hs hB hflag hbound hmem hnum hr
 
 /-- With exact scalar operations in the triangular loop and zero factorization roundoff,
 the returned RHS words solve the original system or its transpose at every physical address. -/

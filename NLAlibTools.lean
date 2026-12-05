@@ -1,4 +1,7 @@
 import NLAlibTools.Blas.Trsm
+import NLAlibTools.Blas.TrsmCertificate
+import NLAlibTools.Blas.TrsmExecution
+import NLAlibTools.Blas.TrsmView
 import NLAlibTools.BoundedProgramSmoke
 import NLAlibTools.CheckedBlockCopySmoke
 import NLAlibTools.CholeskyBlockedOpsSmoke

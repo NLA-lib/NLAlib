@@ -47,9 +47,9 @@ private theorem allocatedSolve_writes {K Op Tst : Type} [Inhabited K] [Has Scala
     [Has IndexOp Op] [Has SampleOp Op] [Has MatrixOp Op] [Has CmpTst Tst] [Has IdxTst Tst]
     (M : Machine K) (dec : K → ℝ) (mm : MatMulMap (K × K)) (qr : QRMap (K × K))
     (R0 eps beta : K) {n : ℕ} (A : Matrix (Fin n) (Fin n) (K × K))
-    {I : Interp Op Tst K} (hS : IsScalar M I) (hL : IsIndexLit M I) (hC : IsCmp dec I)
+    {I : Interp Op Tst K} (hS : IsScalar M I) (hL : DimensionLiterals M I) (hC : IsCmp dec I)
     (hMM : IsMatrixMul (EntryCodec.pair K) mm I) (hQR : IsMatrixQR (EntryCodec.pair K) qr I)
-    (hQ : IsToNat dec I) (hSample : IsSample I)
+    (hQ : IndexQueries dec I) (hSample : IsSample I)
     {τ : Tape K} {μ : Mem K} {L fuel : ℕ} {a par u dv : ℕ × ℕ}
     (hLit : IsExactNatLit dec M (max n 4)) (hl : μ.Live [a, par, u, dv])
     (hA : μ.store.readBlock a.1 a.2 (2 * (n * n)) =
@@ -159,9 +159,9 @@ noncomputable def bisectionSpec (M : Machine K) (dec : K → ℝ) (mm : MatMulMa
 primitive contracts. -/
 theorem bisectionRoutine_meets (M : Machine K) (dec : K → ℝ) (mm : MatMulMap (K × K))
     (qr : QRMap (K × K)) (R0 eps beta : K) {n : ℕ} (A : Matrix (Fin n) (Fin n) (K × K))
-    {I : Interp Op Tst K} (hS : IsScalar M I) (hL : IsIndexLit M I) (hC : IsCmp dec I)
+    {I : Interp Op Tst K} (hS : IsScalar M I) (hL : DimensionLiterals M I) (hC : IsCmp dec I)
     (hMM : IsMatrixMul (EntryCodec.pair K) mm I) (hQR : IsMatrixQR (EntryCodec.pair K) qr I)
-    (hQ : IsToNat dec I) (hSample : IsSample I) :
+    (hQ : IndexQueries dec I) (hSample : IsSample I) :
     (bisectionRoutine (Op := Op) (Tst := Tst)).Meets I
       (bisectionSpec M dec mm qr R0 eps beta A) := by
   routine_intro [n', L, fuel] (a, par, u, dv) reads (ws, ps)

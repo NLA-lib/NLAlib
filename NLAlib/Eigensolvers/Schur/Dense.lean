@@ -137,7 +137,8 @@ generic composition theorem `NLAlib.Schur.schurPipelineWith_measureReal_not_schu
 `NLAlib.Schur.denseSchur_measureReal_not_schur_le`.
 Result: dense-schur-small-block-oracle -/
 theorem denseSchurWith_measureReal_not_schur_le {Mch : Machine ℝ} {I : Interp O Q ℝ} {u : ℝ}
-    {n : ℕ} (hS : IsScalar Mch I) (hM : StdModel u id Mch) (hL : IsIndexLit Mch I)
+    {n : ℕ} (hS : IsScalar Mch I) (hM : StdModel u id Mch) (hL : DimensionLiterals Mch I)
+    (hcopy : IsIndexCopy I)
     (hNat : IsExactNatLit id Mch (n + 1)) (hQ : IsToNat id I) (hC : IsCmp id I)
     (hI : I.IsMeasurable) {win : O → List ℕ → ℕ} (hloc : ∀ o, I.TapeLocal o (win o))
     (hSmp : IsSample I) {law : ℕ → Measure ℝ} {sU sG : ℕ}
@@ -195,7 +196,7 @@ theorem denseSchurWith_measureReal_not_schur_le {Mch : Machine ℝ} {I : Interp 
       (denseSchurThreshold n δ φ :: (denseSchurShQRParams n δ φ ++ qs))
       (roundedShQRSchurWith L) I := by
     rw [show (4 : ℝ) / (1 / 2) = 8 by norm_num]
-    exact roundedShQRSchurWith_randomSchurCoreContract hS hM hL hNat hQ hC hI hloc hDisk hU
+    exact roundedShQRSchurWith_randomSchurCoreContract hS hM hL hcopy hNat hQ hC hI hloc hDisk hU
       (by linarith) (half_pos hΓ) hd0 (by linarith) (half_pos hφ) (by linarith) rfl hLeaf' hqs
       hεL hεLR hβL0 (by rw [show (4 : ℝ) * 8 = 32 by norm_num]; exact hβL) hφL0 hφL hu4 hu6
   have hCC' : ∀ (A H V : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ),
@@ -256,7 +257,8 @@ orthogonality bound whatever the tape (`NLAlib.Schur.denseSchur_terminates`). Fo
 $\mathbf{A} = 0$ the norm estimate is $0$ and the run stores $\widehat{\mathbf{U}} = \mathbf{I}$.
 Result: dense-schur-backward-error -/
 theorem denseSchur_measureReal_not_schur_le {Mch : Machine ℝ} {I : Interp O Q ℝ} {u : ℝ}
-    {n : ℕ} (hS : IsScalar Mch I) (hM : StdModel u id Mch) (hL : IsIndexLit Mch I)
+    {n : ℕ} (hS : IsScalar Mch I) (hM : StdModel u id Mch) (hL : DimensionLiterals Mch I)
+    (hcopy : IsIndexCopy I)
     (hNat : IsExactNatLit id Mch (n + 1)) (hQ : IsToNat id I) (hC : IsCmp id I)
     (hI : I.IsMeasurable) {win : O → List ℕ → ℕ} (hloc : ∀ o, I.TapeLocal o (win o))
     (hSmp : IsSample I) {law : ℕ → Measure ℝ} {sU sG : ℕ}
@@ -292,7 +294,7 @@ theorem denseSchur_measureReal_not_schur_le {Mch : Machine ℝ} {I : Interp O Q 
           (shqrSmallEigAccuracy n (2 * denseSchurB n δ φ) (denseSchurΓ n δ φ / 2) 8
             (denseSchurDelta n δ)) (denseSchurLeafFailure n δ φ) ginibreGapTail
           ginibreConditionTail) (smallEigProg (O := O) (Q := Q) sG) I :=
-    SmallEig.smallEigProg_randomSchurLeafContract (O := O) (Q := Q) hS hM hL
+    SmallEig.smallEigProg_randomSchurLeafContract (hcopy := hcopy) (O := O) (Q := Q) hS hM hL
     (dmax := min (denseSchurDegree n δ φ) (n + 1)) (min_le_left _ _)
     (hNat.mono (min_le_right _ _)) hQ hC hI hloc hSmp hDisk hU hG
     boundsGinibreGap_ginibreGapTail boundsGinibreCondition_ginibreConditionTail
@@ -306,7 +308,8 @@ theorem denseSchur_measureReal_not_schur_le {Mch : Machine ℝ} {I : Interp O Q 
     linarith
   obtain ⟨hb0, -, -⟩ := forwardBackwardError_spec (kmax := denseSchurDegree n δ φ) hβ
     (by linarith : _ ≤ (32 : ℝ))
-  exact denseSchurWith_measureReal_not_schur_le hS hM hL hNat hQ hC hI hloc hSmp hDisk hU hG hδ
+  exact denseSchurWith_measureReal_not_schur_le hS hM hL hcopy hNat hQ hC hI hloc hSmp hDisk hU
+    hG hδ
     hδ1 hφ hφ1 hLeaf (SmallEig.length_smallEigParams _ _ _ _ _ _) hR0 le_rfl hb0.le le_rfl
     hφL.le le_rfl (hu.trans (min_le_left _ _)) hin hξ
 
@@ -322,7 +325,8 @@ $\|\widehat{\mathbf{U}}^{\mathsf H}\widehat{\mathbf{U}} - \mathbf{I}\|_2 \le 2\v
 $R_c$ the rotation count of the core.
 A step in the proof of `NLAlib.Schur.denseSchur_terminates`. -/
 theorem denseSchur_writes_orth {Mch : Machine ℝ} {I : Interp O Q ℝ} {u : ℝ} {n : ℕ}
-    (hS : IsScalar Mch I) (hM : StdModel u id Mch) (hL : IsIndexLit Mch I)
+    (hS : IsScalar Mch I) (hM : StdModel u id Mch) (hL : DimensionLiterals Mch I)
+    (hcopy : IsIndexCopy I)
     (hNat : IsExactNatLit id Mch (n + 1)) (hQ : IsToNat id I) (hC : IsCmp id I)
     (hSmp : IsSample I) {sU sG : ℕ} (hDisk : IsPolarDiskSampler sU I)
     {A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ} {δ φ : ℝ}
@@ -358,7 +362,8 @@ theorem denseSchur_writes_orth {Mch : Machine ℝ} {I : Interp O Q ℝ} {u : ℝ
       (denseSchurThreshold n δ φ :: (denseSchurShQRParams n δ φ ++ denseSchurLeafParams n δ φ))
       (roundedShQRSchur (O := O) (Q := Q) sG) I := by
     rw [← shqrSchurParams_eq, show Rc = _ from (shqrSmallEigRotations_eq n δ φ).symm]
-    exact roundedShQRSchur_terminatingSchurCore hS hM (by nlinarith) hL hNat hQ hC hSmp hDisk rfl
+    exact roundedShQRSchur_terminatingSchurCore hS hM (by nlinarith) hL hcopy hNat hQ hC hSmp
+      hDisk rfl
   have hReg : ∀ {τ : Tape ℝ} {μ : Mem ℝ} {a q : ℕ × ℕ}
       (A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ), HoldsMatrix a A μ.store →
       μ.store.readBlock q.1 q.2 (denseSchurRegParams n δ φ).length =
@@ -369,7 +374,7 @@ theorem denseSchur_writes_orth {Mch : Machine ℝ} {I : Interp O Q ℝ} {u : ℝ
         (Env.frame [n + 1, (denseSchurRegParams n δ φ).length] [a, q, a])
         (Store.inBlock a.1 a.2 (2 * ((n + 1) * (n + 1))))
         (fun μ' => ∃ A' : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ, HoldsMatrix a A' μ'.store) μ :=
-    fun A hA hq hl _ => (SmallEig.ginibrePerturb_writes_word hS hL hSmp hl hA
+    fun A hA hq hl _ => (SmallEig.ginibrePerturb_writes_word hS hL.scalar hSmp hl hA
       (Store.get_of_readBlock hq (j := 0) (by simp [denseSchurRegParams,
         SmallEig.length_smallEigParams]) 0)).mono le_rfl fun _ _ h => ⟨_, h.2⟩
   have hw := schurPipelineWith_terminates (c₁ := 1 / 2) (c₂ := 2) (Nm := frobNormStage)
@@ -393,7 +398,8 @@ $\|\widehat{\mathbf{U}}^{\mathsf H}\widehat{\mathbf{U}} - \mathbf{I}\|_2 \le 2\v
 \varepsilon^2$, $\varepsilon = (1 + 27(n + 1)^2\boldsymbol{u})(1 + 24\boldsymbol{u})^{R_c} - 1$,
 $R_c$ the rotation count of the core. -/
 theorem denseSchurAt_writes_orth {Mch : Machine ℝ} {I : Interp O Q ℝ} {u : ℝ} {n : ℕ}
-    (hS : IsScalar Mch I) (hM : StdModel u id Mch) (hL : IsIndexLit Mch I)
+    (hS : IsScalar Mch I) (hM : StdModel u id Mch) (hL : DimensionLiterals Mch I)
+    (hcopy : IsIndexCopy I)
     (hNat : IsExactNatLit id Mch (n + 1)) (hQ : IsToNat id I) (hC : IsCmp id I)
     (hSmp : IsSample I) {sU sG : ℕ} (hDisk : IsPolarDiskSampler sU I)
     {A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ} {δR δC φ : ℝ}
@@ -433,7 +439,8 @@ theorem denseSchurAt_writes_orth {Mch : Machine ℝ} {I : Interp O Q ℝ} {u : �
         (denseSchurShQRParamsAt n δR δC φ ++ denseSchurLeafParamsAt n δR δC φ))
       (roundedShQRSchur (O := O) (Q := Q) sG) I := by
     rw [← shqrSchurParamsAt_eq, show Rc = _ from (shqrSmallEigRotationsAt_eq n δR δC φ).symm]
-    exact roundedShQRSchur_terminatingSchurCore hS hM (by nlinarith) hL hNat hQ hC hSmp hDisk rfl
+    exact roundedShQRSchur_terminatingSchurCore hS hM (by nlinarith) hL hcopy hNat hQ hC hSmp
+      hDisk rfl
   have hReg : ∀ {τ : Tape ℝ} {μ : Mem ℝ} {a q : ℕ × ℕ}
       (A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ), HoldsMatrix a A μ.store →
       μ.store.readBlock q.1 q.2 (denseSchurRegParams n δR φ).length =
@@ -444,7 +451,7 @@ theorem denseSchurAt_writes_orth {Mch : Machine ℝ} {I : Interp O Q ℝ} {u : �
         (Env.frame [n + 1, (denseSchurRegParams n δR φ).length] [a, q, a])
         (Store.inBlock a.1 a.2 (2 * ((n + 1) * (n + 1))))
         (fun μ' => ∃ A' : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ, HoldsMatrix a A' μ'.store) μ :=
-    fun A hA hq hl _ => (SmallEig.ginibrePerturb_writes_word hS hL hSmp hl hA
+    fun A hA hq hl _ => (SmallEig.ginibrePerturb_writes_word hS hL.scalar hSmp hl hA
       (Store.get_of_readBlock hq (j := 0) (by simp [denseSchurRegParams,
         SmallEig.length_smallEigParams]) 0)).mono le_rfl fun _ _ h => ⟨_, h.2⟩
   have hw := schurPipelineWith_terminates (c₁ := 1 / 2) (c₂ := 2) (Nm := frobNormStage)
@@ -502,7 +509,8 @@ theorem isSigmaCompact_setOf_isConditionedDiagonalizable {N : ℕ} (B Γ : ℝ) 
 /-- The small-block leaf of the dense Schur solver at two tolerances meets its contract, for the
 accuracy $\beta \le 32$ of the core and the leaf failure at most $1$. -/
 private theorem denseSchurAt_leafContract {Mch : Machine ℝ} {I : Interp O Q ℝ} {u : ℝ} {n : ℕ}
-    (hS : IsScalar Mch I) (hM : StdModel u id Mch) (hL : IsIndexLit Mch I)
+    (hS : IsScalar Mch I) (hM : StdModel u id Mch) (hL : DimensionLiterals Mch I)
+    (hcopy : IsIndexCopy I)
     (hNat : IsExactNatLit id Mch (n + 1)) (hQ : IsToNat id I) (hC : IsCmp id I)
     (hI : I.IsMeasurable) {win : O → List ℕ → ℕ} (hloc : ∀ o, I.TapeLocal o (win o))
     (hSmp : IsSample I) {law : ℕ → Measure ℝ} {sU sG : ℕ}
@@ -539,7 +547,7 @@ private theorem denseSchurAt_leafContract {Mch : Machine ℝ} {I : Interp O Q �
           (denseSchurDelta n δC))
         (denseSchurLeafFailureAt n δR δC φ) ginibreGapTail ginibreConditionTail)
       (smallEigProg (O := O) (Q := Q) sG) I :=
-    SmallEig.smallEigProg_randomSchurLeafContract (O := O) (Q := Q) hS hM hL
+    SmallEig.smallEigProg_randomSchurLeafContract (hcopy := hcopy) (O := O) (Q := Q) hS hM hL
       (dmax := min (denseSchurDegree n δR φ) (n + 1)) (min_le_left _ _)
       (hNat.mono (min_le_right _ _)) hQ hC hI hloc hSmp hDisk hU hG
       boundsGinibreGap_ginibreGapTail boundsGinibreCondition_ginibreConditionTail
@@ -578,7 +586,7 @@ omit [Has DiskSampleOp O] [Has CmpTst Q] [Has IdxTst Q] in
 at most $4$, with the class $(B, \Gamma)$ of `NLAlib.Schur.denseSchurB` and
 `NLAlib.Schur.denseSchurΓ`. -/
 private theorem denseSchurAt_regularizerContract {Mch : Machine ℝ} {I : Interp O Q ℝ} {u : ℝ}
-    {n : ℕ} (hS : IsScalar Mch I) (hM : StdModel u id Mch) (hL : IsIndexLit Mch I)
+    {n : ℕ} (hS : IsScalar Mch I) (hM : StdModel u id Mch) (hL : DimensionLiterals Mch I)
     (hSmp : IsSample I) {law : ℕ → Measure ℝ} {sG : ℕ} (hG : law sG = gaussianReal 0 1)
     {δR φ : ℝ} (hδR : 0 < δR) (hδR1 : δR ≤ 1) (hφ : 0 < φ) (hφ1 : φ ≤ 1)
     (hu1 : u ≤ uSmallEigReduce (n + 1) 4 (denseSchurDelta n δR) (φ / 2) ginibreGapTail
@@ -620,7 +628,8 @@ set_option maxHeartbeats 1000000 in
 probabilistic step**: the form of `NLAlib.Schur.denseSchurAt_measureReal_not_regularizedSchur_le`
 from every input memory (`NLAlib.Ops.PWrites`). No printed source. -/
 theorem denseSchurAt_pwrites_regularizedSchur {Mch : Machine ℝ} {I : Interp O Q ℝ}
-    {u : ℝ} {n : ℕ} (hS : IsScalar Mch I) (hM : StdModel u id Mch) (hL : IsIndexLit Mch I)
+    {u : ℝ} {n : ℕ} (hS : IsScalar Mch I) (hM : StdModel u id Mch) (hL : DimensionLiterals Mch I)
+    (hcopy : IsIndexCopy I)
     (hNat : IsExactNatLit id Mch (n + 1)) (hQ : IsToNat id I) (hC : IsCmp id I)
     (hI : I.IsMeasurable) {win : O → List ℕ → ℕ} (hloc : ∀ o, I.TapeLocal o (win o))
     (hSmp : IsSample I) {law : ℕ → Measure ℝ} {sU sG : ℕ}
@@ -678,7 +687,7 @@ theorem denseSchurAt_pwrites_regularizedSchur {Mch : Machine ℝ} {I : Interp O 
       (forwardBackwardError k 32 (shqrSmallEigAccuracy n B2 Γ2 8 δ'C))
       (denseSchurLeafFailureAt n δR δC φ) (min k (n + 1)) (4 * 8) qs T
       (smallEigProg (O := O) (Q := Q) sG) I :=
-    denseSchurAt_leafContract hS hM hL hNat hQ hC hI hloc hSmp hDisk hU hG hβ
+    denseSchurAt_leafContract (hcopy := hcopy) hS hM hL hNat hQ hC hI hloc hSmp hDisk hU hG hβ
       (by linarith) hφL (le_trans hφL1 (by linarith)) hu
   have hR0 : 0 ≤ (1 + 24 * u) ^ RL - 1 := by
     have := one_le_pow₀ (M₀ := ℝ) (n := RL) (by linarith : (1 : ℝ) ≤ 1 + 24 * u)
@@ -709,7 +718,7 @@ theorem denseSchurAt_pwrites_regularizedSchur {Mch : Machine ℝ} {I : Interp O 
       (4 / (1 / 2)) (denseSchurThresholdAt n δR δC φ :: (denseSchurShQRParamsAt n δR δC φ ++ qs))
       (roundedShQRSchurWith (smallEigProg (O := O) (Q := Q) sG)) I := by
     rw [show (4 : ℝ) / (1 / 2) = 8 by norm_num]
-    exact roundedShQRSchurWith_randomSchurCoreContract hS hM hL hNat hQ hC hI hloc hDisk hU
+    exact roundedShQRSchurWith_randomSchurCoreContract hS hM hL hcopy hNat hQ hC hI hloc hDisk hU
       hB1 (half_pos hΓ) hdC0 (by linarith) (half_pos hφ) (by linarith) rfl hLeaf
       (SmallEig.length_smallEigParams _ _ _ _ _ _) hR0 le_rfl hb0.le
       (by rw [show (4 : ℝ) * 8 = 32 by norm_num]; exact le_rfl) hφL.le le_rfl hu4 hu6
@@ -749,7 +758,8 @@ $(B, \Gamma)$ at $\delta_R$ unless $\mathbf{A} = 0$. Here $R$ is
 `NLAlib.Schur.denseSchurRotationsAt`, $B$ `NLAlib.Schur.denseSchurB` and $\Gamma$
 `NLAlib.Schur.denseSchurΓ`. No printed source. -/
 theorem denseSchurAt_measureReal_not_regularizedSchur_le {Mch : Machine ℝ} {I : Interp O Q ℝ}
-    {u : ℝ} {n : ℕ} (hS : IsScalar Mch I) (hM : StdModel u id Mch) (hL : IsIndexLit Mch I)
+    {u : ℝ} {n : ℕ} (hS : IsScalar Mch I) (hM : StdModel u id Mch) (hL : DimensionLiterals Mch I)
+    (hcopy : IsIndexCopy I)
     (hNat : IsExactNatLit id Mch (n + 1)) (hQ : IsToNat id I) (hC : IsCmp id I)
     (hI : I.IsMeasurable) {win : O → List ℕ → ℕ} (hloc : ∀ o, I.TapeLocal o (win o))
     (hSmp : IsSample I) {law : ℕ → Measure ℝ} {sU sG : ℕ}
@@ -782,7 +792,7 @@ theorem denseSchurAt_measureReal_not_regularizedSchur_le {Mch : Machine ℝ} {I 
   rw [← hRe] at hεU
   have hε29 : (1 + 27 * ((n : ℝ) + 1) ^ 2 * u) * (1 + 24 * u) ^ Rc - 1 ≤
       29 * (denseSchurRotationsAt n δR δC φ : ℝ) * u := by nlinarith
-  have hP := (denseSchurAt_pwrites_regularizedSchur (O := O) (Q := Q) hS hM hL hNat hQ hC
+  have hP := (denseSchurAt_pwrites_regularizedSchur (O := O) (Q := Q) hS hM hL hcopy hNat hQ hC
     hI hloc hSmp hDisk hU hG hδR hδR1 hδC hδC1 hφ hφ1 hu).measureReal_not_writes_le hin hξ
   have := hξ.isProbabilityMeasure
   refine (measureReal_mono (fun ω (hω : ¬ _) (hs : Writes _ _ _ _ _ _ _ _) =>
@@ -804,7 +814,8 @@ Here $\boldsymbol{u}_0$ is `NLAlib.Schur.uDenseSchur` and $R$ is
 `NLAlib.Schur.denseSchurRotations`. The orthogonality needs no shift to succeed: every replayed
 rotation and every leaf product is a near-unitary update. -/
 theorem denseSchur_terminates {Mch : Machine ℝ} {I : Interp O Q ℝ} {u : ℝ} {n : ℕ}
-    (hS : IsScalar Mch I) (hM : StdModel u id Mch) (hL : IsIndexLit Mch I)
+    (hS : IsScalar Mch I) (hM : StdModel u id Mch) (hL : DimensionLiterals Mch I)
+    (hcopy : IsIndexCopy I)
     (hNat : IsExactNatLit id Mch (n + 1)) (hQ : IsToNat id I) (hC : IsCmp id I)
     (hSmp : IsSample I) {sU sG : ℕ} (hDisk : IsPolarDiskSampler sU I)
     {A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ} {δ φ : ℝ} (hδ : 0 < δ) (hδ1 : δ ≤ 1)
@@ -823,7 +834,7 @@ theorem denseSchur_terminates {Mch : Machine ℝ} {I : Interp O Q ℝ} {u : ℝ}
   obtain ⟨-, -, hεU, -⟩ := denseSchur_errors_le hδ hu0 hR hu2 hu8 hδ1
   have h400 : 400 * ((n : ℝ) + 1) ^ 2 * u ≤ 1 := by
     rw [le_div_iff₀ (by positivity)] at hu2; nlinarith
-  exact (denseSchur_writes_orth hS hM hL hNat hQ hC hSmp hDisk h400 hin τ).mono le_rfl
+  exact (denseSchur_writes_orth hS hM hL hcopy hNat hQ hC hSmp hDisk h400 hin τ).mono le_rfl
     fun μ' _ ⟨hT, U, hU, ho⟩ => ⟨hT, U, hU, ho.trans hεU⟩
 
 /-- **The dense Schur solver lists the eigenvalues of a nearby matrix.** On the machine and
@@ -848,7 +859,8 @@ Note: From the Schur form by `NLAlib.Schur.SchurOutput.exists_isEigenvalueListin
 General form: `NLAlib.Schur.denseSchur_measureReal_not_schur_le`.
 Result: dense-schur-eigenvalues -/
 theorem denseSchur_measureReal_not_spectrum_le {Mch : Machine ℝ} {I : Interp O Q ℝ} {u : ℝ}
-    {n : ℕ} (hS : IsScalar Mch I) (hM : StdModel u id Mch) (hL : IsIndexLit Mch I)
+    {n : ℕ} (hS : IsScalar Mch I) (hM : StdModel u id Mch) (hL : DimensionLiterals Mch I)
+    (hcopy : IsIndexCopy I)
     (hNat : IsExactNatLit id Mch (n + 1)) (hQ : IsToNat id I) (hC : IsCmp id I)
     (hI : I.IsMeasurable) {win : O → List ℕ → ℕ} (hloc : ∀ o, I.TapeLocal o (win o))
     (hSmp : IsSample I) {law : ℕ → Measure ℝ} {sU sG : ℕ}
@@ -865,7 +877,8 @@ theorem denseSchur_measureReal_not_spectrum_le {Mch : Machine ℝ} {I : Interp O
           IsEigenvalueListing (A + E) fun i => T i i) μ} ≤ φ := by
   have := hξ.isProbabilityMeasure
   obtain ⟨hR58, hR, hE⟩ := denseSchur_orth_le (n := n) hδ hδ1 hu
-  have hmain := denseSchur_measureReal_not_schur_le hS hM hL hNat hQ hC hI hloc hSmp hDisk hU hG
+  have hmain := denseSchur_measureReal_not_schur_le hS hM hL hcopy hNat hQ hC hI hloc hSmp hDisk
+    hU hG
     hδ hδ1 hφ hφ1 hu hin hξ
   refine (measureReal_mono ?_).trans hmain
   intro ω hω hs
@@ -895,7 +908,8 @@ Note: From the Schur form by `NLAlib.Schur.SchurOutput.exists_hasOrthonormalCols
 General form: `NLAlib.Schur.denseSchur_measureReal_not_schur_le`.
 Result: dense-schur-exact-unitary -/
 theorem denseSchur_measureReal_not_exact_schur_le {Mch : Machine ℝ} {I : Interp O Q ℝ} {u : ℝ}
-    {n : ℕ} (hS : IsScalar Mch I) (hM : StdModel u id Mch) (hL : IsIndexLit Mch I)
+    {n : ℕ} (hS : IsScalar Mch I) (hM : StdModel u id Mch) (hL : DimensionLiterals Mch I)
+    (hcopy : IsIndexCopy I)
     (hNat : IsExactNatLit id Mch (n + 1)) (hQ : IsToNat id I) (hC : IsCmp id I)
     (hI : I.IsMeasurable) {win : O → List ℕ → ℕ} (hloc : ∀ o, I.TapeLocal o (win o))
     (hSmp : IsSample I) {law : ℕ → Measure ℝ} {sU sG : ℕ}
@@ -913,7 +927,8 @@ theorem denseSchur_measureReal_not_exact_schur_le {Mch : Machine ℝ} {I : Inter
           specNorm E ≤ 2 * δ * specNorm A ∧ A + E = V * T * Vᴴ) μ} ≤ φ := by
   have := hξ.isProbabilityMeasure
   obtain ⟨hR58, hR, hE⟩ := denseSchur_orth_le (n := n) hδ hδ1 hu
-  have hmain := denseSchur_measureReal_not_schur_le hS hM hL hNat hQ hC hI hloc hSmp hDisk hU hG
+  have hmain := denseSchur_measureReal_not_schur_le hS hM hL hcopy hNat hQ hC hI hloc hSmp hDisk
+    hU hG
     hδ hδ1 hφ hφ1 hu hin hξ
   refine (measureReal_mono ?_).trans hmain
   intro ω hω hs
@@ -945,7 +960,7 @@ theorem size_stmtCost_hessenbergReduceQ_le (n : ℕ) :
 count of `NLAlib.Schur.denseSchur` at the order $n + 1$, $n_r$ regularizer words, $n_q$ core words,
 the shift degree $k$, the iteration cap $F$, the leaf cap $T$ and zero offsets, every primitive,
 test and structural instruction counted, is at most
-$384547(n + 1)^3(k + 1)^4(n_r + n_q + 1)(F + 1)(T + 1)^2$: the core's $380748$
+$385382(n + 1)^3(k + 1)^4(n_r + n_q + 1)(F + 1)(T + 1)^2$: the core's $381583$
 (`NLAlib.ShiftedQR.size_stmtCost_roundedShQRSchur_le`), the reducer's $2998$, the norm's $120$,
 the regularizer's $201$ and the glue's $4 \cdot 120$
 (`NLAlib.Schur.size_stmtCost_schurPipelineWith_le`). The power of $k$ is that of the eigenvalue
@@ -953,7 +968,7 @@ solver: the replays on the couplings and on the accumulator cost no more than a 
 theorem denseSchur_work_le (sG n nr nq k F T : ℕ) :
     Count.size (stmtCost (denseSchur (O := O) (Q := Q) sG).instrument
         [n + 1, nr, nq, k, F, T, 0, 0, 0, 0, 0]) ≤
-      384547 * (n + 1) ^ 3 * (k + 1) ^ 4 * (nr + nq + 1) * (F + 1) * (T + 1) ^ 2 := by
+      385382 * (n + 1) ^ 3 * (k + 1) ^ 4 * (nr + nq + 1) * (F + 1) * (T + 1) ^ 2 := by
   refine (size_stmtCost_schurPipelineWith_le _ _ _ _ _ _ _ _ _ _).trans ?_
   have h1 := size_stmtCost_frobNormStage_le (O := O) (Q := Q) n
   have h2 := size_stmtCost_ginibrePerturb_le (O := O) (Q := Q) sG n nr
@@ -966,10 +981,10 @@ theorem denseSchur_work_le (sG n nr nq k F T : ℕ) :
     calc (n + 1 + 1) ^ 2 ≤ (2 * (n + 1)) ^ 2 := Nat.pow_le_pow_left (by omega) 2
       _ = 4 * (n + 1) ^ 2 := by ring
   have hN3 : (n + 1) ^ 3 ≤ (n + 1) ^ 3 * X := Nat.le_mul_of_pos_right _ hX
-  have e4 : 380748 * (n + 1) ^ 3 * (k + 1) ^ 4 * (nr + nq + 1) * (F + 1) * (T + 1) ^ 2 =
-      380748 * ((n + 1) ^ 3 * X) := by simp only [X]; ring
-  have e : 384547 * (n + 1) ^ 3 * (k + 1) ^ 4 * (nr + nq + 1) * (F + 1) * (T + 1) ^ 2 =
-      384547 * ((n + 1) ^ 3 * X) := by simp only [X]; ring
+  have e4 : 381583 * (n + 1) ^ 3 * (k + 1) ^ 4 * (nr + nq + 1) * (F + 1) * (T + 1) ^ 2 =
+      381583 * ((n + 1) ^ 3 * X) := by simp only [X]; ring
+  have e : 385382 * (n + 1) ^ 3 * (k + 1) ^ 4 * (nr + nq + 1) * (F + 1) * (T + 1) ^ 2 =
+      385382 * ((n + 1) ^ 3 * X) := by simp only [X]; ring
   rw [e4] at h4
   rw [e]
   unfold roundedShQRSchur at h4

@@ -68,7 +68,7 @@ noncomputable def deflationSpec {n : ℕ} (H : Matrix (Fin (n + 1)) (Fin (n + 1)
 /-- Exact shifted QR with deflation meets its specification for every exact interpretation with
 the spectral kernels at $\theta$ and every decoupling implementation satisfying its contract. -/
 theorem deflationRoutine_meets {Mch : Machine ℝ} {I : Interp O Q ℝ}
-    (hS : IsScalar Mch I) (hE : ExactModel id Mch) (hL : IsIndexLit Mch I)
+    (hS : IsScalar Mch I) (hE : ExactModel id Mch) (hL : IsIndexLit Mch I) (hcopy : IsIndexCopy I)
     (hQ : IsToNat id I) (hC : IsCmp id I)
     {θ : ℝ} {K : KernelRoutines θ} (hK : IsEigenvalueKernels K I)
     (D : Stmt O Q) (hD : DecouplingContract θ D I) {n : ℕ}
@@ -125,7 +125,7 @@ theorem deflationRoutine_meets {Mch : Machine ℝ} {I : Interp O Q ℝ}
           (Fp.inBlock_le_sup_above (by dsimp [p]; omega)) ?_
         intro μ₂ hfr₂ ⟨hp₂, hParams⟩
         have hg := prepared_geometry hlive hRoom hApart hs hP hBelow hfr₂
-        have hw := solveAllocated_writes (tape := τ) hS hE hL hQ hC hK D hD
+        have hw := solveAllocated_writes (hcopy := hcopy) (tape := τ) hS hE hL hQ hC hK D hD
           hg.1 hg.2.1 hg.2.2 hHess (hA₁.of_eqOff hfr₂ hPA) hGlobal rfl hM hParams
         refine (hw.in_frame rfl rfl hg.1).mono le_sup_left ?_
         intro _ _ ⟨hp₃, hOut⟩

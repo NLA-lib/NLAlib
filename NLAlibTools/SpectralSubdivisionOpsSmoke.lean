@@ -5,6 +5,8 @@ Authors: NLAlib contributors
 -/
 import Batteries.Data.Float.Rat
 import NLAlib.Eigensolvers.SpectralSubdivision.OutputCheck
+import NLAlib.Eigensolvers.SpectralBisection.IntegerMetadata
+import NLAlib.Eigensolvers.SpectralSubdivision.Typed
 import NLAlib.Eigensolvers.SpectralSubdivision.Schedule
 import NLAlib.Ops.Tools.Machines
 
@@ -58,6 +60,15 @@ private def qr {m n : ℕ} (A : Mat m n) : Mat m m × Mat m n := Id.run do
 
 private def interp : Interp DenseOp Qry Float :=
   withQueries (denseFunctions floatMachine (EntryCodec.pair Float) multiply qr)
+
+-- Copy reads the supplied index, while a dimension literal writes the supplied dimension.
+#guard Id.run do
+  let m : Mem Float := ⟨[vals [37], blank 1], 3⟩
+  let τ : Tape Float := fun _ _ => 0
+  let some m' := interp.call (.index .copy) [] [(0, 0)] [(1, 0)] τ m | return false
+  let some m'' := interp.call (.index .lit) [5] [] [(0, 0)] τ m' | return false
+  return m''.store == [vals [5], vals [37]] && m''.pos == 3 &&
+    (interp.call (.index .copy) [5] [] [(0, 0)] τ m).isNone
 
 private def runStored (n depth steps : ℕ) (a : List Float) (tape : Tape Float)
     (scales : List Float) : Option (Mem Float × Mem Float) := do
@@ -146,12 +157,15 @@ private def checkedExample (depth : ℕ) : Bool :=
                     0,0, 0.25,-0.5, 0.1,0.05,
                     0,0, 0,0, 0.25,0.5] 2 30 [1e-11, 0.125]
 
+private def equalBlocks : List Float :=
+  [-0.5,-0.5, 0,0, 0,0, 0,0,
+   0,0, -0.5,0.5, 0,0, 0,0,
+   0,0, 0,0, 0.5,-0.5, 0,0,
+   0,0, 0,0, 0,0, 0.5,0.5]
+
 -- Two equal-sized interior blocks must each receive one horizontal cut on the next
 -- level. Consuming exactly 58 words also detects revisiting a newly created child.
-#guard accurate 4 [-0.5,-0.5, 0,0, 0,0, 0,0,
-                    0,0, -0.5,0.5, 0,0, 0,0,
-                    0,0, 0,0, 0.5,-0.5, 0,0,
-                    0,0, 0,0, 0,0, 0.5,0.5] 2 58
+#guard accurate 4 equalBlocks 2 58
 
 -- A zero pivot and an exhausted depth each return the specified pair and failure flag.
 private def fallback : Option (List Float × List Float × Float × ℕ) :=
@@ -161,5 +175,89 @@ private def fallback : Option (List Float × List Float × Float × ℕ) :=
 
 -- With no Newton steps, the projector trace is 1.5 and fails the rank gate.
 #guard run 2 1 0 [-0.5,0,0,0,0,0,-0.5,0] fixedTape == fallback
+
+-- The same Schur program executes with binary64 scalar cells and a finite unsigned arena.
+private def Value (f : StorageFormat) : Type := if f = .fp64 then Float else Fin 256
+private abbrev W := TypedMemory.Word Value
+private def boundedProfile : ScalarInteger.Profile Value 8 where
+  scalar := .fp64
+  scalars := (⟨floatMachine.fn, cmpTest, Float.isFinite, fun _ => 3⟩ : ScalarInteger.Scalars Float)
+  unsigned := Equiv.refl _
+private def matrices : DenseInteger.Kernels Float where
+  operation m := denseFunctions floatMachine (EntryCodec.pair Float) multiply qr (.matrix m)
+  work _ d := 1 + (d.foldl (· * ·) 1)
+  workspace _ _ := 0
+  floor := ⟨fun x => if 0 ≤ x ∧ x < 65536 then some x.floor.toUInt64.toNat else none, 5⟩
+
+private def finiteLimits : KernelLimits := ⟨256, 100000, 200000⟩
+private def typedTape : Tape W := fun j k => ⟨.fp64, fixedTape j k⟩
+private def numbers (xs : List Float) : Buf W := TypedMemory.buffer .fp64 (vals xs)
+private def asNumbers (b : Buf W) : Option (List Float) :=
+  b.mapM (fun x => x.bind (TypedMemory.read .fp64))
+private def asUnsigned (b : Buf W) : Option (List (Fin 256)) :=
+  b.mapM (fun x => x.bind (TypedMemory.read (IntegerMemory.indexFormat 8)))
+
+-- Candidate conversion is priced separately from storing the selected rank. The accepted
+-- rank has an unsigned tag even though comparison arithmetic was performed on binary64 cells.
+#guard (DenseInteger.resources boundedProfile matrices).operationWork (.index .toScalar) [2] == 3
+#guard (DenseInteger.resources boundedProfile matrices).operationWork (.index .lit) [2] == 1
+#guard match DenseInteger.run boundedProfile matrices (r := 1) (b := 3) ⟨projectorRank⟩
+    ![.fp64, IntegerMemory.indexFormat 8, .fp64] finiteLimits typedTape ![2]
+    ⟨[numbers [1, 0, 0, 0, 0, 0, 0, 0], blank 1, blank 1], 0⟩ with
+  | .ok st =>
+    asUnsigned (st.mem.store[1]?.getD []) == some [1] &&
+      asNumbers (st.mem.store[2]?.getD []) == some [0]
+  | _ => false
+
+#guard match runTyped boundedProfile matrices finiteLimits typedTape 2 0 0
+    ⟨[numbers [1, 0, 0, 0, 0, 0, 2, 0], numbers [0, 0], blank 8, blank 8, blank 1], 0⟩ with
+  | .ok st =>
+    asNumbers (st.mem.store[2]?.getD []) == some [1, 0, 0, 0, 0, 0, 1, 0] &&
+      asNumbers (st.mem.store[3]?.getD []) == some (List.replicate 8 0) &&
+      asNumbers (st.mem.store[4]?.getD []) == some [1]
+  | _ => false
+
+-- The ranked traversal executes an actual split with unsigned size buffers and returns
+-- the same factors and tape position as the numerical reference run.
+#guard Id.run do
+  let some (q, t, flag, pos) := run 4 2 8 equalBlocks fixedTape | return false
+  let limits := {finiteLimits with instructions := CountPoly.eval [4, 2, 8] schurProgram.countPoly}
+  let .ok out := runTyped boundedProfile matrices limits typedTape 4 2 8
+      ⟨[numbers equalBlocks, numbers [0, 0], blank 32, blank 32, blank 1], 0⟩ | return false
+  return flag == 0 && pos == 58 && out.mem.pos == pos &&
+    asNumbers (out.mem.store[2]?.getD []) == some q &&
+    asNumbers (out.mem.store[3]?.getD []) == some t &&
+    asNumbers (out.mem.store[4]?.getD []) == some [flag]
+
+-- The same dense backend distinguishes floor of a numerical scalar from a raw unsigned read.
+private def floorResult (b : Buf W) :=
+  (DenseInteger.model boundedProfile matrices).machine.abstractInterp.index
+    (.inr .scalarFloor) [(0, 0)] ⟨[b], 0⟩
+
+#guard floorResult (numbers [2.75]) == some 2
+#guard (floorResult (numbers [-0.25])).isNone && (floorResult (numbers [256])).isNone
+#guard (floorResult (TypedMemory.buffer (IntegerMemory.indexFormat 8)
+  (vals [(2 : Fin 256)]))).isNone
+#guard (DenseInteger.resources boundedProfile matrices).queryWork (.inr .scalarFloor) [] == 5
+#guard (DenseInteger.resources boundedProfile matrices).queryWork (.inr .toNat) [] == 1
+
+private def bisectionAgrees (n : ℕ) (entries : List Float) (usesFloor : Bool) : Bool := Id.run do
+  let par : List Float := [4, 0.001, 0.25]
+  let b := NLAlib.SpectralBisection.bisectionProgram (Op := DenseOp) (Tst := Qry)
+  let m : Mem Float := ⟨[vals entries, vals par, blank (2*n*n), blank n], 0⟩
+  let some ref := eval interp fixedTape b.body (Program.environment (b := 4) ![n, 1, 1]) m
+    | return false
+  let .ok native := NLAlib.SpectralBisection.IntegerMetadata.solve boundedProfile matrices
+      finiteLimits typedTape n 1 1 ⟨[numbers entries, numbers par, blank (2*n*n), blank n], 0⟩
+    | return false
+  let sawFloor := native.log.any fun
+    | (.inr (.inr .scalarFloor), _) => true
+    | _ => false
+  return sawFloor == usesFloor && native.mem.pos == ref.pos &&
+    asNumbers (native.mem.store[2]?.getD []) == (ref.store[2]?.getD []).mapM id &&
+    asNumbers (native.mem.store[3]?.getD []) == (ref.store[3]?.getD []).mapM id
+
+#guard bisectionAgrees 1 [3, 0] false
+#guard bisectionAgrees 2 [1, 0, 0, 0, 0, 0, 2, 0] true
 
 end NLAlibTools.SpectralSubdivisionOpsSmoke

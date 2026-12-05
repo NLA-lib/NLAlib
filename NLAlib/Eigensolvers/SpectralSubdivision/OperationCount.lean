@@ -33,15 +33,15 @@ unrefined polynomial before applying the size-rank bound. -/
 theorem countPoly_schurProgram :
     schurProgram.countPoly =
       [(243, []), (198, [1]), (115, [0, 0, 0, 0, 1, 2]), (40, [0, 0, 1, 2]),
-       (469, [0, 0, 0, 1, 2]), (117, [0, 1, 2]), (236, [0, 0, 1]), (279, [0, 0, 0, 1]),
-       (612, [0, 1]), (29, [0]), (166, [0, 0])] := by
+       (469, [0, 0, 0, 1, 2]), (117, [0, 1, 2]), (242, [0, 0, 1]), (279, [0, 0, 0, 1]),
+       (613, [0, 1]), (29, [0]), (166, [0, 0])] := by
   kernel_rfl
 
 /-- Evaluation of the generic static polynomial, before summing the ranked block costs. -/
 theorem eval_countPoly_schurProgram (d : Fin 3 → ℕ) :
     CountPoly.eval (List.ofFn d) schurProgram.countPoly =
       d 1 * d 2 * (115 * d 0 ^ 4 + 469 * d 0 ^ 3 + 40 * d 0 ^ 2 + 117 * d 0) +
-      d 1 * (279 * d 0 ^ 3 + 236 * d 0 ^ 2 + 612 * d 0 + 198) +
+      d 1 * (279 * d 0 ^ 3 + 242 * d 0 ^ 2 + 613 * d 0 + 198) +
       166 * d 0 ^ 2 + 29 * d 0 + 243 := by
   rw [countPoly_schurProgram]
   poly_eval []

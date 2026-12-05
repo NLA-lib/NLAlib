@@ -38,7 +38,7 @@ that the routine allocates. The written blocks are pairwise apart and apart from
 the parameters, which may overlap each other. Workspace needs capacity, not initial contents. The
 theorem is total and does not assume numerical convergence or successful execution. -/
 theorem initialized_writes {I : Interp Op Tst K} (hS : IsScalar M I) (hC : IsCmp dec I)
-    (hMM : IsMatrixMul (EntryCodec.pair K) mm I) (hIndex : IsIndexLit M I)
+    (hMM : IsMatrixMul (EntryCodec.pair K) mm I) (hIndex : IsDimensionCast M I)
     {τ : Tape K} {n cap : ℕ} (A : Matrix (Fin n) (Fin n) (K × K)) (eps b : K)
     {a par x w v t : ℕ × ℕ} {m : Mem K}
     (h01 : dec (M.lit 0) ≠ dec (M.lit 1)) (hl : m.Live [a, par, x, w, v, t])
@@ -77,7 +77,7 @@ theorem initialized_writes {I : Interp Op Tst K} (hS : IsScalar M I) (hC : IsCmp
       (Store.inBlock a.1 a.2 (2 * (n * n)) ⊔ Store.inBlock par.1 par.2 2) :=
     Fp.disj_sup_right.mpr ⟨(hsa.mono le_rfl le_sup_right).symm,
       (hsp.mono le_rfl le_sup_right).symm⟩
-  have hi := writes_indexLit (m := m) (τ := τ)
+  have hi := writes_dimensionCast (m := m) (τ := τ)
     (ρ := Env.frame [n, cap] [a, par, x, w, v, t, x, w, v, t]) hIndex
     (e := .const 4 * .var 0) (out := ⟨5, .add (.var 7) (.const 2)⟩)
     rfl rfl (by dsimp; omega)

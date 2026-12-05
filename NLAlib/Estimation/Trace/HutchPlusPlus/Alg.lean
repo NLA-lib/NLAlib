@@ -63,7 +63,7 @@ def projectProbes : Stmt Op Tst := ops% [n, k, ell] (B, t) → () {
 /-- Add the averaged residual sum to the retained low-rank trace contribution.
 `t[1]` contains the residual sum; `out` contains the low-rank contribution. -/
 def combineTrace : Stmt Op Tst := ops% [ell] (t, out) → () {
-  call (Has.inj IndexOp.lit) [ell] () → (t);
+  call (Has.inj IndexOp.toScalar) [ell] () → (t);
   call (Has.inj ScalarOp.div) [] (t[1], t) → (t[1]);
   call (Has.inj ScalarOp.add) [] (out, t[1]) → (out)
 }

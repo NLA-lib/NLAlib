@@ -5,6 +5,7 @@ Authors: NLAlib contributors
 -/
 module
 
+public import NLAlib.Ops.FiniteCertificate
 public import NLAlib.Ops.Routine
 public import NLAlib.Ops.RoutineProblem
 public import NLAlib.Ops.RoutineLink
@@ -592,9 +593,9 @@ interpretation satisfying the contracts of the model and every tape, the run of 
 from the supplied buffers succeeds within the scratch, the budget, the work, the span and the
 memory of the
 specification, and its final memory satisfies the output condition
-(`NLAlib.Ops.Inputs.Checked`). Every step size and vector is admitted. -/
+(`NLAlib.Ops.Inputs.ExecutionGuarantees`). Every step size and vector is admitted. -/
 theorem myIntegrate_checked (A : (n : ℕ) → Matrix (Fin n) (Fin n) ℝ) (δ e : ℝ)
-    (hδ : 0 ≤ δ) (he : 0 ≤ e) : myDomain.Checked (myAlgorithm A δ e hδ he) :=
-  myDomain.checked_all _
+    (hδ : 0 ≤ δ) (he : 0 ≤ e) : myDomain.ExecutionGuarantees (myAlgorithm A δ e hδ he) :=
+  myDomain.executionGuarantees _
 
 end NLAlib.Ops.Examples.Integrator

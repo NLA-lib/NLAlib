@@ -46,7 +46,7 @@ variable [Inhabited K]
 Only bounded dimensions and local primitive laws are required, including all-zero squares. -/
 theorem rookChoice_meets {M : Machine K} {I : Interp Op Tst K} {dec : K → ℝ}
     {u : ℝ} {bound : ℕ} (hI : IsScalar M I) (hcmp : IsCmp dec I)
-    (hlit : IsIndexLit M I) (hQ : IsToNat dec I) (hM : StdModel u dec M)
+    (hlit : IsIndexLit M I) (hcopy : IsIndexCopy I) (hQ : IsToNat dec I) (hM : StdModel u dec M)
     (hNat : IsExactNatLit dec M bound) :
     (rookChoice (Op := Op) (Tst := Tst)).Meets I (rookChoiceSpec dec bound) := by
   routine_intro [n, k] (R, p) reads (rs)
@@ -82,7 +82,7 @@ theorem rookChoice_meets {M : Machine K} {I : Interp Op Tst K} {dec : K → ℝ}
   obtain ⟨a, ha, rfl⟩ := Store.readBlock_one_eq_some.mp hass
   obtain ⟨d, hd, rfl⟩ := Store.readBlock_one_eq_some.mp hds
   have hrs₁ : m₁.store.readBlock R.1 R.2 (n * n) = some rs := by keep
-  call (rookSearch_meets hI hcmp hlit hQ hM hNat) [n, k]
+  call (rookSearch_meets hI hcmp hlit hcopy hQ hM hNat) [n, k]
     (R, (best, 0), (rowMaximum, 0), (candidate, 0), p) (pre := ⟨hkn, hnb, hinit⟩)
     as m₂ hfr₂ hpos₂ (ps') hpost
   case' hlive =>

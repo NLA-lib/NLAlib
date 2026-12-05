@@ -5,6 +5,7 @@ Authors: NLAlib contributors
 -/
 module
 
+public import NLAlib.Ops.FiniteCertificate
 public import NLAlib.Ops.Randomized
 public import NLAlib.Ops.RoutineProblem
 public import NLAlib.Matrix.FinitePrecision.ComplexCodec
@@ -73,7 +74,7 @@ open scoped Matrix
 
 /-! ### The signature, the contracts and the costs -/
 
-/-- The operations of the small-eigenvalue solver: scalar arithmetic, index literals, draws from
+/-- The operations of the small-eigenvalue solver: scalar arithmetic, index operations, draws from
 the tape streams and the polar disk sampler. No eigenvalue kernel. -/
 abbrev SmallEigOp := ScalarOp ⊕ (IndexOp ⊕ (SampleOp ⊕ DiskSampleOp))
 
@@ -98,7 +99,7 @@ theorem isPolarDiskSampler_of_isFn {O Q : Type} [Has DiskSampleOp O] {s : ℕ} {
 tape streams and the exact polar sampler on the stream `sU`. -/
 noncomputable def smallEigFunctions (Mch : Machine ℝ) (sU : ℕ) : SmallEigOp → BlockFn ℝ
   | .inl o => Mch.fn o
-  | .inr (.inl _) => Mch.indexFn
+  | .inr (.inl o) => Mch.indexOperation o
   | .inr (.inr (.inl (.draw s))) => BlockFn.draw s
   | .inr (.inr (.inr .polar)) => polarDiskFn sU
 
@@ -111,7 +112,8 @@ noncomputable def smallEigInterp (Mch : Machine ℝ) (sU : ℕ) : Interp SmallEi
 
 /-- Operand formats count real words. -/
 def smallEigSignature : SmallEigOp → OperandSignature
-  | .inl (.lit _) | .inr (.inl _) | .inr (.inr (.inl _)) => ⟨[], [.cell]⟩
+  | .inr (.inl o) => o.signature .cell
+  | .inl (.lit _) | .inr (.inr (.inl _)) => ⟨[], [.cell]⟩
   | .inl .add | .inl .sub | .inl .mul | .inl .div => ⟨[.cell, .cell], [.cell]⟩
   | .inl .neg | .inl .sqrt | .inl .copy => ⟨[.cell], [.cell]⟩
   | .inr (.inr (.inr _)) => ⟨[.cell], [.cell]⟩
@@ -172,8 +174,7 @@ noncomputable def smallEigModel {r b : ℕ} (P : Problem ℝ r b) (Mch : Machine
       · exact ⟨fun d a m xs h => by
           change (m.readBlocks a c.lens).map (c.fn id) = _
           rw [h]; rfl, fun _ _ => rfl⟩
-      · cases q
-        exact ⟨fun _ _ _ => rfl, fun a m xs h => by
+      · cases q <;> exact ⟨fun _ _ _ => rfl, fun a m xs h => by
           change ((m.readBlocks a (a.map fun _ => 1)).bind fun xs => toNatFn id xs.flatten) = _
           rw [h]; rfl⟩
 
@@ -197,9 +198,10 @@ instance charged_smallEigModel {r b : ℕ} (P : Problem ℝ r b) (Mch : Machine 
 theorem smallEigModel_laws {r b : ℕ} {P : Problem ℝ r b} {Mch : Machine ℝ} {sU : ℕ}
     {d : Fin r → ℕ} {x : P.Input d} {I : Interp SmallEigOp Tst ℝ}
     (h : (smallEigModel P Mch sU).contracts d x I) :
-    IsScalar Mch I ∧ IsIndexLit Mch I ∧ IsCmp id I ∧ IsToNat id I ∧ IsSample I ∧
-      IsPolarDiskSampler sU I := by
-  refine ⟨fun o => h.1 (.inl o), h.1 (.inr (.inl .lit)), ?_, ?_,
+    IsScalar Mch I ∧ DimensionLiterals Mch I ∧ IsIndexCopy I ∧ IsCmp id I ∧ IsToNat id I ∧
+      IsSample I ∧ IsPolarDiskSampler sU I := by
+  refine ⟨fun o => h.1 (.inl o), ⟨h.1 (.inr (.inl .lit)), h.1 (.inr (.inl .toScalar))⟩,
+    h.1 (.inr (.inl .copy)), ?_, ?_,
     fun s => h.1 (.inr (.inr (.inl (.draw s)))),
     isPolarDiskSampler_of_isFn (h.1 (.inr (.inr (.inr .polar))))⟩
   · intro c ds a m xs hr
@@ -348,15 +350,15 @@ def smallEigSlots : List WorkMono :=
 -- The kernel's recursion over the whole instrumented tree exceeds its default depth.
 set_option maxRecDepth 100000 in
 /-- The monomial bound of the instructions of the instrumented program is
-$517058\,b_0^4 b_2^2$ (`NLAlib.SmallEig.smallEigWork`). -/
+$517367\,b_0^4 b_2^2$ (`NLAlib.SmallEig.smallEigWork`). -/
 theorem stmtWorkMono_smallEigProgram (sG : ℕ) :
-    stmtWorkMono (smallEigProgram sG).body.instrument smallEigSlots = ⟨517058, [4, 0, 2]⟩ := by
+    stmtWorkMono (smallEigProgram sG).body.instrument smallEigSlots = ⟨517367, [4, 0, 2]⟩ := by
   rw [stmtWorkMono_instrument]; kernel_rfl
 
 /-- **The work (and span) polynomial** of the small-eigenvalue solver at the sizes
-$(n, n_q, T)$ = `d`: $517058\,(n + 1)^4(T + 1)^2$, the
+$(n, n_q, T)$ = `d`: $517367\,(n + 1)^4(T + 1)^2$, the
 monomial bound of the instructions of the instrumented program, each of unit weight; it is larger
-than the constant $80390$ of `NLAlib.SmallEig.smallEig_work_le` because it also counts the frame
+than the constant $80557$ of `NLAlib.SmallEig.smallEig_work_le` because it also counts the frame
 of the program. The parameter words (thresholds, scales and caps, real numbers
 with logarithms and roots) are
 supplied in the input and their computation is not charged, as for the merged
@@ -364,7 +366,7 @@ algorithm. The monomial is an envelope of the paper's count $n^4 + n^3\log^2$, n
 cap $T$ = `NLAlib.SmallEig.smallEigCap` is the largest loop count ($m$, $t$, $m_2$), a logarithm of
 $n_{\max}\Sigma/(\delta\varphi)$ up to constants (bounded in the proof of
 `NLAlib.SmallEig.logb_inv_uSmallEig_le`). -/
-def smallEigWork (d : Fin 3 → ℕ) : ℕ := 517058 * (d 0 + 1) ^ 4 * (d 2 + 1) ^ 2
+def smallEigWork (d : Fin 3 → ℕ) : ℕ := 517367 * (d 0 + 1) ^ 4 * (d 2 + 1) ^ 2
 
 /-- The number of instructions of the static count of the program is at most
 `NLAlib.SmallEig.smallEigWork`. -/
@@ -434,14 +436,15 @@ theorem smallEigProgram_wp {sU sG : ℕ} {d : Fin 3 → ℕ} (hd : SmallEigSizes
       (SmallEigFrame d ((smallEigProblem Mch nmax c₁ c₂ admitted).initial d x))
       ((smallEigProblem Mch nmax c₁ c₂ admitted).initial d x) := by
   obtain ⟨hNat, -, -⟩ := hd
-  obtain ⟨hS, hL, hC, hQ, hSmp, hDisk⟩ := smallEigModel_laws hI
+  obtain ⟨hS, hL, hcopy, hC, hQ, hSmp, hDisk⟩ := smallEigModel_laws hI
   have hin := smallEigProblem_initial_input (admitted := admitted) d x
   obtain ⟨hW, hq, hl3, hroom, hwo, hqwo⟩ := hin
   have hl4 : ((smallEigProblem Mch nmax c₁ c₂ admitted).initial d x).Live
       [(0, 0), (1, 0), (0, 0), (2, 0)] := fun y hy => hl3 y (by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hy
     rcases hy with rfl | rfl | rfl | rfl <;> simp)
-  have hT : CompletingLeafRoutine (d 0 + 1) _ _ _ I := smallEigProg_completes (O := SmallEigOp)
+  have hT : CompletingLeafRoutine (d 0 + 1) _ _ _ I := smallEigProg_completes (hcopy := hcopy)
+    (O := SmallEigOp)
     (Q := Tst) (sG := sG) hS hL hNat hC hQ hSmp hDisk
     (smallEigCaps_smallEigParams nmax x.val.1.S x.val.1.δ x.val.1.φ c₁ c₂)
     (by simp [length_smallEigParams])
@@ -472,8 +475,8 @@ noncomputable def smallEigAlgorithm (Mch : Machine ℝ) (nmax : ℕ) (c₁ c₂ 
   ((smallEigInputs Mch nmax c₁ c₂ admitted).cast (smallEigRoutine sG) rfl rfl).algorithm
     (fun _ _ => smallEigSpec Mch)
     (fun _ _ _ _ hI => by
-      obtain ⟨hS, hL, hC, hQ, hSmp, hDisk⟩ := smallEigModel_laws hI
-      exact smallEigRoutine_meets hS hL hQ hC hSmp hDisk)
+      obtain ⟨hS, hL, hcopy, hC, hQ, hSmp, hDisk⟩ := smallEigModel_laws hI
+      exact smallEigRoutine_meets (hcopy := hcopy) hS hL hQ hC hSmp hDisk)
     (fun d hd x hx _ => by
       have hw : (Slot.derivedOfLength (d 1) fun x : SmallEigData d =>
           smallEigParams nmax x.S x.δ x.φ c₁ c₂).words x =
@@ -537,10 +540,11 @@ theorem smallEig_algorithm_measureReal_not_accepts_le {u : ℝ} (hM : StdModel u
             Store.inBlock 2 0 (2 * ((d 0 + 1) * (d 0 + 1)))) m.store ∧
         SmallEigSpectrum (0, 0) (2, 0) x.val.1.matrix x.val.1.δ m} ≤ x.val.1.φ := by
   have := hξ.isProbabilityMeasure
-  obtain ⟨hS, hL, hC, hQ, hSmp, hDisk⟩ := smallEigModel_laws hI
+  obtain ⟨hS, hL, hcopy, hC, hQ, hSmp, hDisk⟩ := smallEigModel_laws hI
   have hin := smallEigProblem_initial_input (admitted := admitted) d x
   -- TH1 (`smallEig_measureReal_not_spectrum_le`), applied as it is stated.
-  have hT := smallEig_measureReal_not_spectrum_le (O := SmallEigOp) (Q := Tst) (sG := sG) hS hM
+  have hT := smallEig_measureReal_not_spectrum_le (hcopy := hcopy) (O := SmallEigOp) (Q := Tst)
+    (sG := sG) hS hM
     hL hd.1 hQ hC hIm hloc hSmp hDisk hU hG hA hB hb₁ hb₂ hd.2.1 hMS hδ hδS hφ hφ1 hu hin hξ
   refine (smallEigAlgorithm Mch nmax c₁ c₂ admitted sU sG).measureReal_not_accepts_le_of_wp hd x
     I hI P ξ _ ?_
@@ -646,13 +650,13 @@ noncomputable def smallEigGinibreClaim
 interpretation satisfying the contracts of the model and every tape, the run of the fixed program
 from the supplied buffers succeeds within the scratch, the budget, the work, the span and the
 memory of the
-specification (`NLAlib.Ops.Inputs.Checked`). The deterministic claim is termination
+specification (`NLAlib.Ops.Inputs.ExecutionGuarantees`). The deterministic claim is termination
 within the footprint only; the accuracy of the computed spectrum holds with probability over the
 draws: `NLAlib.SmallEig.smallEig_algorithm_measureReal_not_accepts_le`. -/
 theorem smallEig_checked (Mch : Machine ℝ) (nmax : ℕ) (c₁ c₂ : PolyLogTail)
     (admitted : ∃ d, SmallEigSizes Mch nmax c₁ c₂ d) (sU sG : ℕ) :
-    ((smallEigInputs Mch nmax c₁ c₂ admitted).cast (smallEigRoutine sG) rfl rfl).Checked
+    ((smallEigInputs Mch nmax c₁ c₂ admitted).cast (smallEigRoutine sG) rfl rfl).ExecutionGuarantees
       (smallEigAlgorithm Mch nmax c₁ c₂ admitted sU sG) :=
-  ((smallEigInputs Mch nmax c₁ c₂ admitted).cast (smallEigRoutine sG) rfl rfl).checked_all _
+  ((smallEigInputs Mch nmax c₁ c₂ admitted).cast (smallEigRoutine sG) rfl rfl).executionGuarantees _
 
 end NLAlib.SmallEig

@@ -65,7 +65,7 @@ theorem estimateRoutine_meets (hS : IsScalar (RCLikeBlas.machine : Machine 𝕜)
     {dataLength : ℕ → ℕ → ℕ}
     {matrix : (m n : ℕ) → List 𝕜 → Matrix (Fin m) (Fin n) 𝕜}
     (hI : StoredOperator.IsExact dataLength matrix I) (hSample : IsSample I)
-    (hLit : IsIndexLit (RCLikeBlas.machine : Machine 𝕜) I) (stream : ℕ) :
+    (hLit : IsDimensionCast (RCLikeBlas.machine : Machine 𝕜) I) (stream : ℕ) :
     (estimateRoutine (Op := Op) (Tst := Tst) stream dataLength).Meets I
       (estimateSpec stream matrix) := by
   routine_intro [n, k, ell] (data, out) reads (as)

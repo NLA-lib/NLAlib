@@ -96,7 +96,7 @@ private theorem constantTail_writes {I : Interp Op Tst K} (hS : IsScalar M I) {�
 separate numerical hypothesis. The operations consume no random words.
 A fragment of `NLAlib.SpectralBisection.bisectionRoutine`. -/
 theorem initialConstants_writes {I : Interp Op Tst K} (hS : IsScalar M I)
-    (hIndex : IsIndexLit M I) {τ : Tape K} {b off : ℕ} {m : Mem K}
+    (hIndex : IsDimensionCast M I) {τ : Tape K} {b off : ℕ} {m : Mem K}
     (hroom : off + 5 ≤ m.store.len b) :
     Writes .total I τ initialConstants (Env.frame [] [(b, off)]) (Store.inBlock b off 5)
       (fun μ => μ.pos = m.pos ∧ μ.store.readBlock b off 5 =
@@ -106,7 +106,7 @@ theorem initialConstants_writes {I : Interp Op Tst K} (hS : IsScalar M I)
     (ρ := Env.frame [] [(b, off)]) (hS (.lit 1)) (out := ⟨0, .var 0⟩)
     rfl trivial (by dsimp; omega)
   refine hone.seq_le (Fp.inBlock_le_inBlock (by omega) (by omega)) fun μ hfr0 h0 => ?_
-  have htwo := writes_indexLit (m := μ) (τ := τ) (ρ := Env.frame [] [(b, off)]) hIndex
+  have htwo := writes_dimensionCast (m := μ) (τ := τ) (ρ := Env.frame [] [(b, off)]) hIndex
     (e := .const 2) (out := ⟨0, .var 0 + .const 1⟩) rfl rfl
     (by rw [hfr0.len_eq]; dsimp; omega)
   refine htwo.seq_le (Fp.inBlock_le_inBlock (by omega) (by omega)) fun ν hfr1 h1 => ?_

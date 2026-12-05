@@ -43,9 +43,9 @@ local notation "nodes" => (fun lo => nodeAtSlot F n fuel R0 beta root d lo)
 /-- One actual allocated downward level adds at most `(2 * fuel + 9) * T n` to matrix-kernel
 weight. Inputs are stored canonical level data and ordinary fresh-scratch geometry. The cost
 function is monotone and superadditive; no accuracy or distribution premise is needed. -/
-theorem downLevel_kernelWeight_le_of_exec (hS : IsScalar M I) (hL : IsIndexLit M I)
+theorem downLevel_kernelWeight_le_of_exec (hS : IsScalar M I) (hL : DimensionLiterals M I)
     (hC : IsCmp dec I) (hMM : IsMatrixMul (EntryCodec.pair K) mm I)
-    (hQR : IsMatrixQR (EntryCodec.pair K) qr I) (hQ : IsToNat dec I) (hSample : IsSample I)
+    (hQR : IsMatrixQR (EntryCodec.pair K) qr I) (hQ : IndexQueries dec I) (hSample : IsSample I)
     (hexact : IsExactNatLit dec M (max n 4))
     (hl : μ.Live [par, lv, su, sg, ma, ua, qa, ea, sz, kd, kp, c])
     (hLevel : StoresLevel M F n fuel R0 beta root d ma sz lv μ)

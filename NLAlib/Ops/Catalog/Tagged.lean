@@ -28,8 +28,9 @@ operation `NLAlib.Ops.Tagged.inj π ScalarOp.add`.
   contract `NLAlib.Ops.IsCast` and the model `NLAlib.Ops.CastModel` (rounding to the target
   precision; a widening cast is exact, `u = 0`).
 
-Memory is counted in cells of one size: a workspace per tag would need the tag on `alloc` and in
-the state of the counted run, which is a change of the evaluator and is not made here.
+The tag selects the arithmetic contract. Storage formats are declared independently on buffers
+and operation signatures. A scoped `Stmt.allocAs` charges the allocated format's bytes per
+cell. The mixed multiply-add example uses two storage formats and prices its widening call.
 
 ## Main results
 

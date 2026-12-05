@@ -79,9 +79,9 @@ The resulting ceiling is $14{,}507{,}912{,}833{,}812{,}723\,\kappa$ units of wor
 The five supplied buffers hold $6n^2+3$ scalar cells.
 [Native work theorem](../../NLAlib/Eigensolvers/SpectralSubdivision/Work.lean)
 
-Each level takes a snapshot of its block lengths. It repeatedly selects the largest
-remaining block, breaking ties by the larger offset, and erases that entry from the
-snapshot. Its children live in the next level. Since the first $j$ blocks share $n$
+Each level copies its unsigned block lengths into a snapshot. The scan loads the candidate
+and current maximum as indices bounded by the matrix order. It selects the largest remaining
+block, breaking ties by the larger offset, and erases that entry from the snapshot. Its children live in the next level. Since the first $j$ blocks share $n$
 rows, the $j$-th has at most $\lfloor n/j\rfloor$ rows. The Ops call enforces that
 bound. The sum of the cubed caps is at most $2n^3$ and the selection scans cost
 $O(n^2)$ per level. The new order can assign different samples to blocks for a fixed tape.

@@ -5,6 +5,7 @@ Authors: NLAlib contributors
 -/
 module
 
+public import NLAlib.Ops.FiniteCertificate
 public import NLAlib.Matrix.Factorizations.LU.Routine
 public import NLAlib.Matrix.Factorizations.LU.Resources
 public import NLAlib.Matrix.Factorizations.DenseInputs
@@ -120,6 +121,6 @@ extents are retained. Work and sequential span are bounded by the displayed clos
 resident memory includes all three caller matrices and the additional residual, two saved
 vectors and three scalar cells. No execution or hardware-performance hypothesis is supplied. -/
 theorem algorithm_checked (M : Machine ℝ) (hM : ExactModel id M) :
-    inputs.Checked (algorithm M hM) := inputs.checked_all _
+    inputs.ExecutionGuarantees (algorithm M hM) := inputs.executionGuarantees _
 
 end NLAlib.LU.Certification

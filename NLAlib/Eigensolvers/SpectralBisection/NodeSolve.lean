@@ -35,9 +35,9 @@ A fragment of `NLAlib.SpectralBisection.bisectionRoutine`. -/
 theorem node_writes {K Op Tst : Type} [Inhabited K] [Has ScalarOp Op] [Has IndexOp Op]
     [Has MatrixOp Op] [Has CmpTst Tst] [Has IdxTst Tst]
     (M : Machine K) (dec : K → ℝ) (mm : MatMulMap (K × K)) (qr : QRMap (K × K))
-    {I : Interp Op Tst K} (hS : IsScalar M I) (hL : IsIndexLit M I) (hC : IsCmp dec I)
+    {I : Interp Op Tst K} (hS : IsScalar M I) (hL : DimensionLiterals M I) (hC : IsCmp dec I)
     (hMM : IsMatrixMul (EntryCodec.pair K) mm I) (hQR : IsMatrixQR (EntryCodec.pair K) qr I)
-    (hQ : IsToNat dec I) {τ : Tape K} {μ : Mem K} {n L fuel d lo k : ℕ}
+    (hQ : IsScalarFloor dec I) {τ : Tape K} {μ : Mem K} {n L fuel d lo k : ℕ}
     {par lv su sg ma ua qa ea sz kd ks c : ℕ × ℕ}
     (R0 beta R eps U : K) (S : ℕ → ℕ → K × K)
     (A : Matrix (Fin k) (Fin k) (K × K)) (hk : 2 ≤ k) (hslot : lo + k ≤ n)

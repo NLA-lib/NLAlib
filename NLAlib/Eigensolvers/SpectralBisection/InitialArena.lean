@@ -56,7 +56,7 @@ theorem initializeArenas_writes_stored {K Op Tst : Type} [Inhabited K]
     [Has ScalarOp Op] [Has IndexOp Op] (M : Machine K) (F : FloatMachine K ℕ ℕ)
     (fuel : ℕ) (R0 eps beta : K) {n L : ℕ}
     (A : Matrix (Fin n) (Fin n) (K × K)) {I : Interp Op Tst K}
-    (hS : IsScalar M I) (hIndex : IsIndexLit M I) {τ : Tape K} {μ : Mem K}
+    (hS : IsScalar M I) (hIndex : DimensionLiterals M I) {τ : Tape K} {μ : Mem K}
     {a par c ma ua qa ea sz kd kp lv su sg : ℕ × ℕ}
     (hl : μ.Live [a, par, c, ma, sz, lv])
     (hRoom : μ.Room (arenaOperands c ma ua qa ea sz kd kp lv su sg) (arenaLengths n L))

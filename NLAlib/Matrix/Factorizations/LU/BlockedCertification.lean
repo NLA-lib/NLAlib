@@ -5,6 +5,7 @@ Authors: NLAlib contributors
 -/
 module
 
+public import NLAlib.Ops.FiniteCertificate
 public import NLAlib.Matrix.Factorizations.LU.BlockedRoutine
 public import NLAlib.Matrix.Factorizations.LU.BlockedResources
 public import NLAlib.Matrix.Factorizations.DenseBlockedInputs
@@ -110,6 +111,6 @@ source and buffer shape, and obeys closed instruction/span and caller-plus-scrat
 The matrix hypothesis refers only to original Gaussian pivots; the block controls include
 nondividing, oversized and empty-order choices. -/
 theorem algorithm_checked (M : Machine ℝ) (hM : ExactModel id M) :
-    inputs.Checked (algorithm M hM) := inputs.checked_all _
+    inputs.ExecutionGuarantees (algorithm M hM) := inputs.executionGuarantees _
 
 end NLAlib.LU.BlockedCertification

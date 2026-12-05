@@ -312,6 +312,17 @@ def Program.residentBytes {Op Tst K : Type} {r b : ℕ} (_p : Program Op Tst r b
     (formats : Fin b → StorageFormat) (m : Mem K) : ℕ :=
   (List.ofFn fun i : Fin b => (formats i).bytes * m.store.len i).sum
 
+/-- Source arithmetic, block extents, memory and instruction admission depend only on the
+dimensions and layout. The same check is used by the finite launcher and by width selection. -/
+def Program.checkDimensions {Op Tst : Type} {r b : ℕ} (p : Program Op Tst r b)
+    (R : ResourceModel Op Tst) (E : OperandExtents Op Tst) (sub : IndexSubtraction)
+    (L : KernelLimits) (d : Fin r → ℕ) (shape : List ℕ) (bytes : ℕ) : Except KernelFault Unit := do
+  let env := Program.environment (b := b) d
+  unless env.idx.all (· < L.indexValues) && env.buf.all (· < L.indexValues) do throw .index
+  unless bytes ≤ L.payloadBytes do throw .memory
+  discard <| p.body.checkAccess R E L sub env shape
+    bytes L.instructions
+
 /-- Check the initial word domain, payload, source indices, operand extents and budget before
 executing any effect. -/
 def Program.checkBounds {Op Tst K : Type} {r b : ℕ} (p : Program Op Tst r b)
@@ -321,12 +332,8 @@ def Program.checkBounds {Op Tst K : Type} {r b : ℕ} (p : Program Op Tst r b)
   unless m.store.length = b ∧ p.wellTyped R formats do throw .layout
   unless m.pos < L.indexValues do throw .index
   unless m.store.all (·.all (fun cell => cell.all F.wordFits)) do throw .execution
-  let env := Program.environment (b := b) d
-  unless env.idx.all (· < L.indexValues) && env.buf.all (· < L.indexValues) do throw .index
-  let bytes := p.residentBytes formats m
-  unless bytes ≤ L.payloadBytes do throw .memory
-  discard <| p.body.checkAccess R (.ofFns F.operation F.testLens) L F.subtraction env m.store.shape
-    bytes L.instructions
+  p.checkDimensions R (.ofFns F.operation F.testLens) F.subtraction L d m.store.shape
+    (p.residentBytes formats m)
 
 /-- Checked entrypoint shared by programs of every signature. All resident buffers use their
 declared formats. Canonical query reservation and the exact unit-weight instruction log are

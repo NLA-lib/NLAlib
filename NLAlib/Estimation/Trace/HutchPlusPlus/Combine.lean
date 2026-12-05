@@ -34,7 +34,7 @@ The scalar machine is exact; no successful-execution premise is required.
 A fragment of `NLAlib.HutchPlusPlus.estimateRoutine`: run only inside its tree, on its
 operands and the buffers it allocates. -/
 theorem combineTrace_writes (hS : IsScalar (RCLikeBlas.machine : Machine 𝕜) I)
-    (hLit : IsIndexLit (RCLikeBlas.machine : Machine 𝕜) I)
+    (hLit : IsDimensionCast (RCLikeBlas.machine : Machine 𝕜) I)
     {ell : ℕ} {t out : ℕ × ℕ} (lo hi : 𝕜) (hl : m.Live [t, out])
     (hLo : m.store.readBlock out.1 out.2 1 = some [lo])
     (hHi : m.store.readBlock t.1 (t.2 + 1) 1 = some [hi])
@@ -49,7 +49,7 @@ theorem combineTrace_writes (hS : IsScalar (RCLikeBlas.machine : Machine 𝕜) I
   have ht₁ : Store.inBlock t.1 (t.2 + 1) 1 ≤ Store.inBlock t.1 t.2 2 :=
     Fp.inBlock_le_inBlock (by omega) (by omega)
   unfold combineTrace
-  refine Writes.seq_le (writes_indexLit hLit rfl rfl (by change t.2 < m.store.len t.1; omega))
+  refine Writes.seq_le (writes_dimensionCast hLit rfl rfl (by change t.2 < m.store.len t.1; omega))
     (ht₀.trans le_sup_left) ?_
   intro m₁ hfr₁ ⟨hp₁, he⟩
   have he' : m₁.store.get t.1 t.2 = some (ell : 𝕜) := by

@@ -5,6 +5,7 @@ Authors: NLAlib contributors
 -/
 module
 
+public import NLAlib.Ops.FiniteCertificate
 public import NLAlib.Matrix.Factorizations.LU.ThresholdResources
 public import NLAlib.Matrix.Factorizations.DenseInputs
 public import NLAlib.Ops.RoutineFramed
@@ -85,7 +86,7 @@ noncomputable def algorithm (threshold : ℚ) (hτ : 0 < threshold) (hτ₁ : th
   apply (inputs threshold).certifyFramed (fun _ _ => factorThresholdSpec id threshold) work scratch
   · intro d hd X I hI
     obtain ⟨hs, hl, hc, hq⟩ := ScalarIndex.laws hI
-    exact factorThreshold_meets threshold hτ hτ₁ hs hc hl hq hM
+    exact factorThreshold_meets threshold hτ hτ₁ hs hc hl (ScalarIndex.isIndexCopy hI) hq hM
   · intro d hd A hA τ
     trivial
   · intro d hd
@@ -106,7 +107,7 @@ all extents and off-output cells are retained; closed work, span and fully charg
 memory bounds hold for the actual instruction tree. -/
 theorem algorithm_checked (threshold : ℚ) (hτ : 0 < threshold) (hτ₁ : threshold ≤ 1)
     (M : Machine ℝ) (hM : ExactModel id M) :
-    (inputs threshold).Checked (algorithm threshold hτ hτ₁ M hM) :=
-  (inputs threshold).checked_all _
+    (inputs threshold).ExecutionGuarantees (algorithm threshold hτ hτ₁ M hM) :=
+  (inputs threshold).executionGuarantees _
 
 end NLAlib.LU.ThresholdCertification

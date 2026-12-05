@@ -366,7 +366,8 @@ replay errors are absorbed by `NLAlib.SmallEig.smallEigReplay_le_omega`.
 A step in the proof of `NLAlib.SmallEig.SmallEigScratch.of_alloc`,
 `NLAlib.SmallEig.smallEigProg_tail_pwrites`, `NLAlib.SmallEig.smallEigProg_pwrites_schur`. -/
 theorem smallEigProg_core_pwrites {Mch : Machine ℝ} {I : Interp O Q ℝ} {u : ℝ}
-    (hS : IsScalar Mch I) (hM : StdModel u id Mch) (hL : IsIndexLit Mch I) {n : ℕ}
+    (hS : IsScalar Mch I) (hM : StdModel u id Mch) (hL : IsIndexLit Mch I)
+    (hcopy : IsIndexCopy I) {n : ℕ}
     (hNat : IsExactNatLit id Mch (n + 1)) (hQ : IsToNat id I) (hC : IsCmp id I)
     (hI : I.IsMeasurable) {win : O → List ℕ → ℕ} (hloc : ∀ o, I.TapeLocal o (win o))
     (hSmp : IsSample I) {law : ℕ → Measure ℝ} {sU sG : ℕ}
@@ -446,7 +447,8 @@ theorem smallEigProg_core_pwrites {Mch : Machine ℝ} {I : Interp O Q ℝ} {u : 
     have := sq_nonneg ω
     rw [h6]; linarith
   have hK' := smallEigCore_backwardError_le hb₁ hb₂ hn hu0 hδ hδS hφ hφ1 hu
-  have hfam := fun x : ι => (solveRoundedWith_pwrites (c := 2.25 * ω) (thr := qs.getD 6 0)
+  have hfam := fun x : ι => (solveRoundedWith_pwrites (hcopy := hcopy) (c := 2.25 * ω)
+    (thr := qs.getD 6 0)
       (a := w) (t := (L + 1, 0)) (p := p) (uo := ub) (f := (L, 0)) (U := x.1.2) hS hM hu0
       (by linarith) hL hNat hQ hC hI hloc _ hDn _ hLeaf hφD le_rfl le_rfl x.2.1.1
       x.2.1.2.1.choose_spec.choose_spec.1 x.2.1.2.1.choose_spec.choose_spec.2.1
@@ -518,7 +520,8 @@ the replay is within $(1 + 24\boldsymbol{u})^{(n+1)^2} - 1$ of its unitary. The 
 by their evaluations.
 A step in the proof of `NLAlib.SmallEig.smallEigProg_pwrites_schur`. -/
 theorem smallEigProg_tail_pwrites {Mch : Machine ℝ} {I : Interp O Q ℝ} {u : ℝ}
-    (hS : IsScalar Mch I) (hM : StdModel u id Mch) (hL : IsIndexLit Mch I) {n : ℕ} (hn0' : 1 ≤ n)
+    (hS : IsScalar Mch I) (hM : StdModel u id Mch) (hL : IsIndexLit Mch I)
+    (hcopy : IsIndexCopy I) {n : ℕ} (hn0' : 1 ≤ n)
     (hNat : IsExactNatLit id Mch (n + 1)) (hQ : IsToNat id I) (hC : IsCmp id I)
     (hI : I.IsMeasurable) {win : O → List ℕ → ℕ} (hloc : ∀ o, I.TapeLocal o (win o))
     (hSmp : IsSample I) {law : ℕ → Measure ℝ} {sU sG : ℕ}
@@ -568,7 +571,7 @@ theorem smallEigProg_tail_pwrites {Mch : Machine ℝ} {I : Interp O Q ℝ} {u : 
       SmallEigCoreClass nmax S δ φ c₁ c₂ H ∧
       IsTrackedUnitarySimilar ((1 + 24 * u) ^ ((n + 1) * (n + 1)) - 1) (5 * δ / 8) 1 M X H ∧
       SmallEigCoreReady qs w q o L H X μ) hI hloc (by positivity) ?_
-    (smallEigProg_core_pwrites hS hM hL hNat hQ hC hI hloc hSmp hDisk hU hG hb₁ hb₂ hn hδ hδS
+    (smallEigProg_core_pwrites hS hM hL hcopy hNat hQ hC hI hloc hSmp hDisk hU hG hb₁ hb₂ hn hδ hδS
       hφ hφ1 hu hd₄ ha₄)).mono (fun _ h => h) (by simp only [Bw, Bo]; fp_sub) (fun _ h => h)
       (by simp)
   refine PWrites.of_writes le_rfl fun μ τ ⟨hsc, hThv, E, V, d, hW, hE, hV, hAV, hκ, hgap⟩ => ?_
@@ -604,7 +607,8 @@ Shared by the trees of `NLAlib.Schur.denseSchurWith`, `NLAlib.Schur.denseSchur`,
 `NLAlib.ShiftedQR.roundedShQRSmallEig` and 2 more. -/
 theorem smallEigProg_pwrites_schur {Mch : Machine ℝ} {I : Interp O Q ℝ} {u : ℝ}
     {n : ℕ} (hS : IsScalar Mch I) (hM : StdModel u id Mch)
-    (hL : IsIndexLit Mch I) (hNat : IsExactNatLit id Mch (n + 1)) (hQ : IsToNat id I)
+    (hL : DimensionLiterals Mch I)
+    (hcopy : IsIndexCopy I) (hNat : IsExactNatLit id Mch (n + 1)) (hQ : IsToNat id I)
     (hC : IsCmp id I) (hI : I.IsMeasurable) {win : O → List ℕ → ℕ}
     (hloc : ∀ o, I.TapeLocal o (win o)) (hSmp : IsSample I) {law : ℕ → Measure ℝ} {sU sG : ℕ}
     (hDisk : IsPolarDiskSampler sU I) (hU : law sU = volume.restrict (Set.Icc 0 1))
@@ -685,8 +689,8 @@ theorem smallEigProg_pwrites_schur {Mch : Machine ℝ} {I : Interp O Q ℝ} {u :
     exact ⟨hsc.of_eqOff hfr (hnew hoL (by omega)).symm (hnew hqL (by omega)).symm,
       hW.of_eqOff hfr (hnew hwL (by omega)).symm, hTh₁⟩
   · -- the perturbation
-    refine ((ginibrePerturb_pwrites (O := O) (Q := Q) hS hM hL hSmp hG hA hB hb₁ hb₂ hδ hδS hφ hφ1
-      (hu.trans hred) hn hMS (a := w) (q := q)).mono_eqOff
+    refine ((ginibrePerturb_pwrites (O := O) (Q := Q) hS hM hL.scalar hSmp hG hA hB hb₁ hb₂ hδ
+      hδS hφ hφ1 (hu.trans hred) hn hMS (a := w) (q := q)).mono_eqOff
       (Pre' := fun μ => SmallEigScratch n L qs w q o μ ∧ HoldsMatrix w M μ.store ∧
         μ.store.get (L + 1) 0 = some (qs.getD 6 0)) ?_ ?_).in_frame rfl rfl ?_
     · rintro μ ⟨hsc, hW, -⟩
@@ -699,8 +703,8 @@ theorem smallEigProg_pwrites_schur {Mch : Machine ℝ} {I : Interp O Q ℝ} {u :
         hfr.keep (Store.readsOnly_get _ _ _) (hnew hwL (by omega)) hTh, hpost⟩
     · rintro μ ⟨⟨hlen₁, -, -, -, hwL, hqL, -⟩, -⟩
       simp [Mem.Live, hlen₁]; omega
-  · exact smallEigProg_tail_pwrites hS hM hL hn0' hNat hQ hC hI hloc hSmp hDisk hU hG hb₁ hb₂ hn
-      hMS hδ hδS hφ hφ1 hu rfl rfl rfl rfl rfl rfl rfl rfl
+  · exact smallEigProg_tail_pwrites hS hM hL hcopy hn0' hNat hQ hC hI hloc hSmp hDisk hU hG hb₁
+      hb₂ hn hMS hδ hδS hφ hφ1 hu rfl rfl rfl rfl rfl rfl rfl rfl
   · simp only [Bw, Bo]
     fp_sub
 
@@ -726,7 +730,8 @@ the backward errors $\delta/2 + \delta/8 + \delta/4$ add.
 Shared by the trees of `NLAlib.ShiftedQR.shqrSmallEigRoutine` and
 `NLAlib.SmallEig.smallEigRoutine`, on their scratch. -/
 theorem smallEigProg_pwrites {Mch : Machine ℝ} {I : Interp O Q ℝ} {u : ℝ}
-    {n : ℕ} (hS : IsScalar Mch I) (hM : StdModel u id Mch) (hL : IsIndexLit Mch I)
+    {n : ℕ} (hS : IsScalar Mch I) (hM : StdModel u id Mch) (hL : DimensionLiterals Mch I)
+    (hcopy : IsIndexCopy I)
     (hNat : IsExactNatLit id Mch (n + 1)) (hQ : IsToNat id I) (hC : IsCmp id I)
     (hI : I.IsMeasurable) {win : O → List ℕ → ℕ} (hloc : ∀ o, I.TapeLocal o (win o))
     (hSmp : IsSample I) {law : ℕ → Measure ℝ} {sU sG : ℕ}
@@ -742,7 +747,8 @@ theorem smallEigProg_pwrites {Mch : Machine ℝ} {I : Interp O Q ℝ} {u : ℝ}
       (Store.inBlock w.1 w.2 (2 * ((n + 1) * (n + 1))) ⊔
         Store.inBlock o.1 o.2 (2 * ((n + 1) * (n + 1)))) (SmallEigInput nmax S δ φ c₁ c₂ w q o M)
       (SmallEigSpectrum w o M δ) φ :=
-  (smallEigProg_pwrites_schur hS hM hL hNat hQ hC hI hloc hSmp hDisk hU hG hA hB hb₁ hb₂ hn hMS hδ
+  (smallEigProg_pwrites_schur hS hM hL hcopy hNat hQ hC hI hloc hSmp hDisk hU hG hA hB hb₁ hb₂
+    hn hMS hδ
     hδS hφ hφ1 hu w q
     o).mono (fun _ h => h) le_rfl (fun _ ⟨_, _, hP, hT, ht⟩ => smallEigSpectrum_of_tracked hP hT ht)
     le_rfl

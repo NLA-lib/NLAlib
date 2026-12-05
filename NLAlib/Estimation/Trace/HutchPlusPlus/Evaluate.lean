@@ -50,7 +50,7 @@ sketch and probes. All workspaces are explicit, with ordinary capacity and separ
 A fragment of `NLAlib.HutchPlusPlus.estimateRoutine`: run only inside its tree, on its
 operands and the buffers it allocates. -/
 theorem evaluate_writes (hS : IsScalar (RCLikeBlas.machine : Machine 𝕜) I)
-    (hB : RCLikeBlas.IsExact I) (hLit : IsIndexLit (RCLikeBlas.machine : Machine 𝕜) I)
+    (hB : RCLikeBlas.IsExact I) (hLit : IsDimensionCast (RCLikeBlas.machine : Machine 𝕜) I)
     {dataLength : ℕ → ℕ → ℕ}
     {matrix : (m n : ℕ) → List 𝕜 → Matrix (Fin m) (Fin n) 𝕜}
     (hI : StoredOperator.IsExact dataLength matrix I)

@@ -5,6 +5,7 @@ Authors: NLAlib contributors
 -/
 module
 
+public import NLAlib.Ops.FiniteCertificate
 public import NLAlib.Krylov.CG.HSPCG.Model
 public import NLAlib.Ops.RoutineProblem
 public import NLAlib.Krylov.CG.HSPCG.ZeroStart
@@ -180,12 +181,12 @@ interpretation satisfying the contracts of the model and every tape, the run of 
 from the supplied buffers succeeds within the scratch, the budget, the work, the span and the
 memory of the
 specification, and its final memory satisfies the output condition
-(`NLAlib.Ops.Inputs.Checked`). The matrix and the preconditioner are in no buffer:
+(`NLAlib.Ops.Inputs.ExecutionGuarantees`). The matrix and the preconditioner are in no buffer:
 they are reached only through the two product operations, and the work is counted in calls of
 them (`NLAlib.Krylov.CG.HSPCG.Certification.oracles`). -/
 theorem algorithm_checked (cost : Standard.Costing) (aw ap sw sp : List ℕ → ℕ) :
-    (inputs domain admitted supply).Checked
+    (inputs domain admitted supply).ExecutionGuarantees
       (algorithm domain admitted supply cost aw ap sw sp) :=
-  (inputs domain admitted supply).checked_all _
+  (inputs domain admitted supply).executionGuarantees _
 
 end NLAlib.Krylov.CG.HSPCG.Certification

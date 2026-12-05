@@ -32,7 +32,7 @@ Input blocks are read from actual columns and retained through disjoint scalar w
 A fragment of `NLAlib.HutchPlusPlus.estimateRoutine`: run only inside its tree, on its
 operands and the buffers it allocates. -/
 theorem accumulate_writes (hS : IsScalar (RCLikeBlas.machine : Machine 𝕜) I)
-    (hB : RCLikeBlas.IsExact I) (hLit : IsIndexLit (RCLikeBlas.machine : Machine 𝕜) I)
+    (hB : RCLikeBlas.IsExact I) (hLit : IsDimensionCast (RCLikeBlas.machine : Machine 𝕜) I)
     {n k ell : ℕ} {b c t out : ℕ × ℕ} (xs ys : ℕ → List 𝕜)
     (hl : m.Live [b, c, t, out])
     (hX : ∀ j < k + ell, m.store.readBlock b.1 (b.2 + n * j) n = some (xs j))

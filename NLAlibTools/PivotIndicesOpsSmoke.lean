@@ -23,7 +23,7 @@ namespace NLAlibTools.PivotIndicesOpsSmoke
 private def indexOnly : Interp (ScalarOp ⊕ IndexOp) Qry Float :=
   withQueries fun op => match op with
     | .inl o => {floatMachine.fn o with fn := fun _ _ _ => none}
-    | .inr .lit => floatMachine.indexFn
+    | .inr o => floatMachine.indexOperation o
 private def check (rows : ℕ) (hs expected : List Float) : Bool := Id.run do
   let n := hs.length
   let source := vals ([11, 13] ++ hs ++ [17])

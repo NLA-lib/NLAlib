@@ -61,7 +61,7 @@ premise. -/
 theorem signRoutine_meets {M : Machine K} (dec : K → ℝ) (mm : MatMulMap (K × K))
     (qr : QRMap (K × K)) (unif : K → Su → K) (normal : Sg → K × K) {I : Interp Op Tst K}
     (hS : IsScalar M I) (hC : IsCmp dec I)
-    (hMM : IsMatrixMul (EntryCodec.pair K) mm I) (hIndex : IsIndexLit M I)
+    (hMM : IsMatrixMul (EntryCodec.pair K) mm I) (hIndex : IsDimensionCast M I)
     (h01 : dec (M.lit 0) ≠ dec (M.lit 1)) :
     (signRoutine (Op := Op) (Tst := Tst) (Has.inj MatrixOp.mul)).Meets I
       (signSpec M dec mm qr unif normal) := by

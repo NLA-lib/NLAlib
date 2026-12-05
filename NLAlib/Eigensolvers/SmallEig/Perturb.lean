@@ -57,7 +57,7 @@ def ginibrePerturb (sG : ℕ) : Stmt O Q := ops% [N, nq] (A, Qw) → (A) {
   let G ← alloc (2 * (N * N));
   let Sc ← alloc 3;
   run (gaussDraws (O := O) (Q := Q) sG) [2 * (N * N)] (G);
-  call (Has.inj IndexOp.lit) [N] () → (Sc);
+  call (Has.inj IndexOp.toScalar) [N] () → (Sc);
   call (Has.inj ScalarOp.sqrt) [] (Sc) → (Sc);
   call (Has.inj ScalarOp.div) [] (Qw, Sc) → (Sc);
   call (Has.inj (ScalarOp.lit 1)) [] () → (Sc[1]);
@@ -175,7 +175,7 @@ square root, $\gamma' = \mathrm{fl}(\gamma/\mathrm{fl}(\sqrt N))$ in `Sc[0]`, an
 $\sqrt{1/2}$ in `Sc[1]`, written in the three cells of `Sc` only.
 A step in the proof of `ginibrePerturb_writes_word`. -/
 private theorem scalePrelude_writes {M : Machine ℝ} {I : Interp O Q ℝ} (hS : IsScalar M I)
-    (hL : IsIndexLit M I) {τ : Tape ℝ} {ρ : Env} {m : Mem ℝ} {F : Fp} {P : Mem ℝ → Prop}
+    (hL : IsDimensionCast M I) {τ : Tape ℝ} {ρ : Env} {m : Mem ℝ} {F : Fp} {P : Mem ℝ → Prop}
     {e : IExp} {N L : ℕ} {o₁ o₄ o₅ : Operand}
     {i₂ u₂ i₃ u₃ i₆ u₆ i₇ u₇ : List Operand} {next : Stmt O Q} {q : ℕ × ℕ} {γ : ℝ}
     (he : e.eval ρ.idx = some N) (h₁ : o₁.eval ρ = some (L + 1, 0))
@@ -194,7 +194,7 @@ private theorem scalePrelude_writes {M : Machine ℝ} {I : Interp O Q ℝ} (hS :
       m'.store.get (L + 1) 0 = some (M.div γ (M.sqrt (M.lit (N : ℚ)))) →
       m'.store.get (L + 1) 1 = some M.sqrtHalf → Writes .total I τ next ρ F P m') :
     Writes .total I τ
-      (.seq (.call (Has.inj IndexOp.lit) [e] [] [o₁])
+      (.seq (.call (Has.inj IndexOp.toScalar) [e] [] [o₁])
         (.seq (.call (Has.inj ScalarOp.sqrt) [] i₂ u₂)
           (.seq (.call (Has.inj ScalarOp.div) [] i₃ u₃)
             (.seq (.call (Has.inj (ScalarOp.lit 1)) [] [] [o₄])
@@ -204,7 +204,7 @@ private theorem scalePrelude_writes {M : Machine ℝ} {I : Interp O Q ℝ} (hS :
   have hsub : ∀ k < 3, Store.inBlock (L + 1) k 1 ≤ Store.inBlock (L + 1) 0 3 := fun k hk =>
     Fp.inBlock_le_inBlock (by pomega) (by pomega)
   have hle : ∀ k < 3, Store.inBlock (L + 1) k 1 ≤ F := fun k hk => (hsub k hk).trans hF
-  refine (writes_indexLit hL (m := m) (τ := τ) he h₁ (by pomega)).seq_le (hle 0 (by pomega)) ?_
+  refine (writes_dimensionCast hL (m := m) (τ := τ) he h₁ (by pomega)).seq_le (hle 0 (by pomega)) ?_
   rintro m₁ hf₁ ⟨hp₁, hg₁⟩
   refine (writes_call_un (hS .sqrt) h₂ h₂' trivial hg₁ rfl
     (by rw [hf₁.len_eq]; pomega)).seq_le (hle 0 (by pomega)) ?_
@@ -796,7 +796,7 @@ at the start position.
 Shared by the trees of `NLAlib.ShiftedQR.shqrSmallEigRoutine` and
 `NLAlib.SmallEig.smallEigRoutine`, on their scratch. -/
 theorem ginibrePerturb_writes_word {M : Machine ℝ} {I : Interp O Q ℝ} (hS : IsScalar M I)
-    (hL : IsIndexLit M I) (hSmp : IsSample I) {sG N nq : ℕ} {τ : Tape ℝ} {μ : Mem ℝ}
+    (hL : IsDimensionCast M I) (hSmp : IsSample I) {sG N nq : ℕ} {τ : Tape ℝ} {μ : Mem ℝ}
     {a q : ℕ × ℕ} {A : Matrix (Fin N) (Fin N) ℂ} {γ : ℝ} (hl : μ.Live [a, q])
     (hA : HoldsMatrix a A μ.store) (hq : μ.store.get q.1 q.2 = some γ) :
     Writes .total I τ (ginibrePerturb (O := O) (Q := Q) sG) (Env.frame [N, nq] [a, q, a])
@@ -857,7 +857,7 @@ $t_1, t_2$ = `NLAlib.SmallEig.smallEigGap`, `NLAlib.SmallEig.smallEigCond`.
 Shared by the trees of `NLAlib.ShiftedQR.shqrSmallEigRoutine` and
 `NLAlib.SmallEig.smallEigRoutine`, on their scratch. -/
 theorem ginibrePerturb_pwrites {M : Machine ℝ} {I : Interp O Q ℝ} {u : ℝ} (hS : IsScalar M I)
-    (hM : StdModel u id M) (hL : IsIndexLit M I) (hSmp : IsSample I) {law : ℕ → Measure ℝ}
+    (hM : StdModel u id M) (hL : IsDimensionCast M I) (hSmp : IsSample I) {law : ℕ → Measure ℝ}
     {sG : ℕ} (hG : law sG = gaussianReal 0 1) {c₁ c₂ : PolyLogTail} (hA : c₁.BoundsGinibreGap)
     (hB : c₂.BoundsGinibreCondition) (hb₁ : 0 < c₁.b) (hb₂ : 0 < c₂.b) {nmax : ℕ}
     {S δ φ : ℝ} (hδ : 0 < δ) (hδS : δ ≤ S) (hφ : 0 < φ) (hφ1 : φ ≤ 1)

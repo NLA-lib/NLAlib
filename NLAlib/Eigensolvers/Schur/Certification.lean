@@ -5,6 +5,7 @@ Authors: NLAlib contributors
 -/
 module
 
+public import NLAlib.Ops.FiniteCertificate
 public import NLAlib.Ops.Randomized
 public import NLAlib.Ops.RoutineProblem
 public import NLAlib.Eigensolvers.Schur.Completion
@@ -331,7 +332,7 @@ interpretation satisfying the contracts of the model and every tape, the run of 
 from the supplied buffers succeeds within the scratch, the budget, the work, the span and the
 memory of the
 specification, and its final memory satisfies the output condition
-(`NLAlib.Ops.Inputs.Checked`). The deterministic claim is termination within the
+(`NLAlib.Ops.Inputs.ExecutionGuarantees`). The deterministic claim is termination within the
 footprint only. The accuracy is a statement about the stages, with probability over the draws:
 for the dense instance it is `NLAlib.Schur.denseSchurClaim`. -/
 theorem schurPipeline_checked (sU : ℕ) (Nm Reg Red Core : Stmt SmallEigOp Tst)
@@ -350,11 +351,11 @@ theorem schurPipeline_checked (sU : ℕ) (Nm Reg Red Core : Stmt SmallEigOp Tst)
       (schurPipelineRoutine Nm Reg Red Core).Meets I
         (schurPipelineSpec (words (d 0) x.val.1.δ x.val.1.φ) (List.ofFn d))) :
     ((schurPipelineInputs Mch words sizes admitted).cast (schurPipelineRoutine Nm Reg Red Core)
-      rfl rfl).Checked
+      rfl rfl).ExecutionGuarantees
       (schurPipelineAlgorithm sU Nm Reg Red Core WNm WReg WRed WCore hNm hReg hRed hCore hwords
         ht hmeets) :=
   ((schurPipelineInputs Mch words sizes admitted).cast (schurPipelineRoutine Nm Reg Red Core)
-    rfl rfl).checked_all _
+    rfl rfl).executionGuarantees _
 
 end Generic
 
@@ -384,14 +385,14 @@ instrumented static counts of its four stages, $120(n + 1)^2$ for the Frobenius 
 (`NLAlib.Schur.size_stmtCost_frobNormStage_le`), $201(n + 1)^2$ for the Ginibre regularizer
 (`NLAlib.Schur.size_stmtCost_ginibrePerturb_le`), $2998(n + 1)^3$ for the reduction with its
 accumulated unitary (`NLAlib.Schur.size_stmtCost_hessenbergReduceQ_le`) and
-$380748(n + 1)^3(k + 1)^4(n_r + n_q + 1)(F + 1)(T + 1)^2$ for the rounded shifted QR core with the
+$381583(n + 1)^3(k + 1)^4(n_r + n_q + 1)(F + 1)(T + 1)^2$ for the rounded shifted QR core with the
 `SmallEig` leaf (`NLAlib.ShiftedQR.size_stmtCost_roundedShQRSchur_le`), and the glue
 $128(n + 2)^2$. Every primitive, test and structural instruction is counted at unit cost; the
 parameter words are supplied in the input and their computation is not charged. -/
 def denseSchurWork (d : Fin 6 → ℕ) : ℕ :=
   schurPipelineWork (fun d => 120 * (d 0 + 1) ^ 2) (fun d => 201 * (d 0 + 1) ^ 2)
     (fun d => 2998 * (d 0 + 1) ^ 3)
-    (fun d => 380748 * (d 0 + 1) ^ 3 * (d 3 + 1) ^ 4 * (d 1 + d 2 + 1) * (d 4 + 1) *
+    (fun d => 381583 * (d 0 + 1) ^ 3 * (d 3 + 1) ^ 4 * (d 1 + d 2 + 1) * (d 4 + 1) *
       (d 5 + 1) ^ 2) d
 
 /-- **The specification of the dense Schur solver** on the machine `Mch`:
@@ -403,7 +404,7 @@ noncomputable def denseSchurSpecification (Mch : Machine ℝ)
   schurPipelineSpecification Mch denseSchurParams denseSchurSizes admitted frobNormStage
     (ginibrePerturb sG) hessenbergReduceQ (roundedShQRSchur sG) (fun d => 120 * (d 0 + 1) ^ 2)
     (fun d => 201 * (d 0 + 1) ^ 2) (fun d => 2998 * (d 0 + 1) ^ 3)
-    (fun d => 380748 * (d 0 + 1) ^ 3 * (d 3 + 1) ^ 4 * (d 1 + d 2 + 1) * (d 4 + 1) *
+    (fun d => 381583 * (d 0 + 1) ^ 3 * (d 3 + 1) ^ 4 * (d 1 + d 2 + 1) * (d 4 + 1) *
       (d 5 + 1) ^ 2)
 
 -- The kernel evaluates the discipline over the whole tree; its recursion is deep.
@@ -430,7 +431,7 @@ theorem denseSchurProgram_wp {Mch : Machine ℝ} {admitted : ∃ d, SchurSizes M
         (schurFp (d 0) (0, 0) (2, 0) (3, 0)) m.store)
       ((denseSchurProblem Mch admitted).initial d x) := by
   obtain ⟨hNat, -⟩ := hd
-  obtain ⟨hS, hL, hC, hQ, hSmp, hDisk⟩ := smallEigModel_laws hI
+  obtain ⟨hS, hL, hcopy, hC, hQ, hSmp, hDisk⟩ := smallEigModel_laws hI
   have hin := schurPipelineProblem_initial_input (admitted := admitted)
     length_denseSchurParams d x
   have hl5 : ((denseSchurProblem Mch admitted).initial d x).Live
@@ -438,7 +439,8 @@ theorem denseSchurProgram_wp {Mch : Machine ℝ} {admitted : ∃ d, SchurSizes M
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hy
     rcases hy with rfl | rfl | rfl | rfl | rfl <;> simp)
   have hsz := schurPipelineProblem_sizes_eq d x
-  refine wp_frame ?_ ?_ hl5 (Wp.mono (denseSchur_completes (O := SmallEigOp) (Q := Tst)
+  refine wp_frame ?_ ?_ hl5 (Wp.mono (denseSchur_completes (hcopy := hcopy) (O := SmallEigOp)
+    (Q := Tst)
     (sG := sG) hS hL hNat hQ hC hSmp hDisk hin τ) fun _ h => h.1)
   · have h := fun i => (congrFun hsz i).symm
     simp [Program.environment, IExp.evalList, IExp.eval, denseSchurDims, denseSchurDimsWith,
@@ -450,7 +452,8 @@ words of a matrix of order $n + 1$ and the words `NLAlib.Schur.denseSchurParams`
 dimensions of `NLAlib.Schur.denseSchurDims`, it terminates on every tape and writes only the
 matrix, the accumulator and the flag (`NLAlib.Schur.denseSchur_completes`, no rounding model). -/
 theorem denseSchurRoutine_meets {Mch : Machine ℝ} {I : Interp SmallEigOp Tst ℝ} {n : ℕ}
-    (hS : IsScalar Mch I) (hL : IsIndexLit Mch I) (hNat : IsExactNatLit id Mch (n + 1))
+    (hS : IsScalar Mch I) (hL : DimensionLiterals Mch I)
+    (hcopy : IsIndexCopy I) (hNat : IsExactNatLit id Mch (n + 1))
     (hQ : IsToNat id I) (hC : IsCmp id I) (hSmp : IsSample I) {sU sG : ℕ}
     (hDisk : IsPolarDiskSampler sU I) {δ φ : ℝ} :
     (schurPipelineRoutine frobNormStage (ginibrePerturb sG) hessenbergReduceQ
@@ -474,7 +477,7 @@ theorem denseSchurRoutine_meets {Mch : Machine ℝ} {I : Interp SmallEigOp Tst �
     simp only [Mem.room_cons, Mem.room_nil, and_true]
     exact ⟨hroom.1, Store.le_len_of_readBlock hps (by rw [hlen, List.length_cons]; omega),
       hroom.2.1, hroom.2.2⟩
-  have hT := denseSchur_completes (sG := sG) hS hL hNat hQ hC hSmp hDisk hin τ
+  have hT := denseSchur_completes (hcopy := hcopy) (sG := sG) hS hL hNat hQ hC hSmp hDisk hin τ
   refine (hT.in_frame (ρ := Env.frame [n', (denseSchurRegParams n' δ φ).length,
     (denseSchurThreshold n' δ φ ::
       (denseSchurShQRParams n' δ φ ++ denseSchurLeafParams n' δ φ)).length,
@@ -503,8 +506,9 @@ noncomputable def denseSchurAlgorithm (Mch : Machine ℝ)
     (fun d => size_stmtCost_roundedShQRSchur_le sG (d 0) (d 2) (d 3) (d 4) (d 5) (d 1))
     length_denseSchurParams (denseSchurProgram_wellTyped sG)
     (fun d hd x _ hI => by
-      obtain ⟨hS, hL, hC, hQ, hSmp, hDisk⟩ := smallEigModel_laws hI
-      have h := denseSchurRoutine_meets (sG := sG) (n := d 0) (δ := x.val.1.δ) (φ := x.val.1.φ)
+      obtain ⟨hS, hL, hcopy, hC, hQ, hSmp, hDisk⟩ := smallEigModel_laws hI
+      have h := denseSchurRoutine_meets (hcopy := hcopy) (sG := sG) (n := d 0) (δ := x.val.1.δ)
+        (φ := x.val.1.φ)
         hS hL hd.1 hQ hC hSmp hDisk
       have hsz := fun i => congrFun (schurPipelineProblem_sizes_eq d x) i
       have hdims : d 0 :: (denseSchurDims (d 0) x.val.1.δ x.val.1.φ).tail = List.ofFn d := by
@@ -551,10 +555,11 @@ theorem denseSchur_algorithm_measureReal_not_accepts_le {Mch : Machine ℝ}
         SchurOutput (0, 0) (2, 0) (3, 0) x.val.1.matrix x.val.1.δ
           (58 * denseSchurRotations (d 0) x.val.1.δ x.val.1.φ * u) m} ≤ x.val.1.φ := by
   have := hξ.isProbabilityMeasure
-  obtain ⟨hS, hL, hC, hQ, hSmp, hDisk⟩ := smallEigModel_laws hI
+  obtain ⟨hS, hL, hcopy, hC, hQ, hSmp, hDisk⟩ := smallEigModel_laws hI
   have hin := schurPipelineProblem_initial_input (admitted := admitted)
     length_denseSchurParams d x
-  have hT := denseSchur_measureReal_not_schur_le (O := SmallEigOp) (Q := Tst) (sG := sG) hS hM
+  have hT := denseSchur_measureReal_not_schur_le (hcopy := hcopy) (O := SmallEigOp) (Q := Tst)
+    (sG := sG) hS hM
     hL hd.1 hQ hC hIm hloc hSmp hDisk hU hG hδ hδ1 hφ hφ1 hu hin hξ
   refine (denseSchurAlgorithm Mch admitted sU sG).measureReal_not_accepts_le_of_wp hd x
     I hI P ξ _ ?_
@@ -577,17 +582,18 @@ interpretation satisfying the contracts of the model and every tape, the run of 
 from the supplied buffers succeeds within the scratch, the budget, the work, the span and the
 memory of the
 specification, and its final memory satisfies the output condition
-(`NLAlib.Ops.Inputs.Checked`). The deterministic claim is termination within the
+(`NLAlib.Ops.Inputs.ExecutionGuarantees`). The deterministic claim is termination within the
 footprint only; the accuracy of the stored Schur form holds with probability over the draws:
 `NLAlib.Schur.denseSchurClaim`. -/
 theorem denseSchur_checked (Mch : Machine ℝ)
     (admitted : ∃ d, SchurSizes Mch denseSchurSizes d) (sU sG : ℕ) :
     ((schurPipelineInputs Mch denseSchurParams denseSchurSizes admitted).cast
       (schurPipelineRoutine frobNormStage (ginibrePerturb sG) hessenbergReduceQ
-        (roundedShQRSchur sG)) rfl rfl).Checked (denseSchurAlgorithm Mch admitted sU sG) :=
+        (roundedShQRSchur sG)) rfl rfl).ExecutionGuarantees
+      (denseSchurAlgorithm Mch admitted sU sG) :=
   ((schurPipelineInputs Mch denseSchurParams denseSchurSizes admitted).cast
     (schurPipelineRoutine frobNormStage (ginibrePerturb sG) hessenbergReduceQ
-      (roundedShQRSchur sG)) rfl rfl).checked_all _
+      (roundedShQRSchur sG)) rfl rfl).executionGuarantees _
 
 /-! ### The randomized claim -/
 

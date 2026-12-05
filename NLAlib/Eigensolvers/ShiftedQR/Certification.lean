@@ -5,6 +5,7 @@ Authors: NLAlib contributors
 -/
 module
 
+public import NLAlib.Ops.FiniteCertificate
 public import NLAlib.Eigensolvers.ShiftedQR.StepProgram
 
 /-!
@@ -67,9 +68,9 @@ interpretation satisfying the contracts of the model and every tape, the run of 
 from the supplied buffers succeeds within the scratch, the budget, the work, the span and the
 memory of the
 specification, and its final memory satisfies the output condition
-(`NLAlib.Ops.Inputs.Checked`). Every matrix and shift is admitted. -/
+(`NLAlib.Ops.Inputs.ExecutionGuarantees`). Every matrix and shift is admitted. -/
 theorem step_checked (M : Machine ℝ) (hE : ExactModel id M) :
-    stepInputs.Checked (stepAlgorithm M hE) :=
-  stepInputs.checked_all _
+    stepInputs.ExecutionGuarantees (stepAlgorithm M hE) :=
+  stepInputs.executionGuarantees _
 
 end NLAlib.ShiftedQR

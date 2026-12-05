@@ -6,6 +6,11 @@ Authors: NLAlib contributors
 module
 
 public meta import NLAlib.Ops.Tools.Lint
+public import NLAlib.Ops.Profiles.DecodedScalarInteger
+public import NLAlib.Ops.TypedValueMap
+public import NLAlib.Ops.Profiles.DenseInteger
+public import NLAlib.Ops.Logic.TypedRoutine
+public import NLAlib.Ops.Logic.StoredIndex
 public import NLAlib.Ops.Blas.Absolute
 public import NLAlib.Ops.Blas.MaxAbs
 public import NLAlib.Ops.Blas.MatrixMultiplyExact
@@ -17,6 +22,7 @@ public import NLAlib.Ops.Blas.MatrixUpdate
 public import NLAlib.Ops.Blas.DiagonalCopy
 public import NLAlib.Ops.Blas.ScalarProductRoutine
 public import NLAlib.Ops.Blas.StridedCopy
+public import NLAlib.Ops.IntegerMemory
 public import NLAlib.Ops.Logic.ColumnSuffix
 public import NLAlib.Ops.Logic.EntryRow
 public import NLAlib.Ops.Logic.MatrixView
@@ -70,6 +76,7 @@ public import NLAlib.Ops.Examples.FixedPoint
 public import NLAlib.Ops.IndexDegrees
 public import NLAlib.Ops.ContextWork
 public import NLAlib.Ops.PolynomialWork
+public import NLAlib.Ops.ScratchFormat
 public import NLAlib.Ops.WeightEnvelope
 public import NLAlib.Ops.Profiles.Dense
 public import NLAlib.Ops.Profiles.DenseWeight
@@ -159,6 +166,7 @@ public import NLAlib.Ops.Profiles.StoredDense
 public import NLAlib.Ops.Profiles.ContextLinear
 public import NLAlib.Ops.Profiles.ExactBlas
 public import NLAlib.Ops.Profiles.RealStar
+public import NLAlib.Ops.Profiles.ScalarInteger
 public import NLAlib.Ops.Profiles.ScalarOnly
 public import NLAlib.Ops.Profiles.StoredScalar
 public import NLAlib.Ops.Blas.DotFunction
@@ -189,6 +197,14 @@ public import NLAlib.Ops.Reference.Probability
 public import NLAlib.Ops.Profiles.ContextLinearGuarded
 public import NLAlib.Ops.Profiles.ContextLinearRoundedGuarded
 public import NLAlib.Ops.Profiles.StandardOracles
+public import NLAlib.Ops.TypedMemory
+public import NLAlib.Ops.Blas.BoundedStridedCopy
+public import NLAlib.Ops.BoundedLaunch
+public import NLAlib.Ops.BoundedReplay
+public import NLAlib.Ops.BoundedStraight
+public import NLAlib.Ops.FiniteCertificate
+public import NLAlib.Ops.Profiles.BoundedFunctional
+public import NLAlib.Ops.ValueMap
 
 /-!
 # Conditional headline guidance over imported Ops modules

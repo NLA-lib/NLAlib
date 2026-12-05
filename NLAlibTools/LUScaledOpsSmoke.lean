@@ -27,7 +27,7 @@ private def interpreter (rejectMul : Bool) : Interp (ScalarOp ⊕ IndexOp) Qry F
     | .inl o => if o == .div || (rejectMul && o == .mul) then
         {floatMachine.fn o with fn := fun _ _ _ => none}
       else floatMachine.fn o
-    | .inr .lit => floatMachine.indexFn
+    | .inr o => floatMachine.indexOperation o
 
 private def scales (m n : ℕ) (a expected : List Float) : Bool := Id.run do
   let cells := vals ([11] ++ a ++ [13, 17]) ++ blank m ++ vals [19]
@@ -95,7 +95,7 @@ private def factorInterpreter (rejectMulDiv : Bool := false) :
   withQueries fun op => match op with
     | .inl o => if rejectMulDiv && (o == .div || o == .mul) then
         {floatMachine.fn o with fn := fun _ _ _ => none} else floatMachine.fn o
-    | .inr .lit => floatMachine.indexFn
+    | .inr o => floatMachine.indexOperation o
 
 private def replay (n : ℕ) (hs : List Float) : List ℕ :=
   (List.range n).foldl (fun order k =>

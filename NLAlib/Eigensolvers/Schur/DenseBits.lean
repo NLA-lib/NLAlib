@@ -929,12 +929,12 @@ theorem logb_inv_uDenseSchur_le : ∃ c₁ c₂ : ℝ, ∀ {n : ℕ} {δ φ : �
   exact h'
 
 /-- The factor of the static count at two tolerances: there is a constant $C \ge 0$ with
-$384547(n + 1)^3(k + 1)^4(n_r + n_q + 1)(F + 1)(T + 1)^2 \le C(n + 1)^3L^9(\log_2 L + 1)^6$,
+$385382(n + 1)^3(k + 1)^4(n_r + n_q + 1)(F + 1)(T + 1)^2 \le C(n + 1)^3L^9(\log_2 L + 1)^6$,
 $L = \log_2(4(n + 1)/(\min(\delta_R, \delta_C)\varphi))$, at the words and caps of
 `NLAlib.Schur.denseSchurDimsAt`. -/
 theorem denseSchurAt_work_factor_le : ∃ C : ℝ, 0 ≤ C ∧ ∀ {n : ℕ} {δR δC φ : ℝ}, 0 < δR →
     δR ≤ 1 → 0 < δC → δC ≤ 1 → 0 < φ → φ ≤ 1 →
-    384547 * ((n : ℝ) + 1) ^ 3 * ((denseSchurDegree n δR φ : ℝ) + 1) ^ 4 *
+    385382 * ((n : ℝ) + 1) ^ 3 * ((denseSchurDegree n δR φ : ℝ) + 1) ^ 4 *
         (((denseSchurRegParams n δR φ).length : ℝ) +
           (denseSchurThresholdAt n δR δC φ :: (denseSchurShQRParamsAt n δR δC φ ++
             denseSchurLeafParamsAt n δR δC φ)).length + 1) *
@@ -942,7 +942,7 @@ theorem denseSchurAt_work_factor_le : ∃ C : ℝ, 0 ≤ C ∧ ∀ {n : ℕ} {δ
       C * ((n : ℝ) + 1) ^ 3 * logb 2 (4 * (n + 1) / (min δR δC * φ)) ^ 9 *
         (logb 2 (logb 2 (4 * (n + 1) / (min δR δC * φ))) + 1) ^ 6 := by
   obtain ⟨K, hK0, hK⟩ := denseSchurAt_caps_le
-  refine ⟨384547 * 426707 * (K + 1) ^ 4 * (K + 1) * (K * (K + 1) + 1) ^ 2, by positivity,
+  refine ⟨385382 * 426707 * (K + 1) ^ 4 * (K + 1) * (K * (K + 1) + 1) ^ 2, by positivity,
     fun {n δR δC φ} hδR hδR1 hδC hδC1 hφ hφ1 => ?_⟩
   obtain ⟨hL2, hk, hF, hT⟩ := hK (n := n) hδR hδR1 hδC hδC1 hφ hφ1
   clear hK
@@ -985,11 +985,11 @@ theorem denseSchurAt_work_factor_le : ∃ C : ℝ, 0 ≤ C ∧ ∀ {n : ℕ} {δ
     linarith
   have hq : (nr : ℝ) + nq + 1 ≤ 426707 := by rw [hnr]; linarith
   have hN : (0 : ℝ) ≤ ((n : ℝ) + 1) ^ 3 := by positivity
-  calc 384547 * ((n : ℝ) + 1) ^ 3 * ((k : ℝ) + 1) ^ 4 * ((nr : ℝ) + nq + 1) * ((F : ℝ) + 1) *
+  calc 385382 * ((n : ℝ) + 1) ^ 3 * ((k : ℝ) + 1) ^ 4 * ((nr : ℝ) + nq + 1) * ((F : ℝ) + 1) *
         ((T : ℝ) + 1) ^ 2
-      ≤ 384547 * ((n : ℝ) + 1) ^ 3 * ((K + 1) * (L * ℓ)) ^ 4 * 426707 * ((K + 1) * L) *
+      ≤ 385382 * ((n : ℝ) + 1) ^ 3 * ((K + 1) * (L * ℓ)) ^ 4 * 426707 * ((K + 1) * L) *
         ((K * (K + 1) + 1) * (L ^ 2 * ℓ)) ^ 2 := by gcongr
-    _ = 384547 * 426707 * (K + 1) ^ 4 * (K + 1) * (K * (K + 1) + 1) ^ 2 *
+    _ = 385382 * 426707 * (K + 1) ^ 4 * (K + 1) * (K * (K + 1) + 1) ^ 2 *
         ((n : ℝ) + 1) ^ 3 * L ^ 9 * ℓ ^ 6 := by ring
 
 section Count

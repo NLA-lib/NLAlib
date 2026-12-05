@@ -37,7 +37,7 @@ local instance instInhabitedFinish : Inhabited 𝕜 := ⟨0⟩
 
 private theorem evaluation_writes_workspace
     (hS : IsScalar (RCLikeBlas.machine : Machine 𝕜) I) (hB : RCLikeBlas.IsExact I)
-    (hLit : IsIndexLit (RCLikeBlas.machine : Machine 𝕜) I)
+    (hLit : IsDimensionCast (RCLikeBlas.machine : Machine 𝕜) I)
     (hI : StoredOperator.IsExact dataLength matrix I)
     {n k ell : ℕ} {data b out : ℕ × ℕ} {t : ℕ} {m : Mem 𝕜} (as : List 𝕜)
     (S : Matrix (Fin n) (Fin k) 𝕜) (G : Matrix (Fin n) (Fin ell) 𝕜)
@@ -92,7 +92,7 @@ A fragment of `NLAlib.HutchPlusPlus.estimateRoutine`: run only inside its tree, 
 operands and the buffers it allocates. -/
 theorem finish_writes
     (hS : IsScalar (RCLikeBlas.machine : Machine 𝕜) I) (hB : RCLikeBlas.IsExact I)
-    (hLit : IsIndexLit (RCLikeBlas.machine : Machine 𝕜) I)
+    (hLit : IsDimensionCast (RCLikeBlas.machine : Machine 𝕜) I)
     (hI : StoredOperator.IsExact dataLength matrix I)
     {n k ell : ℕ} {data b out : ℕ × ℕ} {m : Mem 𝕜} (as : List 𝕜)
     (S : Matrix (Fin n) (Fin k) 𝕜) (G : Matrix (Fin n) (Fin ell) 𝕜)

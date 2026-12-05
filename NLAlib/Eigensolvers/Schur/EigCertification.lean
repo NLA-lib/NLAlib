@@ -5,6 +5,7 @@ Authors: NLAlib contributors
 -/
 module
 
+public import NLAlib.Ops.FiniteCertificate
 public import NLAlib.Eigensolvers.Schur.Certification
 public import NLAlib.Eigensolvers.Schur.DenseEig
 
@@ -207,7 +208,8 @@ theorem schurPipelineWith_completes_pair [Has IndexOp O] [Has CmpTst Q] {Mch : M
 machine, and stores a pair (`NLAlib.Schur.denseSchur_completes` with the pair). -/
 theorem denseSchurAt_completes_pair [Has IndexOp O] [Has SampleOp O] [Has DiskSampleOp O]
     [Has CmpTst Q] [Has IdxTst Q] {Mch : Machine ℝ} {I : Interp O Q ℝ} {n : ℕ}
-    (hS : IsScalar Mch I) (hL : IsIndexLit Mch I) (hNat : IsExactNatLit id Mch (n + 1))
+    (hS : IsScalar Mch I) (hL : DimensionLiterals Mch I)
+    (hcopy : IsIndexCopy I) (hNat : IsExactNatLit id Mch (n + 1))
     (hQ : IsToNat id I) (hC : IsCmp id I) (hSmp : IsSample I) {sU sG : ℕ}
     (hDisk : IsPolarDiskSampler sU I) {A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ} {δR δC φ : ℝ}
     {a p uo f : ℕ × ℕ} {μ : Mem ℝ}
@@ -226,7 +228,7 @@ theorem denseSchurAt_completes_pair [Has IndexOp O] [Has SampleOp O] [Has DiskSa
         (Env.frame [n + 1, (denseSchurRegParams n δR φ).length] [a, q, a])
         (Store.inBlock a.1 a.2 (2 * ((n + 1) * (n + 1))))
         (fun μ' => ∃ A' : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ, HoldsMatrix a A' μ'.store) μ :=
-    fun A hA hq hl _ => (SmallEig.ginibrePerturb_writes_word hS hL hSmp hl hA
+    fun A hA hq hl _ => (SmallEig.ginibrePerturb_writes_word hS hL.scalar hSmp hl hA
       (Store.get_of_readBlock hq (j := 0) (by simp [denseSchurRegParams,
         SmallEig.length_smallEigParams]) 0)).mono le_rfl fun _ _ h => ⟨_, h.2⟩
   have hCore : CompletingSchurCore (denseSchurDegree n δR φ) (denseSchurCapAt n δR δC φ)
@@ -242,10 +244,10 @@ theorem denseSchurAt_completes_pair [Has IndexOp O] [Has SampleOp O] [Has DiskSa
       (shqrSmallEigFailure n (2 * denseSchurB n δR φ) (denseSchurΓ n δR φ / 2) 8
         (denseSchurDelta n δC) (φ / 2)) ginibreGapTail ginibreConditionTail
     intro n' a p uo f tape μ H U hn hHU hp hl hf ha
-    exact roundedShQRSchurWith_completing (B := 2 * denseSchurB n δR φ)
+    exact roundedShQRSchurWith_completing (hcopy := hcopy) (B := 2 * denseSchurB n δR φ)
       (Γ := denseSchurΓ n δR φ / 2) (S := 8) (δ := denseSchurDelta n δC) (φ := φ / 2)
       hS hL hNat hQ hC hDisk rfl
-      (smallEigProg_completes (kmax := min (denseSchurDegree n δR φ) (n + 1)) hS hL
+      (smallEigProg_completes (hcopy := hcopy) (kmax := min (denseSchurDegree n δR φ) (n + 1)) hS hL
         (hNat.mono (min_le_right _ _)) hC hQ hSmp hDisk (smallEigCaps_smallEigParams _ _ _ _ _ _)
         h12.ge) h12 H U hn hHU hp hl hf ha
   exact schurPipelineWith_completes_pair hS hL hNat hC (frobNormStage_completing hS (n + 1)) hReg
@@ -608,12 +610,12 @@ noncomputable abbrev denseEigProblem (Mch : Machine ℝ)
 
 /-- **The work (and span) of the dense eigensolver** at the sizes
 $(n, n_r, n_q, k, F, T, n_e)$ = `d`: `NLAlib.Schur.eigSolverWork` of the dense Schur solver's
-$384547(n + 1)^3(k + 1)^4(n_r + n_q + 1)(F + 1)(T + 1)^2$ (`NLAlib.Schur.denseSchur_work_le`) and
+$385382(n + 1)^3(k + 1)^4(n_r + n_q + 1)(F + 1)(T + 1)^2$ (`NLAlib.Schur.denseSchur_work_le`) and
 the stage's $10^4(n + 1)^3$ (`NLAlib.Schur.size_stmtCost_triEigvecStage_le`). Every primitive,
 test and structural instruction is counted at unit cost; the parameter words are supplied in the
 input. -/
 def denseEigWork (d : Fin 7 → ℕ) : ℕ :=
-  eigSolverWork (fun d => 384547 * (d 0 + 1) ^ 3 * (d 3 + 1) ^ 4 * (d 1 + d 2 + 1) *
+  eigSolverWork (fun d => 385382 * (d 0 + 1) ^ 3 * (d 3 + 1) ^ 4 * (d 1 + d 2 + 1) *
     (d 4 + 1) * (d 5 + 1) ^ 2) (fun d => 10000 * (d 0 + 1) ^ 3) d
 
 /-- **The specification of the dense eigensolver** on the machine `Mch`. -/
@@ -622,7 +624,7 @@ noncomputable def denseEigSpecification (Mch : Machine ℝ)
     Specification SmallEigOp Tst (denseEigProblem Mch admitted) :=
   eigSolverSpecification Mch denseEigSchurParams denseEigStageParams denseEigSizes admitted
     (denseSchur sG) triEigvecStage
-    (fun d => 384547 * (d 0 + 1) ^ 3 * (d 3 + 1) ^ 4 * (d 1 + d 2 + 1) * (d 4 + 1) *
+    (fun d => 385382 * (d 0 + 1) ^ 3 * (d 3 + 1) ^ 4 * (d 1 + d 2 + 1) * (d 4 + 1) *
       (d 5 + 1) ^ 2) (fun d => 10000 * (d 0 + 1) ^ 3)
 
 -- The kernel evaluates the discipline over the whole tree; its recursion is deep.
@@ -653,7 +655,8 @@ sizes `NLAlib.Schur.denseEigSizes`, it terminates on every tape and writes only 
 accumulator, the eigenvectors and the flag (`NLAlib.Schur.eigSolverWith_completes_of_pair` with
 `NLAlib.Schur.triEigvecStage_completes`; no rounding model). -/
 theorem denseEigRoutine_meets {Mch : Machine ℝ} {I : Interp SmallEigOp Tst ℝ} {n : ℕ}
-    (hS : IsScalar Mch I) (hL : IsIndexLit Mch I) (hNat : IsExactNatLit id Mch (n + 1))
+    (hS : IsScalar Mch I) (hL : DimensionLiterals Mch I)
+    (hcopy : IsIndexCopy I) (hNat : IsExactNatLit id Mch (n + 1))
     (hQ : IsToNat id I) (hC : IsCmp id I) (hSmp : IsSample I) {sU sG : ℕ}
     (hDisk : IsPolarDiskSampler sU I) {δ φ : ℝ} :
     (eigSolverRoutine (denseSchur sG) triEigvecStage).Meets I
@@ -695,8 +698,9 @@ theorem denseEigRoutine_meets {Mch : Machine ℝ} {I : Interp SmallEigOp Tst ℝ
       (denseSchurShQRParamsAt n' δ (denseEigCoreDelta n' δ φ) φ ++
         denseSchurLeafParamsAt n' δ (denseEigCoreDelta n' δ φ) φ)).length)
     (k := denseSchurDegree n' δ φ) (F := denseSchurCapAt n' δ (denseEigCoreDelta n' δ φ) φ)
-    (T := denseSchurLeafCapAt n' δ (denseEigCoreDelta n' δ φ) φ) hL hC
-    (fun hin' => denseSchurAt_completes_pair (O := SmallEigOp) (Q := Tst) (sG := sG)
+    (T := denseSchurLeafCapAt n' δ (denseEigCoreDelta n' δ φ) φ) hL.index hC
+    (fun hin' => denseSchurAt_completes_pair (hcopy := hcopy) (O := SmallEigOp) (Q := Tst)
+      (sG := sG)
       (δR := δ) (δC := denseEigCoreDelta n' δ φ) (φ := φ) hS hL hNat hQ hC hSmp hDisk hin' _)
     (triEigvecStage_completes hS hL hC (n' + 1) _) hin τ
   refine (hT.in_frame (ρ := Env.frame [n', (denseSchurRegParams n' δ φ).length,
@@ -728,8 +732,9 @@ noncomputable def denseEigAlgorithm (Mch : Machine ℝ)
     (fun d x => eigSolverSpec (denseEigSchurParams (d 0) x.δ x.φ)
       (denseEigStageParams (d 0) x.δ x.φ) (List.ofFn d))
     (fun d hd x _ hI => by
-      obtain ⟨hS, hL, hC, hQ, hSmp, hDisk⟩ := smallEigModel_laws hI
-      have h := denseEigRoutine_meets (sG := sG) (n := d 0) (δ := x.val.1.δ) (φ := x.val.1.φ)
+      obtain ⟨hS, hL, hcopy, hC, hQ, hSmp, hDisk⟩ := smallEigModel_laws hI
+      have h := denseEigRoutine_meets (hcopy := hcopy) (sG := sG) (n := d 0) (δ := x.val.1.δ)
+        (φ := x.val.1.φ)
         hS hL hd.1 hQ hC hSmp hDisk
       rw [eigSolverProblem_sizes_eq d x] at h
       exact h)
@@ -803,10 +808,11 @@ theorem denseEig_algorithm_measureReal_not_accepts_le {Mch : Machine ℝ}
           (2 * √((d 0 : ℝ) + 1) * denseSchurB (d 0) x.val.1.δ x.val.1.φ)
           (denseSchurΓ (d 0) x.val.1.δ x.val.1.φ / 4) m} ≤ x.val.1.φ := by
   have := hξ.isProbabilityMeasure
-  obtain ⟨hS, hL, hC, hQ, hSmp, hDisk⟩ := smallEigModel_laws hI
+  obtain ⟨hS, hL, hcopy, hC, hQ, hSmp, hDisk⟩ := smallEigModel_laws hI
   have hin := eigSolverProblem_initial_input (admitted := admitted)
     length_denseEigSchurParams length_denseEigStageParams d x
-  have hT := denseEig_measureReal_not_eig_le (O := SmallEigOp) (Q := Tst) (sG := sG) hS hM
+  have hT := denseEig_measureReal_not_eig_le (hcopy := hcopy) (O := SmallEigOp) (Q := Tst)
+    (sG := sG) hS hM
     hL hd.1 hQ hC hIm hloc hSmp hDisk hU hG hδ hδ1 hφ hφ1 hu hin hξ
   refine (denseEigAlgorithm Mch admitted sU sG).measureReal_not_accepts_le_of_wp hd x
     I hI P ξ _ ?_
@@ -894,15 +900,16 @@ theorem denseEig_algorithm_measureReal_not_decomposition_le {Mch : Machine ℝ}
 interpretation satisfying the contracts of the model and every tape, the run of the fixed program
 from the supplied buffers succeeds within the scratch, the budget, the work, the span and the
 memory of the specification, and writes only the matrix, the accumulator, the eigenvectors and the
-flag (`NLAlib.Ops.Inputs.Checked`). That it stores an approximate eigendecomposition with
+flag (`NLAlib.Ops.Inputs.ExecutionGuarantees`).
+That it stores an approximate eigendecomposition with
 probability at least $1 - \varphi$ is `NLAlib.Schur.denseEigClaim`. -/
 theorem denseEig_checked (Mch : Machine ℝ) (admitted : ∃ d, EigSizes Mch denseEigSizes d)
     (sU sG : ℕ) :
     ((eigSolverInputs Mch denseEigSchurParams denseEigStageParams denseEigSizes admitted).cast
-      (eigSolverRoutine (denseSchur sG) triEigvecStage) rfl rfl).Checked
+      (eigSolverRoutine (denseSchur sG) triEigvecStage) rfl rfl).ExecutionGuarantees
       (denseEigAlgorithm Mch admitted sU sG) :=
   ((eigSolverInputs Mch denseEigSchurParams denseEigStageParams denseEigSizes admitted).cast
-    (eigSolverRoutine (denseSchur sG) triEigvecStage) rfl rfl).checked_all _
+    (eigSolverRoutine (denseSchur sG) triEigvecStage) rfl rfl).executionGuarantees _
 
 /-! ### The randomized claim -/
 

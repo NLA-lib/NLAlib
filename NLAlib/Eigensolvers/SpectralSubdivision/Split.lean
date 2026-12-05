@@ -101,14 +101,14 @@ def projectorRank : Tree := ops% [m] (P) → (rank, bad) {
   run PairMatrix.traceReRoutine [m] (P, t);
   call (Has.inj (ScalarOp.lit (1 / 3))) [] () → (t[1]);
   call (Has.inj ScalarOp.neg) [] (t[1]) → (t[2]);
-  call (Has.inj (ScalarOp.lit 0)) [] () → (rank);
+  call (Has.inj IndexOp.lit) [0] () → (rank);
   call (Has.inj (ScalarOp.lit 1)) [] () → (bad);
   for r < m + 1 {
-    call (Has.inj IndexOp.lit) [r] () → (t[3]);
+    call (Has.inj IndexOp.toScalar) [r] () → (t[3]);
     call (Has.inj ScalarOp.sub) [] (t, t[3]) → (t[4]);
     if (Has.inj CmpTst.le) [] (t[2], t[4]) {
       if (Has.inj CmpTst.le) [] (t[4], t[1]) {
-        call (Has.inj ScalarOp.copy) [] (t[3]) → (rank);
+        call (Has.inj IndexOp.lit) [r] () → (rank);
         call (Has.inj (ScalarOp.lit 0)) [] () → (bad)
       } else { skip }
     } else { skip }
@@ -121,7 +121,7 @@ def splitBlock : Tree := ops% [n, lo, m, axis, steps] (S, center, bad) → (Z, r
   let Y ← alloc (2 * m * m);
   let P ← alloc (2 * m * m);
   run PairMatrix.identityRoutine [m] (Z);
-  call (Has.inj (ScalarOp.lit 0)) [] () → (rank);
+  call (Has.inj IndexOp.lit) [0] () → (rank);
   run shiftedBlock [n, lo, m, axis] (S, center, Y);
   run signProjector [m, steps] (Y, bad, P);
   if (Has.inj CmpTst.isZero) [] (bad) {

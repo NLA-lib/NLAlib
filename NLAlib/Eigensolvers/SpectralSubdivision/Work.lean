@@ -84,7 +84,7 @@ private def levelBound (n c : ℕ) :=
   8 + (572 + 117 * c) * n + (632 + 978 * c) * n ^ 2 + (70 + 300 * c) * n ^ 3
 
 private def rankBound (n c r : ℕ) :=
-  540 + 22 * n + 117 * c + (138 + 40 * c) * r + (236 + 469 * c) * r ^ 2 + (35 + 150 * c) * r ^ 3
+  541 + 29 * n + 117 * c + (137 + 40 * c) * r + (236 + 469 * c) * r ^ 2 + (35 + 150 * c) * r ^ 3
 
 -- A proof-only tree whose structural work pays for one whole level.
 private def budgetTree : Tree := .loop (levelBudget (.var 0) (.var 2)) .abort
@@ -115,7 +115,7 @@ private theorem rank_cost (n axis c r : ℕ) (os : List ℕ) (hlen : os.length =
     W visitRank ([n, axis, c, r] ++ os) ≤ rankBound n c r := by
   have bound := W_le_poly visitRank (self_bounds ([n, axis, c, r] ++ os))
   have tree : poly visitRank ((List.range 11).map CountPoly.var) =
-    [(540, []), (22, [0]), (236, [3, 3]), (138, [3]), (40, [2, 3]), (150, [2, 3, 3, 3]),
+    [(541, []), (29, [0]), (236, [3, 3]), (137, [3]), (40, [2, 3]), (150, [2, 3, 3, 3]),
       (469, [2, 3, 3]), (117, [2]), (35, [3, 3, 3])] := by kernel_rfl
   rw [show ([n, axis, c, r] ++ os).length = 11 by simp [hlen], tree] at bound
   apply bound.trans
@@ -152,6 +152,21 @@ private theorem sum_caps_le (n p : ℕ) :
   apply Nat.le_of_mul_le_mul_right (c := n + 1) _ (by omega)
   exact (sum_caps n n p).trans (Nat.mul_le_mul_left _ (by omega))
 
+-- Retain the quadratic slack in the cube sum to pay for the bounded integer scan.
+private theorem sum_cubes_add_sq_le (n : ℕ) :
+    (∑ i ∈ Finset.range n, (n / (i + 1)) ^ 3) + n ^ 2 ≤ 2 * n ^ 3 := by
+  apply Nat.le_of_mul_le_mul_right (c := n + 1) _ (by omega)
+  have h := sum_caps n n 1
+  have hn : n ^ 2 ≤ n ^ 3 := by
+    cases n with
+    | zero => decide
+    | succ _ => exact Nat.pow_le_pow_right (by omega) (by decide)
+  have hroom : n ^ 2 * (n + 1) ≤ 2 * n ^ 3 := calc
+    _ = n ^ 3 + n ^ 2 := by ring
+    _ ≤ _ := by omega
+  rw [Nat.add_mul, Nat.mul_add (2 * n ^ 3), Nat.mul_one]
+  exact Nat.add_le_add h hroom
+
 private theorem level_cost_aux (v : Tree) (n a c x y z u f b : ℕ)
     (hv : ∀ r os, os.length = 7 → W v ([n, a, c, r] ++ os) ≤ rankBound n c r) :
     W (visitLevelWith v) [n, a, c, x, y, z, u, f, b] ≤ levelBound n c := by
@@ -177,11 +192,12 @@ private theorem level_cost_aux (v : Tree) (n a c x y z u f b : ℕ)
   have hlin : (∑ i ∈ Finset.range n, n / (i + 1)) ≤ n * n := by
     simpa using (Finset.sum_le_sum (s := Finset.range n) fun i _ => Nat.div_le_self n (i + 1))
   have hsq := sum_caps_le n 0
-  have hcube := sum_caps_le n 1
-  norm_num only at hsq hcube
-  grw [hs, hlin, hsq, hcube]
+  norm_num only at hsq
+  grw [hs, hlin, hsq]
   unfold levelBound
-  exact le_of_eq (by ring)
+  have hc := Nat.mul_le_mul_left (35 + 150 * c) (sum_cubes_add_sq_le n)
+  have hn : n ≤ n ^ 2 := Nat.le_self_pow (by decide) _
+  nlinarith only [hc, hn, Nat.zero_le (c * n ^ 2)]
 
 
 private def Dom (s t : Tree) := ∀ idx, W s idx ≤ W t idx

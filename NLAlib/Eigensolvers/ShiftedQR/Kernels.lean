@@ -16,7 +16,7 @@ public import NLAlib.Ops.Logic.Functional
 
 Ritz extraction and small-matrix eigenvalue listing operate on the actual interleaved real
 words of one matrix. Their assumptions concern these local routines alone. Scalar arithmetic,
-dimension literals, comparisons and index conversion are realized on the same interpretation.
+one-word index operations and exact queries are realized on the same interpretation.
 The reference routines use exact characteristic-polynomial roots with multiplicity.
 
 ## Main results
@@ -131,7 +131,7 @@ theorem KernelRoutines.ofFn_listColumn {θ : ℝ} (K : KernelRoutines θ)
 /-- Every primitive has its own local word function; no whole-program oracle is present. -/
 noncomputable def functions {θ : ℝ} (K : KernelRoutines θ) : Op → BlockFn ℝ
   | .inl o => exactMachine.fn o
-  | .inr (.inl _) => exactMachine.indexFn
+  | .inr (.inl o) => exactMachine.indexOperation o
   | .inr (.inr .ritz) => ritzFn K
   | .inr (.inr .smallEig) => smallEigFn K
 
@@ -198,7 +198,8 @@ noncomputable def interp {θ : ℝ} (K : KernelRoutines θ) : Interp Op Tst ℝ 
 
 /-- Operand formats count actual real words. Spectral operations each read and write one block. -/
 def signature : Op → OperandSignature
-  | .inl (.lit _) | .inr (.inl _) => ⟨[], [.cell]⟩
+  | .inr (.inl o) => o.signature .cell
+  | .inl (.lit _) => ⟨[], [.cell]⟩
   | .inl .add | .inl .sub | .inl .mul | .inl .div => ⟨[.cell, .cell], [.cell]⟩
   | .inl .neg | .inl .sqrt | .inl .copy => ⟨[.cell], [.cell]⟩
   | .inr (.inr _) => ⟨[.cell], [.cell]⟩
@@ -258,17 +259,16 @@ noncomputable def model {r b : ℕ} (P : Problem ℝ r b) {θ : ℝ} (K : Kernel
       rcases q with c | q
       · exact ⟨fun d a m xs h => (interp_contracts K).2.2.2.1 c d a m xs h,
           fun _ _ => rfl⟩
-      · cases q
-        exact ⟨fun _ _ _ => rfl,
+      · cases q <;> exact ⟨fun _ _ _ => rfl,
           fun a m xs h => (interp_contracts K).2.2.2.2 a m xs h⟩
 
 /-- The declared model exposes exactly the local contracts used by scalar program proofs. -/
 theorem laws_model {r b : ℕ} {P : Problem ℝ r b} {θ : ℝ} (K : KernelRoutines θ)
     (R : ResourceModel Op Tst) (d : Fin r → ℕ) (x : P.Input d) (I : Interp Op Tst ℝ)
     (h : (model P K R).contracts d x I) :
-    IsScalar exactMachine I ∧ IsIndexLit exactMachine I ∧ IsEigenvalueKernels K I ∧
-      IsCmp id I ∧ IsToNat id I := by
-  refine ⟨fun o => h.1 (.inl o), h.1 (.inr (.inl .lit)),
+    IsScalar exactMachine I ∧ IsIndexLit exactMachine I ∧ IsIndexCopy I ∧
+      IsEigenvalueKernels K I ∧ IsCmp id I ∧ IsToNat id I := by
+  refine ⟨fun o => h.1 (.inl o), h.1 (.inr (.inl .lit)), h.1 (.inr (.inl .copy)),
     ⟨h.1 (.inr (.inr .ritz)), h.1 (.inr (.inr .smallEig))⟩, ?_, ?_⟩
   · intro c ds a m xs hr
     exact (h.2 (.inl c)).1 ds a m xs hr

@@ -197,17 +197,17 @@ Set `b = N+m+k+F+M+1`. Let K(L) be the finite maximum of both supplied spectral 
 all dimension lists of length at most two with entries at most L. The complete program has
 
 ```text
-modeled work, sequential span <= 17109 * b^14 * (1 + K(b^5)).
+modeled work, sequential span <= 17205 * b^14 * (1 + K(b^5)).
 ```
 
-The coefficient 17109, work degree 14, call-dimension degree 5 and maximum call arity 2 come
+The coefficient 17205, work degree 14, call-dimension degree 5 and maximum call arity 2 come
 from the fixed instrumented tree. The generic analysis preserves separate index-slot bounds;
 sequential code adds coefficients, loops add iteration degrees, and frames substitute each
 slot separately. The finite kernel maximum admits arbitrary nonmonotone costs, includes
 malformed shapes conservatively, and imposes no unbounded global ceiling.
 
 This is a conservative full-program bound, not an optimized NLA complexity. The overhead
-`17109*b^14` is polynomial in the five explicit natural input values; the whole expression
+`17205*b^14` is polynomial in the five explicit natural input values; the whole expression
 need not be polynomial when the supplied kernel costs are not. Since `k = 2^m`, this is no
 assertion of polynomial dependence on m alone, bit length or accuracy. F and M remain explicit
 inputs.

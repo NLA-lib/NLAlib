@@ -34,7 +34,7 @@ first maximum column. All index queries consume previously stored bounded index 
 def rookAdvance : Routine Op Tst :=
   routine% [n, k] (R : n * n, candidate : 1) →
       (candidate, best : 1, rowMaximum : 1, p : 2) {
-    call (Has.inj ScalarOp.copy) [] (candidate) → (p[1]);
+    call (Has.inj IndexOp.copy) [] (candidate) → (p[1]);
     let col ← index (Has.inj IdxTst.toNat) (p[1]) ≤ n - 1;
     run completeColumn [n, k, col] (R, p, best);
     let row ← index (Has.inj IdxTst.toNat) (p) ≤ n - 1;
@@ -58,13 +58,13 @@ def rookAdvanceSpec (dec : K → ℝ) (bound : ℕ) : Routine.Spec K :=
 contracts. It computes both scans and restores the tape position, without assuming a run. -/
 theorem rookAdvance_meets {M : Machine K} {I : Interp Op Tst K} {dec : K → ℝ}
     {u : ℝ} {bound : ℕ} (hI : IsScalar M I) (hcmp : IsCmp dec I)
-    (hlit : IsIndexLit M I) (hQ : IsToNat dec I) (hM : StdModel u dec M)
+    (hlit : IsIndexLit M I) (hcopy : IsIndexCopy I) (hQ : IsToNat dec I) (hM : StdModel u dec M)
     (hNat : IsExactNatLit dec M bound) :
     (rookAdvance (Op := Op) (Tst := Tst)).Meets I (rookAdvanceSpec dec bound) := by
   routine_intro [n, k] (R, candidate, best, rowMaximum, p) reads (rs, ds)
   obtain ⟨d, hd, rfl⟩ := Store.readBlock_one_eq_some.mp hds
   obtain ⟨hkn, hnb, col, hkc, hdc⟩ := hpre
-  step (hI .copy) as m₁ hfr₁ ⟨hpos₁, w, hw, rfl⟩
+  step hcopy as m₁ hfr₁ ⟨hpos₁, w, hw, rfl⟩
   refine writes_bindIdx_of_decode_nat hQ rfl rfl hw hdc (by have := col.isLt; omega) ?_
   have hR₁ : m₁.store.readBlock R.1 R.2 (n * n) = some rs := by keep
   call (completeColumn_meets hI hcmp hlit hQ hM hNat) [n, k, col.val] (R, p, best)

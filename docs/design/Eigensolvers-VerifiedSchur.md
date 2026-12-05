@@ -140,7 +140,7 @@ $(\mathbf{A}, \delta, \varphi)$ with $0 < \delta, \varphi \le 1$ and $\boldsymbo
 `uVerifiedSchur` (the acceptance predicate) and holds the words computed from
 $(\delta, \varphi)$ in a derived slot. `verifiedSchur_checked` states the certificate. `S.good` is
 **the flag-conditional statement**: the frame, and flag $0$ ⇒ `SchurOutput` of the input matrix at
-its $\delta$. Work and span `verifiedSchurWork` $= 384547(n+1)^3(k+1)^4(n_r+n_q+1)(F+1)(T+1)^2 +
+its $\delta$. Work and span `verifiedSchurWork` $= 385382(n+1)^3(k+1)^4(n_r+n_q+1)(F+1)(T+1)^2 +
 1619(n+1)^3 + 32(n+1)^2 + 128$ (`verifiedSchur_work_le`,
 `size_staticCost_verifiedSchurProgram_le`). The probability on one counted run:
 `verifiedSchur_algorithm_measureReal_not_accepts_le` (Result: verified-schur-certificate), and as

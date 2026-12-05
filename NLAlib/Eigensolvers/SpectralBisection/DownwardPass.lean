@@ -44,9 +44,9 @@ local notation "region" => (fun d => downLevelOutputFp n d lv su sg ma ua qa ea 
 Its spatial premises protect earlier records, earlier input levels and future size zeros;
 the fresh-scratch premise concerns only storage shape and capacities.
 A fragment of `NLAlib.SpectralBisection.bisectionRoutine`. -/
-theorem downwardPass_writes (hS : IsScalar M I) (hL : IsIndexLit M I) (hC : IsCmp dec I)
+theorem downwardPass_writes (hS : IsScalar M I) (hL : DimensionLiterals M I) (hC : IsCmp dec I)
     (hMM : IsMatrixMul (EntryCodec.pair K) mm I) (hQR : IsMatrixQR (EntryCodec.pair K) qr I)
-    (hQ : IsToNat dec I) (hSample : IsSample I)
+    (hQ : IndexQueries dec I) (hSample : IsSample I)
     (hexact : IsExactNatLit dec M (max n 4))
     (hl : μ.Live [par, lv, su, sg, ma, ua, qa, ea, sz, kd, kp, c])
     (hPos : μ.pos = base)

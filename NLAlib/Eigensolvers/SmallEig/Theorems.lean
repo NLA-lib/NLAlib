@@ -105,7 +105,8 @@ Note: The run terminates on every tape (`NLAlib.SmallEig.smallEigProg_terminates
 is split in four: the gap, the condition, the norm of the perturbation, and the worklist.
 Result: small-eig-backward-error -/
 theorem smallEig_measureReal_not_spectrum_le {Mch : Machine ℝ} {I : Interp O Q ℝ} {u : ℝ}
-    {n : ℕ} (hS : IsScalar Mch I) (hM : StdModel u id Mch) (hL : IsIndexLit Mch I)
+    {n : ℕ} (hS : IsScalar Mch I) (hM : StdModel u id Mch) (hL : DimensionLiterals Mch I)
+    (hcopy : IsIndexCopy I)
     (hNat : IsExactNatLit id Mch (n + 1)) (hQ : IsToNat id I) (hC : IsCmp id I)
     (hI : I.IsMeasurable) {win : O → List ℕ → ℕ} (hloc : ∀ o, I.TapeLocal o (win o))
     (hSmp : IsSample I) {law : ℕ → Measure ℝ} {sU sG : ℕ}
@@ -122,7 +123,8 @@ theorem smallEig_measureReal_not_spectrum_le {Mch : Machine ℝ} {I : Interp O Q
       (Env.frame (smallEigDims n nmax S δ φ c₁ c₂) [w, q, w, o])
       (Store.inBlock w.1 w.2 (2 * ((n + 1) * (n + 1))) ⊔
         Store.inBlock o.1 o.2 (2 * ((n + 1) * (n + 1)))) (SmallEigSpectrum w o M δ) μ} ≤ φ :=
-  (smallEigProg_pwrites hS hM hL hNat hQ hC hI hloc hSmp hDisk hU hG hA hB hb₁ hb₂ hn hMS hδ hδS hφ
+  (smallEigProg_pwrites hS hM hL hcopy hNat hQ hC hI hloc hSmp hDisk hU hG hA hB hb₁ hb₂ hn
+    hMS hδ hδS hφ
     hφ1 hu w q o).measureReal_not_writes_le hin hξ
 
 /-- **The small-eigenvalue solver, relative form** ([BanksGarzaVargasSrivastava2025,
@@ -140,7 +142,8 @@ $$\mathbb{P}\bigl[\mathsf{smallEigProg}(\mathbf{M}) \text{ fails, or writes outs
 input.
 Result: small-eig-backward-error -/
 theorem smallEig_relative {Mch : Machine ℝ} {I : Interp O Q ℝ} {u : ℝ}
-    {n : ℕ} (hS : IsScalar Mch I) (hM : StdModel u id Mch) (hL : IsIndexLit Mch I)
+    {n : ℕ} (hS : IsScalar Mch I) (hM : StdModel u id Mch) (hL : DimensionLiterals Mch I)
+    (hcopy : IsIndexCopy I)
     (hNat : IsExactNatLit id Mch (n + 1)) (hQ : IsToNat id I) (hC : IsCmp id I)
     (hI : I.IsMeasurable) {win : O → List ℕ → ℕ} (hloc : ∀ o, I.TapeLocal o (win o))
     (hSmp : IsSample I) {law : ℕ → Measure ℝ} {sU sG : ℕ}
@@ -164,7 +167,8 @@ theorem smallEig_relative {Mch : Machine ℝ} {I : Interp O Q ℝ} {u : ℝ}
     rw [div_le_iff₀ hc0]; nlinarith
   have hδM : ε * S / c ≤ ε * specNorm M := by
     rw [div_le_iff₀ hc0]; nlinarith [mul_le_mul_of_nonneg_left hSM hε.le]
-  exact ((smallEigProg_pwrites hS hM hL hNat hQ hC hI hloc hSmp hDisk hU hG hA hB hb₁ hb₂ hn hMS
+  exact ((smallEigProg_pwrites hS hM hL hcopy hNat hQ hC hI hloc hSmp hDisk hU hG hA hB hb₁ hb₂
+    hn hMS
     hδ hδS hφ hφ1 hu w q o).mono (fun _ h => h) le_rfl
     (fun _ ⟨Tb, Ub, E, hT, hO, hTu, hE, hLst⟩ => ⟨Tb, Ub, E, hT, hO, hTu, hE.trans hδM, hLst⟩)
     le_rfl).measureReal_not_writes_le hin hξ
@@ -183,7 +187,8 @@ $$\mathbb{P}\bigl[\mathsf{smallEigProg}(\mathbf{M}) \text{ fails, or writes outs
 for a listing $\boldsymbol{\lambda}$ of the eigenvalues of $\mathbf{M}$.
 Result: small-eig-forward-error -/
 theorem smallEig_measureReal_not_forward_le {Mch : Machine ℝ} {I : Interp O Q ℝ} {u : ℝ}
-    (hS : IsScalar Mch I) (hM : StdModel u id Mch) (hL : IsIndexLit Mch I)
+    (hS : IsScalar Mch I) (hM : StdModel u id Mch) (hL : DimensionLiterals Mch I)
+    (hcopy : IsIndexCopy I)
     {kmax : ℕ} (hNat : IsExactNatLit id Mch kmax) (hQ : IsToNat id I) (hC : IsCmp id I)
     (hI : I.IsMeasurable) {win : O → List ℕ → ℕ} (hloc : ∀ o, I.TapeLocal o (win o))
     (hSmp : IsSample I) {law : ℕ → Measure ℝ} {sU sG : ℕ}
@@ -203,7 +208,8 @@ theorem smallEig_measureReal_not_forward_le {Mch : Machine ℝ} {I : Interp O Q 
         HoldsMatrix w Tb μ'.store ∧ IsEigenvalueListing M ev ∧
           ∀ i, ‖Tb i i - ev i‖ ≤ β) μ} ≤ φ := by
   obtain ⟨hb0, hbS, -⟩ := forwardBackwardError_spec (kmax := kmax) hβ hβS
-  exact ((smallEigProg_pwrites hS hM hL (hNat.mono hn) hQ hC hI hloc hSmp hDisk hU hG hA hB hb₁
+  exact ((smallEigProg_pwrites hS hM hL hcopy (hNat.mono hn) hQ hC hI hloc hSmp hDisk hU hG hA
+    hB hb₁
     hb₂ hn hMS hb0 hbS hφ hφ1 hu w q o).mono (fun _ h => h) le_rfl
     (fun _ h => smallEigSpectrum_forward hn hβ hβS hMS h) le_rfl).measureReal_not_writes_le hin hξ
 
@@ -212,17 +218,17 @@ set_option maxRecDepth 100000 in
 Theorem 1.1], running time, on every tape): the instrumented static count
 (`NLAlib.Ops.stmtCost` of `NLAlib.Ops.Stmt.instrument`, every structural instruction counted) of
 `NLAlib.SmallEig.smallEigProg` at the order $n + 1$, $n_q$ words, the cap $T$ and the zero
-offsets of its four operands is at most $80390(n + 1)^4(T + 1)^2$. The count holds on every
+offsets of its four operands is at most $80557(n + 1)^4(T + 1)^2$. The count holds on every
 tape: the loops are capped by $T$ ($m, t, m_2 \le T$, $q \le m$). This count is adapted from the
 printed one. The constant is the monomial bound of the instrumented
 tree (`NLAlib.Ops.size_stmtCost_le_stmtWorkMono`); the certificate's
 `NLAlib.SmallEig.smallEigWork` also counts the frame of the program. -/
 theorem smallEig_work_le (sG n nq T : ℕ) :
     Count.size (stmtCost (smallEigProg (O := O) (Q := Q) sG).instrument
-      [n + 1, nq, T, 0, 0, 0, 0]) ≤ 80390 * (n + 1) ^ 4 * (T + 1) ^ 2 := by
+      [n + 1, nq, T, 0, 0, 0, 0]) ≤ 80557 * (n + 1) ^ 4 * (T + 1) ^ 2 := by
   have hw : stmtWorkMono (smallEigProg (O := O) (Q := Q) sG).instrument
       ([⟨1, [1]⟩, ⟨1, [0, 1]⟩, ⟨1, [0, 0, 1]⟩] ++ List.replicate 4 (WorkMono.const 0)) =
-        ⟨80390, [4, 0, 2]⟩ := by
+        ⟨80557, [4, 0, 2]⟩ := by
     rw [stmtWorkMono_instrument]; kernel_rfl
   have hσ : SlotsLe [n + 1, nq + 1, T + 1] [n + 1, nq, T, 0, 0, 0, 0]
       ([⟨1, [1]⟩, ⟨1, [0, 1]⟩, ⟨1, [0, 0, 1]⟩] ++ List.replicate 4 (WorkMono.const 0)) := by
@@ -264,7 +270,8 @@ $\delta_b$ = `NLAlib.SmallEig.forwardBackwardError` of $\beta$, the failure $\va
 accumulator error $(1 + 24\boldsymbol{u})^R - 1$, $R$ = `NLAlib.SmallEig.smallEigLeafRotations`
 at $k_{\max}$ and the cap. Orders $d \le 1$ are kept with the identity accumulator. -/
 theorem smallEigProg_randomSchurLeafContract {Mch : Machine ℝ} {I : Interp O Q ℝ} {u : ℝ}
-    (hS : IsScalar Mch I) (hM : StdModel u id Mch) (hL : IsIndexLit Mch I)
+    (hS : IsScalar Mch I) (hM : StdModel u id Mch) (hL : DimensionLiterals Mch I)
+    (hcopy : IsIndexCopy I)
     {dmax kmax : ℕ} (hdk : dmax ≤ kmax) (hNat : IsExactNatLit id Mch dmax) (hQ : IsToNat id I)
     (hC : IsCmp id I) (hI : I.IsMeasurable) {win : O → List ℕ → ℕ}
     (hloc : ∀ o, I.TapeLocal o (win o)) (hSmp : IsSample I) {law : ℕ → Measure ℝ} {sU sG : ℕ}
@@ -301,7 +308,7 @@ theorem smallEigProg_randomSchurLeafContract {Mch : Machine ℝ} {I : Interp O Q
     refine ⟨1, B, ⟨hW.of_eqOff hfr hwu.symm, hU⟩, fun i => i.elim0,
       (IsTrackedUnitarySimilar.refl 1 B).mono hR0 hb0.le⟩
   · have hdk' : n + 1 ≤ kmax := hd.trans hdk
-    refine (smallEigProg_pwrites_schur hS hM hL (hNat.mono hd) hQ hC hI hloc hSmp hDisk hU hG
+    refine (smallEigProg_pwrites_schur hS hM hL hcopy (hNat.mono hd) hQ hC hI hloc hSmp hDisk hU hG
       hA hB hb₁ hb₂ hdk' hBS hb0 hbS hφ hφ1 hu w p ub).mono ?_ le_rfl (fun _ h => h) le_rfl
     rintro μ ⟨hW, hq, hl, hroom, hap⟩
     simp only [Fp.Apart, Fp.blocks_cons, Fp.blocks_nil, Fp.disj_sup_right, Fp.disj_bot_right,
@@ -319,7 +326,8 @@ of a complex Ginibre perturbation are proved, at the records
 Result: small-eig-backward-error -/
 theorem smallEig_measureReal_not_spectrum_le_unconditional {Mch : Machine ℝ} {I : Interp O Q ℝ} {u
   : ℝ}
-    {n : ℕ} (hS : IsScalar Mch I) (hM : StdModel u id Mch) (hL : IsIndexLit Mch I)
+    {n : ℕ} (hS : IsScalar Mch I) (hM : StdModel u id Mch) (hL : DimensionLiterals Mch I)
+    (hcopy : IsIndexCopy I)
     (hNat : IsExactNatLit id Mch (n + 1)) (hQ : IsToNat id I) (hC : IsCmp id I)
     (hI : I.IsMeasurable) {win : O → List ℕ → ℕ} (hloc : ∀ o, I.TapeLocal o (win o))
     (hSmp : IsSample I) {law : ℕ → Measure ℝ} {sU sG : ℕ}
@@ -336,7 +344,7 @@ theorem smallEig_measureReal_not_spectrum_le_unconditional {Mch : Machine ℝ} {
         ginibreConditionTail) [w, q, w, o])
       (Store.inBlock w.1 w.2 (2 * ((n + 1) * (n + 1))) ⊔
         Store.inBlock o.1 o.2 (2 * ((n + 1) * (n + 1)))) (SmallEigSpectrum w o M δ) μ} ≤ φ := by
-  apply smallEig_measureReal_not_spectrum_le
+  apply smallEig_measureReal_not_spectrum_le (hcopy := hcopy)
     (hA := boundsGinibreGap_ginibreGapTail) (hB := boundsGinibreCondition_ginibreConditionTail)
     (hb₁ := ginibreGapTail_b_pos) (hb₂ := ginibreConditionTail_b_pos) <;> assumption
 
@@ -348,7 +356,8 @@ $(2048e, 11/3, 2/3, 2)$ and `NLAlib.ginibreConditionTail` <!-- value ginibreCond
 $(128e, 3, 2, 2)$.
 Result: small-eig-backward-error -/
 theorem smallEig_relative_unconditional {Mch : Machine ℝ} {I : Interp O Q ℝ} {u : ℝ}
-    {n : ℕ} (hS : IsScalar Mch I) (hM : StdModel u id Mch) (hL : IsIndexLit Mch I)
+    {n : ℕ} (hS : IsScalar Mch I) (hM : StdModel u id Mch) (hL : DimensionLiterals Mch I)
+    (hcopy : IsIndexCopy I)
     (hNat : IsExactNatLit id Mch (n + 1)) (hQ : IsToNat id I) (hC : IsCmp id I)
     (hI : I.IsMeasurable) {win : O → List ℕ → ℕ} (hloc : ∀ o, I.TapeLocal o (win o))
     (hSmp : IsSample I) {law : ℕ → Measure ℝ} {sU sG : ℕ}
@@ -367,7 +376,7 @@ theorem smallEig_relative_unconditional {Mch : Machine ℝ} {I : Interp O Q ℝ}
       (Store.inBlock w.1 w.2 (2 * ((n + 1) * (n + 1))) ⊔
         Store.inBlock o.1 o.2 (2 * ((n + 1) * (n + 1))))
             (SmallEigSpectrum w o M (ε * specNorm M)) μ} ≤ φ := by
-  apply smallEig_relative
+  apply smallEig_relative (hcopy := hcopy)
     (hA := boundsGinibreGap_ginibreGapTail) (hB := boundsGinibreCondition_ginibreConditionTail)
     (hb₁ := ginibreGapTail_b_pos) (hb₂ := ginibreConditionTail_b_pos) <;> assumption
 
@@ -380,7 +389,8 @@ tails of a complex Ginibre perturbation are proved, at the records
 Result: small-eig-forward-error -/
 theorem smallEig_measureReal_not_forward_le_unconditional {Mch : Machine ℝ} {I : Interp O Q ℝ} {u :
   ℝ}
-    (hS : IsScalar Mch I) (hM : StdModel u id Mch) (hL : IsIndexLit Mch I)
+    (hS : IsScalar Mch I) (hM : StdModel u id Mch) (hL : DimensionLiterals Mch I)
+    (hcopy : IsIndexCopy I)
     {kmax : ℕ} (hNat : IsExactNatLit id Mch kmax) (hQ : IsToNat id I) (hC : IsCmp id I)
     (hI : I.IsMeasurable) {win : O → List ℕ → ℕ} (hloc : ∀ o, I.TapeLocal o (win o))
     (hSmp : IsSample I) {law : ℕ → Measure ℝ} {sU sG : ℕ}
@@ -400,7 +410,7 @@ theorem smallEig_measureReal_not_forward_le_unconditional {Mch : Machine ℝ} {I
       (fun μ' => ∃ (Tb : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ) (ev : Fin (n + 1) → ℂ),
         HoldsMatrix w Tb μ'.store ∧ IsEigenvalueListing M ev ∧
           ∀ i, ‖Tb i i - ev i‖ ≤ β) μ} ≤ φ := by
-  apply smallEig_measureReal_not_forward_le
+  apply smallEig_measureReal_not_forward_le (hcopy := hcopy)
     (hA := boundsGinibreGap_ginibreGapTail) (hB := boundsGinibreCondition_ginibreConditionTail)
     (hb₁ := ginibreGapTail_b_pos) (hb₂ := ginibreConditionTail_b_pos) <;> assumption
 

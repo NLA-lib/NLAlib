@@ -81,9 +81,9 @@ A fragment of `NLAlib.SpectralBisection.bisectionRoutine`. -/
 theorem nodeBody_writes {K Op Tst : Type} [Inhabited K] [Has ScalarOp Op] [Has IndexOp Op]
     [Has MatrixOp Op] [Has CmpTst Tst] [Has IdxTst Tst]
     (M : Machine K) (dec : K → ℝ) (mm : MatMulMap (K × K)) (qr : QRMap (K × K))
-    {I : Interp Op Tst K} (hS : IsScalar M I) (hL : IsIndexLit M I) (hC : IsCmp dec I)
+    {I : Interp Op Tst K} (hS : IsScalar M I) (hL : DimensionLiterals M I) (hC : IsCmp dec I)
     (hMM : IsMatrixMul (EntryCodec.pair K) mm I) (hQR : IsMatrixQR (EntryCodec.pair K) qr I)
-    (hQ : IsToNat dec I) {τ : Tape K} {μ : Mem K} {n L fuel d lo k : ℕ}
+    (hQ : IsScalarFloor dec I) {τ : Tape K} {μ : Mem K} {n L fuel d lo k : ℕ}
     {par lv su sg ma ua qa ea sz kd ks c t sp w b tm pp pm : ℕ × ℕ}
     (R0 beta R eps U : K) (S : ℕ → ℕ → K × K)
     (A : Matrix (Fin k) (Fin k) (K × K)) (hk : 2 ≤ k) (hslot : lo + k ≤ n)
@@ -131,7 +131,7 @@ theorem nodeBody_writes {K Op Tst : Type} [Inhabited K] [Has ScalarOp Op] [Has I
     (n := n) (L := L) (fuel := fuel) (d := d) (lo := lo) (k := k)
     (par := par) (lv := lv) (su := su) (sg := sg) (ma := ma) (qa := qa)
     (sz := sz) (kd := kd) (ks := ks) (c := c) (t := t) (sp := sp)
-    (w := w) (b := b) (tm := tm) (pp := pp) (pm := pm) M dec mm qr hS hL hC hMM
+    (w := w) (b := b) (tm := tm) (pp := pp) (pm := pm) M dec mm qr hS hL.scalar hC hMM
     R0 beta R eps U S A h01 hl0 hread hsroom hsap hsprotect).frame_seq_le
     rfl rfl (by room) le_sup_right ?_
   intro μ₁ hfr₁ ⟨hp₁, hprepared₁⟩
@@ -146,7 +146,7 @@ theorem nodeBody_writes {K Op Tst : Type} [Inhabited K] [Has ScalarOp Op] [Has I
     (ma := ma) (c := c) hsap hsprotect
   have hIndex := nodeSplitIndex_writes (M := M) dec mm qr M.mul
     (fun z : K × K => M.normalWords z.1 z.2) (μ := μ₁) (τ := τ)
-    (k := k) (pp := pp) (c := c) (t := t) hS hL hC Pp (M.div (M.lit 1) (M.lit 2))
+    (k := k) (pp := pp) (c := c) (t := t) hS hL.scalar hC Pp (M.div (M.lit 1) (M.lit 2))
     (by room) hPp₁ (by simpa using hhalf₁) (by rw [hfr₁.len_eq]; exact hsroom.1)
     (Fp.disj_sup_right.mpr ⟨hsap.1.mono le_rfl (by fp_sub [nodeScratchLengths]),
       hsprotect.mono (by fp_sub [nodeScratchLengths])
@@ -171,7 +171,7 @@ theorem nodeBody_writes {K Op Tst : Type} [Inhabited K] [Has ScalarOp Op] [Has I
   have hBranch := nodeBranch_writes (M := M) (μ := μ₂) (τ := τ)
     (n := n) (d := d) (lo := lo) (k := k) (kp := kp) (ua := ua) (ea := ea)
     (sg := sg) (pp := pp) (pm := pm) (ma := ma) (qa := qa) (sz := sz)
-    (kd := kd) (ks := ks) (c := c) (t := t) dec mm qr hS hL hMM hQR
+    (kd := kd) (ks := ks) (c := c) (t := t) dec mm qr hS hL.index hMM hQR
     S Pp Pm A R (by omega) hkp hslot (by room) (splitInputs_of_prepared (M := M) hprepared₂)
     (by simpa only [stepOutputs_branchOutcome, stepOutputLengths_branchOutcome] using hroom₂)
     (by simpa only [stepOutputs_branchOutcome, stepOutputLengths_branchOutcome]

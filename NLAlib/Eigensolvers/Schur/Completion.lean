@@ -174,7 +174,8 @@ literals, exact natural literals up to $n + 1$, exact `toNat` and comparisons an
 disk sampler. -/
 theorem roundedShQRSchurWith_completing [Has ScalarOp O] [Has IndexOp O] [Has DiskSampleOp O]
     [Has CmpTst Q] [Has IdxTst Q] {Mch : Machine ℝ} {I : Interp O Q ℝ} {n : ℕ}
-    (hS : IsScalar Mch I) (hL : IsIndexLit Mch I) (hNat : IsExactNatLit id Mch (n + 1))
+    (hS : IsScalar Mch I) (hL : IsIndexLit Mch I)
+    (hcopy : IsIndexCopy I) (hNat : IsExactNatLit id Mch (n + 1))
     (hQ : IsToNat id I) (hC : IsCmp id I) {sU : ℕ} (hDisk : IsPolarDiskSampler sU I) {k : ℕ}
     {B Γ S δ φ : ℝ} (hk : k = shqrDegree (4 * B)) {T : ℕ} {qs : List ℝ} {L : Stmt O Q}
     (hLeaf : CompletingLeafRoutine (min k (n + 1)) qs T L I) (hqs : qs.length = 12) :
@@ -212,7 +213,7 @@ theorem roundedShQRSchurWith_completing [Has ScalarOp O] [Has IndexOp O] [Has Di
     Fp.inBlock_le_inBlock le_rfl (by simp)
   have hsub2 : Store.inBlock p.1 (p.2 + 1) ps.length ≤ Store.inBlock p.1 p.2 (thr :: ps).length :=
     Fp.inBlock_le_inBlock (by omega) (by simp; omega)
-  have hw := solveRoundedWith_completes (n := n') (F := shqrCap n B Γ S δ) (T := T)
+  have hw := solveRoundedWith_completes (hcopy := hcopy) (n := n') (F := shqrCap n B Γ S δ) (T := T)
     (tape := tape) (t := p) (p := (p.1, p.2 + 1)) hS hL (hNat.mono (by omega)) hQ hC
     (roundedDecoupleWith (schurDiag L)) hD (leafOnTailWords L)
     (CompletingLeafRoutine.onTailWords
@@ -473,7 +474,8 @@ words of `denseSchurParams` succeeds and writes only $\mathbf{A}$, $\widehat{\ma
 flag. No rounding model is needed (`NLAlib.Schur.schurPipelineWith_completes`); the
 orthogonality under the standard model is `NLAlib.Schur.denseSchur_terminates`. -/
 theorem denseSchur_completes {Mch : Machine ℝ} {I : Interp O Q ℝ} {n : ℕ}
-    (hS : IsScalar Mch I) (hL : IsIndexLit Mch I) (hNat : IsExactNatLit id Mch (n + 1))
+    (hS : IsScalar Mch I) (hL : DimensionLiterals Mch I)
+    (hcopy : IsIndexCopy I) (hNat : IsExactNatLit id Mch (n + 1))
     (hQ : IsToNat id I) (hC : IsCmp id I) (hSmp : IsSample I) {sU sG : ℕ}
     (hDisk : IsPolarDiskSampler sU I) {A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ} {δ φ : ℝ}
     {a p uo f : ℕ × ℕ} {μ : Mem ℝ}
@@ -491,7 +493,7 @@ theorem denseSchur_completes {Mch : Machine ℝ} {I : Interp O Q ℝ} {n : ℕ}
         (Env.frame [n + 1, (denseSchurRegParams n δ φ).length] [a, q, a])
         (Store.inBlock a.1 a.2 (2 * ((n + 1) * (n + 1))))
         (fun μ' => ∃ A' : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ, HoldsMatrix a A' μ'.store) μ :=
-    fun A hA hq hl _ => (SmallEig.ginibrePerturb_writes_word hS hL hSmp hl hA
+    fun A hA hq hl _ => (SmallEig.ginibrePerturb_writes_word hS hL.scalar hSmp hl hA
       (Store.get_of_readBlock hq (j := 0) (by simp [denseSchurRegParams,
         SmallEig.length_smallEigParams]) 0)).mono le_rfl fun _ _ h => ⟨_, h.2⟩
   have hCore : CompletingSchurCore (denseSchurDegree n δ φ) (denseSchurCap n δ φ)
@@ -506,10 +508,10 @@ theorem denseSchur_completes {Mch : Machine ℝ} {I : Interp O Q ℝ} {n : ℕ}
       (shqrSmallEigFailure n (2 * denseSchurB n δ φ) (denseSchurΓ n δ φ / 2) 8
         (denseSchurDelta n δ) (φ / 2)) ginibreGapTail ginibreConditionTail
     intro n' a p uo f tape μ H U hn hHU hp hl hf ha
-    exact roundedShQRSchurWith_completing (B := 2 * denseSchurB n δ φ)
+    exact roundedShQRSchurWith_completing (hcopy := hcopy) (B := 2 * denseSchurB n δ φ)
       (Γ := denseSchurΓ n δ φ / 2) (S := 8) (δ := denseSchurDelta n δ) (φ := φ / 2)
       hS hL hNat hQ hC hDisk rfl
-      (smallEigProg_completes (kmax := min (denseSchurDegree n δ φ) (n + 1)) hS hL
+      (smallEigProg_completes (hcopy := hcopy) (kmax := min (denseSchurDegree n δ φ) (n + 1)) hS hL
         (hNat.mono (min_le_right _ _)) hC hQ hSmp hDisk (smallEigCaps_smallEigParams _ _ _ _ _ _)
         h12.ge) h12 H U hn hHU hp hl hf ha
   exact schurPipelineWith_completes hS hL hNat hC (frobNormStage_completing hS (n + 1)) hReg

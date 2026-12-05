@@ -10,9 +10,9 @@ public import NLAlib.Ops.Profiles.Confined
 /-!
 # Scalar arithmetic with stored pivot indices
 
-The closed signature has scalar arithmetic and dimension literals, with exact comparisons
-and nonnegative floor queries. It contains no vector, matrix or sampling operation. Each
-contract describes only one primitive; one interpretation realizes them jointly on any word
+The closed signature has scalar arithmetic, dimension literals and index copies. Its queries
+provide exact comparisons and nonnegative floors. Each contract describes one primitive.
+One interpretation realizes them jointly on any word
 machine and decoding. The arithmetic accuracy and exact integer range are separate assumptions:
 use `ExactModel`, `StdModel` or `MixedModel`, and `IsExactNatLit` for recorded pivot indices.
 
@@ -31,16 +31,16 @@ assert neither a physical word encoding nor a native BLAS execution time.
 
 namespace NLAlib.Ops.ScalarIndex
 
-/-- Scalar word arithmetic and evaluated dimension literals, with no higher primitives. -/
+/-- Scalar word arithmetic, dimension literals and index copies. -/
 abbrev Operation := ScalarOp ⊕ IndexOp
 
 /-- Exact comparisons and the conversion of an actual stored word to a natural index. -/
 abbrev Queries := CmpTst ⊕ IdxTst
 
-/-- The scalar and literal functions of the same machine. -/
+/-- Scalar and index operations on the same machine. -/
 def functions {K : Type} (M : Machine K) : Operation → BlockFn K
   | .inl o => M.fn o
-  | .inr _ => M.indexFn
+  | .inr o => M.indexOperation o
 
 /-- One reference interpretation jointly implements arithmetic, literals and both query groups.
 A negative decoded index fails; comparisons never perform an index conversion. -/
@@ -51,7 +51,8 @@ noncomputable def interp {K : Type} (M : Machine K) (dec : K → ℝ) :
     | .inl c => (m.readBlocks a c.lens).map (c.fn dec)
     | .inr _ => none
   index q a m := match q with
-    | .inr .toNat => (m.readBlocks a (a.map fun _ => 1)).bind fun xs => toNatFn dec xs.flatten
+    | .inr .toNat | .inr .scalarFloor =>
+      (m.readBlocks a (a.map fun _ => 1)).bind fun xs => toNatFn dec xs.flatten
     | .inl _ => none
 
 /-- All functional and query laws hold on one interpretation, for any scalar machine. -/
@@ -73,8 +74,9 @@ theorem interp_contracts {K : Type} (M : Machine K) (dec : K → ℝ) :
 
 /-- Declared scalar operand formats; all outputs contain one abstract cell. -/
 def signature : Operation → OperandSignature
-  | .inl (.lit _) | .inr _ => ⟨[], [.cell]⟩
+  | .inl (.lit _) => ⟨[], [.cell]⟩
   | .inl .add | .inl .sub | .inl .mul | .inl .div => ⟨[.cell, .cell], [.cell]⟩
+  | .inr o => o.signature .cell
   | .inl .neg | .inl .sqrt | .inl .copy => ⟨[.cell], [.cell]⟩
 
 /-- Unit charges for every primitive, query and structural step, with sequential span and
@@ -113,9 +115,9 @@ noncomputable def model {K : Type} [Inhabited K] {r b : ℕ} (P : Problem K r b)
     · intro o
       exact Interp.ofFns_isFn (Tst := Queries) (functions M) .total o AnyOperands
     · intro q
-      rcases q with c | ⟨⟩
+      rcases q with c | q
       · exact ⟨(interp_contracts M dec).2.2.1 c, fun _ _ => rfl⟩
-      · exact ⟨fun _ _ _ => rfl, (interp_contracts M dec).2.2.2⟩
+      · cases q <;> exact ⟨fun _ _ _ => rfl, (interp_contracts M dec).2.2.2⟩
 
 /-- Every admitted interpretation satisfies the same arithmetic, literal, comparison and index
 contracts, with no statement about any particular program. -/
@@ -128,6 +130,12 @@ theorem laws {K : Type} [Inhabited K] {r b : ℕ} {P : Problem K r b}
     exact (h.2 (.inl c)).1 ds a m xs hr
   · intro a m xs hr
     exact (h.2 (.inr .toNat)).2 a m xs hr
+
+/-- A backend of the scalar/index profile copies a stored pivot word exactly. -/
+theorem isIndexCopy {K : Type} [Inhabited K] {r b : ℕ} {P : Problem K r b}
+    {M : Machine K} {dec : K → ℝ} {d : Fin r → ℕ} {x : P.Input d}
+    {I : Interp Operation Queries K} (h : (model P M dec).contracts d x I) : IsIndexCopy I :=
+  h.1 (.inr .copy)
 
 instance confined_model {K : Type} [Inhabited K] {r b : ℕ} (P : Problem K r b)
     (M : Machine K) (dec : K → ℝ) : (model P M dec).Confined :=

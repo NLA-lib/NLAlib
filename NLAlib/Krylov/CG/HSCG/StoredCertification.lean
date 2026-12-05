@@ -6,7 +6,7 @@ Authors: NLAlib contributors
 module
 
 public import NLAlib.Krylov.CG.HSCG.StoredRoutine
-public import NLAlib.Ops.RoutineProblem
+public import NLAlib.Ops.FiniteCertificate
 public import NLAlib.Ops.Catalog.StoredOperator
 public import NLAlib.Ops.Blas.Fill
 public import NLAlib.Ops.Profiles.ExactBlas
@@ -163,24 +163,23 @@ $33 n^2 k + 23 n k + 156 k + 33 n^2 + 29 n + 125$ instructions (each vector oper
 one; products with the matrix are executed and counted), keeps its resident memory within the
 memory of the specification, and the three vectors then hold the
 iterate, residual and direction of conjugate gradient after $k$ steps from the zero iterate.
-Every such system is admitted (`NLAlib.Ops.Inputs.covers`). -/
+Every such system is admitted (`NLAlib.Ops.Inputs.covers`).
+The same output and resource bounds hold for finite machines meeting the execution limits
+and primitive contracts. -/
 theorem stored_checked (d : Fin 2 → ℕ) (hd : domain d)
     (A : Matrix (Fin (d 0)) (Fin (d 0)) ℝ) (rhs : Fin (d 0) → ℝ) (hA : A.PosDef)
-    (hrhs : d 1 ≤ krylovGrade A rhs) (I : Interp RCLikeBlas.Operation CmpTst ℝ)
-    (hI : (ExactBlas.model (problem domain admitted supply) .unit).contracts d
-      ((inputs domain admitted supply).input d (A, rhs) ⟨hA, hrhs⟩) I)
-    (τ : Tape ℝ) :
-    ∃ st, Reference.Execution
-        program I (ExactBlas.model (problem domain admitted supply) .unit).resources
-        (inputs domain admitted supply).formats τ d
-        ((inputs domain admitted supply).memory d (A, rhs)) st ∧
-      (ExactBlas.model (problem domain admitted supply) .unit).resources.work st.cost ≤
-        operationCount d ∧
-      (inputs domain admitted supply).bytes d + st.peak ≤
-        (countedSpecification domain admitted supply).memory d ∧
-      ∃ x r p : Fin (d 0) → ℝ, st.mem.Holds (Codec.vector (d 0)) 2 x ∧
-        st.mem.Holds (Codec.vector (d 0)) 3 r ∧ st.mem.Holds (Codec.vector (d 0)) 4 p ∧
-        cgState A rhs 0 (d 1) = ⟨x, r, p⟩ := by
+    (hrhs : d 1 ≤ krylovGrade A rhs) :
+    (countedAlgorithm domain admitted supply).ExecutionResult d
+      ((inputs domain admitted supply).input d (A, rhs) ⟨hA, hrhs⟩) (fun _ st =>
+        (ExactBlas.model (problem domain admitted supply) .unit).resources.work st.cost ≤
+          operationCount d ∧
+        (inputs domain admitted supply).bytes d + st.peak ≤
+          (countedSpecification domain admitted supply).memory d ∧
+        ∃ x r p : Fin (d 0) → ℝ, st.mem.Holds (Codec.vector (d 0)) 2 x ∧
+          st.mem.Holds (Codec.vector (d 0)) 3 r ∧ st.mem.Holds (Codec.vector (d 0)) 4 p ∧
+          cgState A rhs 0 (d 1) = ⟨x, r, p⟩) := by
+  apply Algorithm.executionResult _ hd
+  intro I hI τ
   obtain ⟨st, hr, -, -, hw, -, hm, -, xs, rs, ps, hys, hst⟩ :=
     (inputs domain admitted supply).checked (countedAlgorithm domain admitted supply)
       d hd (A, rhs) ⟨hA, hrhs⟩ I hI τ

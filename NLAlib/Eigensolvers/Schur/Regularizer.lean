@@ -37,7 +37,7 @@ $(2/t_2, t_1/2)$, $t_1$ = `NLAlib.SmallEig.smallEigGap`, $t_2$ = `NLAlib.SmallEi
 The hypotheses are those of `NLAlib.SmallEig.ginibrePerturb_pwrites`, fixed outside the
 contract's quantifiers. -/
 theorem ginibrePerturb_randomRegularizerContract {M : Machine ℝ} {I : Interp O Q ℝ} {u : ℝ}
-    (hS : IsScalar M I) (hM : StdModel u id M) (hL : IsIndexLit M I) (hSmp : IsSample I)
+    (hS : IsScalar M I) (hM : StdModel u id M) (hL : DimensionLiterals M I) (hSmp : IsSample I)
     {law : ℕ → Measure ℝ} {sG : ℕ} (hG : law sG = gaussianReal 0 1) {c₁ c₂ : PolyLogTail}
     (hA : c₁.BoundsGinibreGap) (hB : c₂.BoundsGinibreCondition) (hb₁ : 0 < c₁.b)
     (hb₂ : 0 < c₂.b) {nmax : ℕ} {S δ φ : ℝ} (hδ : 0 < δ) (hδS : δ ≤ S) (hφ : 0 < φ)
@@ -46,7 +46,7 @@ theorem ginibrePerturb_randomRegularizerContract {M : Machine ℝ} {I : Interp O
       (fun A => IsConditionedDiagonalizable (2 / smallEigCond nmax S δ φ c₂)
         (smallEigGap nmax S δ φ c₁ / 2) A) nmax S (smallEigParams nmax S δ φ c₁ c₂)
       (ginibrePerturb (O := O) (Q := Q) sG) I := fun _A hn hAS =>
-  (ginibrePerturb_pwrites hS hM hL hSmp hG hA hB hb₁ hb₂ hδ hδS hφ hφ1 hu hn hAS).mono
+  (ginibrePerturb_pwrites hS hM hL.scalar hSmp hG hA hB hb₁ hb₂ hδ hδS hφ hφ1 hu hn hAS).mono
     (fun _ h => h) le_rfl
     (fun _ ⟨E, V, d, hE, hEn, hV, hAV, hc, hg⟩ => ⟨E, hE, hEn, V, d, hV, hAV, hc, hg⟩) le_rfl
 

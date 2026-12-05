@@ -6,7 +6,7 @@ Authors: NLAlib contributors
 module
 
 public import NLAlib.Ops.Examples.Routine
-public import NLAlib.Ops.RoutineProblem
+public import NLAlib.Ops.FiniteCertificate
 public import NLAlib.Ops.Profiles.RoundedScalarBlas
 
 /-!
@@ -116,18 +116,21 @@ third buffer holds a value $v$ with
 $$\lvert v - (\textstyle\sum_i x_i + \sum_i y_i) \rvert \le
   \bigl((1 + u)(1 + u)^{n - 1} - 1\bigr) \bigl(\textstyle\sum_i \lvert x_i \rvert +
   \sum_i \lvert y_i \rvert\bigr).$$
-Every pair of vectors is admitted (`NLAlib.Ops.Inputs.covers`). -/
+Every pair of vectors is admitted (`NLAlib.Ops.Inputs.covers`).
+The same output and resource bounds hold for finite machines meeting the execution limits
+and primitive contracts. -/
 theorem sum2_checked (M : Machine ℝ) (u : ℝ) (hM : StdModel u id M) (hu : 0 ≤ u)
-    (d : Fin 1 → ℕ) (x y : Fin (d 0) → ℝ) (I : Interp ScalarOp CmpTst ℝ)
-    (hI : (sum2Model M).contracts d (sum2Domain.input d (x, y) trivial) I) (τ : Tape ℝ) :
-    ∃ st, Reference.Execution sum2Program I (sum2Model M).resources sum2Domain.formats τ d
-        (sum2Domain.memory d (x, y)) st ∧
-      (sum2Model M).resources.work st.cost ≤ 24 * d 0 + 63 ∧
-      sum2Domain.bytes d + st.peak ≤
-        sum2Domain.bytes d + staticPeak (sum2Model M).resources sum2Program d ∧
-      ∃ v, st.mem.Holds Codec.scalar 2 v ∧
-        |v - (∑ i, x i + ∑ i, y i)| ≤
-          ((1 + u) * (1 + u) ^ (d 0 - 1) - 1) * (∑ i, |x i| + ∑ i, |y i|) := by
+    (d : Fin 1 → ℕ) (x y : Fin (d 0) → ℝ) :
+    (sum2Algorithm M u hM hu).ExecutionResult d
+      (sum2Domain.input d (x, y) trivial) (fun _ st =>
+        (sum2Model M).resources.work st.cost ≤ 24 * d 0 + 63 ∧
+        sum2Domain.bytes d + st.peak ≤
+          sum2Domain.bytes d + staticPeak (sum2Model M).resources sum2Program d ∧
+        ∃ v, st.mem.Holds Codec.scalar 2 v ∧
+          |v - (∑ i, x i + ∑ i, y i)| ≤
+            ((1 + u) * (1 + u) ^ (d 0 - 1) - 1) * (∑ i, |x i| + ∑ i, |y i|)) := by
+  apply Algorithm.executionResult _ trivial
+  intro I hI τ
   obtain ⟨st, hr, hw, hm, ys, hys, hpost⟩ :=
     sum2Domain.checked_post (Sp := fun _ _ => sum2Spec id u) (work := sum2Work)
       (sum2Algorithm M u hM hu) d trivial (x, y) trivial I hI τ

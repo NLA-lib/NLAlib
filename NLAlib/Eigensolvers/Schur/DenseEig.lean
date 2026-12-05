@@ -377,7 +377,8 @@ Note: General form, any Schur solver with a regularized matrix and any eigenvect
 `NLAlib.Schur.eigSolverWith_pwrites`; its matrix content is `NLAlib.eigDecompOf_of_schur`.
 Result: dense-eigendecomposition -/
 theorem denseEig_measureReal_not_eig_le {Mch : Machine ℝ} {I : Interp O Q ℝ} {u : ℝ}
-    {n : ℕ} (hS : IsScalar Mch I) (hM : StdModel u id Mch) (hL : IsIndexLit Mch I)
+    {n : ℕ} (hS : IsScalar Mch I) (hM : StdModel u id Mch) (hL : DimensionLiterals Mch I)
+    (hcopy : IsIndexCopy I)
     (hNat : IsExactNatLit id Mch (n + 1)) (hQ : IsToNat id I) (hC : IsCmp id I)
     (hI : I.IsMeasurable) {win : O → List ℕ → ℕ} (hloc : ∀ o, I.TapeLocal o (win o))
     (hSmp : IsSample I) {law : ℕ → Measure ℝ} {sU sG : ℕ}
@@ -403,7 +404,8 @@ theorem denseEig_measureReal_not_eig_le {Mch : Machine ℝ} {I : Interp O Q ℝ}
   have hR : denseEigRotations n δ φ = (n + 1) ^ 2 + Rc := rfl
   obtain ⟨he, heU58, heU, hc, hfloor, hsep, hκ, h1, h2, h3⟩ :=
     denseEig_errors_le (Rc := Rc) hδ hδ1 hφ hφ1 hu0 hu hR rfl rfl rfl rfl rfl rfl
-  have hSolve := denseSchurAt_pwrites_regularizedSchur (O := O) (Q := Q) (sG := sG) (A := A)
+  have hSolve := denseSchurAt_pwrites_regularizedSchur (hcopy := hcopy) (O := O) (Q := Q)
+    (sG := sG) (A := A)
     (a := a) (p := p) (uo := uo) (f := f) hS hM hL hNat hQ hC hI hloc hSmp hDisk hU hG hδ hδ1 hD0
     hD1 hφ hφ1 (hu.trans (min_le_left _ _))
   have hρ : 0 < denseEigFloor n δ φ := by unfold denseEigFloor; positivity
@@ -431,7 +433,7 @@ theorem denseEig_measureReal_not_eig_le {Mch : Machine ℝ} {I : Interp O Q ℝ}
   have e3 : ((n + 1 : ℕ) : ℝ) + 2 = (n : ℝ) + 3 := by push_cast; ring
   have e1 : ((n + 1 : ℕ) : ℝ) = (n : ℝ) + 1 := by push_cast; ring
   rw [e2, e3, e1] at hEv
-  have hw := eigSolverWith_pwrites (pe := pe) (v := v) hL hC hI hloc hSolve hEv hΓ
+  have hw := eigSolverWith_pwrites (pe := pe) (v := v) hL.index hC hI hloc hSolve hEv hΓ
     (by linarith)
     (by norm_num : (0 : ℝ) < 1 / 2) (by linarith) heU hc hfloor hsep hκ
   have := hξ.isProbabilityMeasure
@@ -452,7 +454,8 @@ $\mathbf{A}$, $\widehat{\mathbf{U}}$, $\widehat{\mathbf{V}}$ and the flag, and s
 \mathbf{I}\|_2 \le 58R\boldsymbol{u}$ and a matrix at `v`. Here $\boldsymbol{u}_E$ is
 `NLAlib.Schur.uDenseEig` and $R$ is `NLAlib.Schur.denseEigRotations`. -/
 theorem denseEig_terminates {Mch : Machine ℝ} {I : Interp O Q ℝ} {u : ℝ} {n : ℕ}
-    (hS : IsScalar Mch I) (hM : StdModel u id Mch) (hL : IsIndexLit Mch I)
+    (hS : IsScalar Mch I) (hM : StdModel u id Mch) (hL : DimensionLiterals Mch I)
+    (hcopy : IsIndexCopy I)
     (hNat : IsExactNatLit id Mch (n + 1)) (hQ : IsToNat id I) (hC : IsCmp id I)
     (hSmp : IsSample I) {sU sG : ℕ} (hDisk : IsPolarDiskSampler sU I)
     {A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ} {δ φ : ℝ} (hδ : 0 < δ) (hδ1 : δ ≤ 1)
@@ -481,10 +484,10 @@ theorem denseEig_terminates {Mch : Machine ℝ} {I : Interp O Q ℝ} {u : ℝ} {
   have hSolve : TerminatingSchurSolver (58 * denseEigRotations n δ φ * u) n
       (denseSchurDimsAt n δ D φ) (denseEigSchurParams n δ φ) (denseSchur (O := O) (Q := Q) sG)
       I := fun {τ} {μ} {a p uo f} A hin =>
-    (denseSchurAt_writes_orth hS hM hL hNat hQ hC hSmp hDisk h400 hin τ).mono le_rfl
+    (denseSchurAt_writes_orth hS hM hL hcopy hNat hQ hC hSmp hDisk h400 hin τ).mono le_rfl
       fun μ' _ ⟨hT, U, hU, ho⟩ => ⟨hT, U, hU, ho.trans heU58⟩
-  exact eigSolverWith_terminates hL hC hSolve (triEigvecStage_completes hS hL hC (n + 1) _)
-    hin τ
+  exact eigSolverWith_terminates hL.index hC hSolve
+    (triEigvecStage_completes hS hL.index hC (n + 1) _) hin τ
 
 /-- The core tolerance costs polynomially many bits: there is an exponent $P$ with
 $4(n + 1)/(\min(\delta, \delta_C)\varphi) \le Y^P$, $Y = 4(n + 1)/(\delta\varphi)$, the condition
@@ -643,13 +646,13 @@ theorem logb_inv_uDenseEig_le : ∃ c₁ c₂ : ℝ, ∀ {n : ℕ} {δ φ : ℝ}
 /-- **The operation count of the dense eigensolver** (on every tape): the instrumented static
 count of `NLAlib.Schur.denseEig` at the order $n + 1$, $n_r$ regularizer words, $n_q$ core words,
 the shift degree $k$, the iteration cap $F$, the leaf cap $T$, $n_e$ stage words and zero offsets
-is at most the dense Schur solver's $384547(n + 1)^3(k + 1)^4(n_r + n_q + 1)(F + 1)(T + 1)^2$
+is at most the dense Schur solver's $385382(n + 1)^3(k + 1)^4(n_r + n_q + 1)(F + 1)(T + 1)^2$
 (`NLAlib.Schur.denseSchur_work_le`), the stage's $10^4(n + 1)^3$
 (`NLAlib.Schur.size_stmtCost_triEigvecStage_le`) and the glue $128$. -/
 theorem denseEig_work_le (sG n nr nq k F T ne : ℕ) :
     Count.size (stmtCost (denseEig (O := O) (Q := Q) sG).instrument
         [n + 1, nr, nq, k, F, T, ne, 0, 0, 0, 0, 0, 0, 0]) ≤
-      384547 * (n + 1) ^ 3 * (k + 1) ^ 4 * (nr + nq + 1) * (F + 1) * (T + 1) ^ 2 +
+      385382 * (n + 1) ^ 3 * (k + 1) ^ 4 * (nr + nq + 1) * (F + 1) * (T + 1) ^ 2 +
         10000 * (n + 1) ^ 3 + 128 := by
   have h := size_stmtCost_eigSolverWith_le (denseSchur (O := O) (Q := Q) sG)
     (triEigvecStage (O := O) (Q := Q)) (n + 1) nr nq k F T ne
@@ -662,7 +665,7 @@ theorem denseEig_work_le (sG n nr nq k F T ne : ℕ) :
 private theorem denseEig_work_le_cast (sG n nr nq k F T : ℕ) :
     (Count.size (stmtCost (denseEig (O := O) (Q := Q) sG).instrument
         [n + 1, nr, nq, k, F, T, 1, 0, 0, 0, 0, 0, 0, 0]) : ℝ) ≤
-      384547 * ((n : ℝ) + 1) ^ 3 * ((k : ℝ) + 1) ^ 4 * ((nr : ℝ) + nq + 1) * ((F : ℝ) + 1) *
+      385382 * ((n : ℝ) + 1) ^ 3 * ((k : ℝ) + 1) ^ 4 * ((nr : ℝ) + nq + 1) * ((F : ℝ) + 1) *
         ((T : ℝ) + 1) ^ 2 + 10000 * ((n : ℝ) + 1) ^ 3 + 128 := by
   exact_mod_cast denseEig_work_le (O := O) (Q := Q) sG n nr nq k F T 1
 

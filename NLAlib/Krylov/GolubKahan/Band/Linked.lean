@@ -5,6 +5,7 @@ Authors: NLAlib contributors
 -/
 module
 
+public import NLAlib.Ops.FiniteCertificate
 public import NLAlib.Krylov.GolubKahan.Band.Certification
 public import NLAlib.Ops.Transfer
 
@@ -458,7 +459,7 @@ noncomputable def linkedSolveAlgorithm (L : AccessModel Lo CmpTst problem) (E : 
 interpretation satisfying the contracts of the lower model and every tape, the run of the linked
 program from five uninitialized blocks succeeds within the scratch, the budget, the work and the
 span of the specification, and the five blocks decode to an exact run for the matrix from the
-start block of the tape (`NLAlib.Ops.Inputs.Checked`). The matrix is in no buffer: it is
+start block of the tape (`NLAlib.Ops.Inputs.ExecutionGuarantees`). The matrix is in no buffer: it is
 reached through the two products of the lower model. -/
 theorem linkedSolve_checked (L : AccessModel Lo CmpTst problem) (E : Stmt Lo CmpTst)
     (stream : ℕ)
@@ -469,9 +470,9 @@ theorem linkedSolve_checked (L : AccessModel Lo CmpTst problem) (E : Stmt Lo Cmp
       IsSample I)
     (hE : ∀ d (x : problem.Input d) (I : Interp Lo CmpTst ℝ), L.contracts d x I →
       (extendRoutine E).Meets I (exactExtendSpec (𝕜 := ℝ) id)) :
-    (inputs.castOps (linkedSolveRoutine E stream) rfl rfl).Checked
+    (inputs.castOps (linkedSolveRoutine E stream) rfl rfl).ExecutionGuarantees
       (linkedSolveAlgorithm L E stream ht hA hSample hE) :=
-  (inputs.castOps (linkedSolveRoutine E stream) rfl rfl).checked_all _
+  (inputs.castOps (linkedSolveRoutine E stream) rfl rfl).executionGuarantees _
 
 /-- The linked program is certified in total mode over every lower model whose interpretations
 have the exact products with the supplied matrix, draws from the tape, and certify the scheme

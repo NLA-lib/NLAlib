@@ -33,7 +33,7 @@ operations, tests and indices (`NLAlib.Ops.Interp.isMeasurable_of_calls`).
 * `NLAlib.Ops.Interp.isMeasurable_of_calls`: the assembly over all operations.
 * `NLAlib.Ops.BlockFn.measurableApply_const`, `.measurableApply_un`, `.measurableApply_bin`.
 * `NLAlib.Ops.Machine.IsMeasurable.measurableApply_fn`: each scalar operation of a measurable
-  machine; `NLAlib.Ops.Machine.measurableApply_indexFn`: the dimension literal.
+  machine; `NLAlib.Ops.Machine.measurableApply_indexOperation`: the index operations.
 * `NLAlib.Ops.CmpTst.isMeasurableTest`, `NLAlib.Ops.isMeasurableIndex_toNat`: the canonical
   comparisons and conversion of a measurable decoding.
 -/
@@ -275,6 +275,13 @@ theorem Machine.measurableApply_indexFn (M : Machine K) : M.indexFn.MeasurableAp
       · simp [Machine.indexFn, Mem.readBlocks] at hxs
     · by_contra hz
       exact Mem.not_room_one (fun z e => hz ⟨z, e⟩) (by simpa [Machine.indexFn] using hroom)
+
+/-- The dimension literal and the copy of an index word are measurable on every machine. -/
+theorem Machine.measurableApply_indexOperation (M : Machine K) (o : IndexOp) :
+    (M.indexOperation o).MeasurableApply := by
+  cases o with
+  | lit | toScalar => exact M.measurableApply_indexFn
+  | copy => exact BlockFn.measurableApply_un measurable_const measurable_id
 
 /-! ### Tests and indices of cells -/
 

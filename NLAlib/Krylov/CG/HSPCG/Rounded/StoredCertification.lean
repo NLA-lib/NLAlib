@@ -5,6 +5,7 @@ Authors: NLAlib contributors
 -/
 module
 
+public import NLAlib.Ops.FiniteCertificate
 public import NLAlib.Krylov.CG.HSPCG.Rounded.StoredRoutine
 public import NLAlib.Krylov.CG.HSPCG.Rounded.Alg
 public import NLAlib.Krylov.CG.HSPCG.Rounded.Prefix
@@ -195,7 +196,7 @@ interpretation satisfying the contracts of the model and every tape, the run of 
 from the supplied buffers succeeds within the scratch, the budget, the work, the span and the
 memory of the
 specification, and its final memory satisfies the output condition
-(`NLAlib.Ops.Inputs.Checked`). -/
+(`NLAlib.Ops.Inputs.ExecutionGuarantees`). -/
 theorem algorithm_checked (M : Machine ℝ) (u : ℝ)
     (hM : StdModel u id M) (hu : 0 ≤ u) (E : (Fin 2 → ℕ) → ℝ)
     (hAccuracy : ∀ d, domain d →
@@ -205,9 +206,9 @@ theorem algorithm_checked (M : Machine ℝ) (u : ℝ)
     (hPp : ∀ d, domain d → 6 * E d * upperP d ≤ lowerP d)
     (hwindow : ∀ d, domain d → E d *
       (1024 * (upperA d / lowerA d) * (upperP d / lowerP d)) ^ (d 1 + 1) ≤ 1 / 2) :
-    (inputs lowerA upperA lowerP upperP domain admitted supply).Checked
+    (inputs lowerA upperA lowerP upperP domain admitted supply).ExecutionGuarantees
       (algorithm lowerA upperA lowerP upperP domain admitted supply M u hM hu E hAccuracy ha hp
         hAp hPp hwindow) :=
-  (inputs lowerA upperA lowerP upperP domain admitted supply).checked_all _
+  (inputs lowerA upperA lowerP upperP domain admitted supply).executionGuarantees _
 
 end NLAlib.Krylov.CG.HSPCG.Rounded.Stored.Certification

@@ -65,14 +65,15 @@ def smallEigSpec (M : Machine ℝ) : Routine.Spec ℝ where
 /-- The small-eigenvalue solver terminates on every tape, writes only the matrix and the
 accumulator and leaves both stored. -/
 theorem smallEigRoutine_meets {M : Machine ℝ} {I : Interp O Q ℝ} (hS : IsScalar M I)
-    (hL : IsIndexLit M I) (hQ : IsToNat id I) (hC : IsCmp id I) (hSmp : IsSample I)
+    (hL : DimensionLiterals M I)
+    (hcopy : IsIndexCopy I) (hQ : IsToNat id I) (hC : IsCmp id I) (hSmp : IsSample I)
     {sU sG : ℕ} (hDisk : IsPolarDiskSampler sU I) :
     (smallEigRoutine (O := O) (Q := Q) sG).Meets I (smallEigSpec M) := by
   routine_intro [n, nq, T] (w, q, ub) reads (ws, qs')
   obtain ⟨hNat, qs, hcaps, h12, hq, B, heq⟩ := hpre
   obtain rfl : qs.length = nq := hq
   obtain ⟨rfl, rfl⟩ : matrixWords B = ws ∧ qs = qs' := by simpa using heq.symm
-  have hT := smallEigProg_completes (O := O) (Q := Q) (sG := sG) hS hL hNat hC hQ hSmp hDisk
+  have hT := smallEigProg_completes (O := O) (Q := Q) (sG := sG) hS hL hcopy hNat hC hQ hSmp hDisk
     hcaps h12 (tape := τ) B le_rfl hws hqs' (by room) hroom.2
     (Fp.disj_inBlock_of_ne hwub) (Fp.disj_sup_right.mpr
       ⟨Fp.disj_inBlock_of_ne hwq.symm, Fp.disj_inBlock_of_ne hqub⟩)

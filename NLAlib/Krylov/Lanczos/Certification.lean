@@ -5,6 +5,7 @@ Authors: NLAlib contributors
 -/
 module
 
+public import NLAlib.Ops.FiniteCertificate
 public import NLAlib.Krylov.Lanczos.Rounded.Models
 public import NLAlib.Ops.Profiles.StandardOracles
 public import NLAlib.Krylov.Lanczos.Rounded.Solve
@@ -233,7 +234,7 @@ interpretation satisfying the contracts of the model and every tape, the run of 
 from the supplied buffers succeeds within the scratch, the budget, the work, the span and the
 memory of the
 specification, and its final memory satisfies the output condition
-(`NLAlib.Ops.Inputs.Checked`). The matrix is not in memory:
+(`NLAlib.Ops.Inputs.ExecutionGuarantees`). The matrix is not in memory:
 it is reached only through the products of the model, and the work is counted in those
 products and the vector operations. -/
 theorem algorithm_checked
@@ -248,8 +249,8 @@ theorem algorithm_checked
     (hbudget : ∀ d, domain d → ∀ x, model.scheme.roundoff (model.matvecAllowance d x) ≤
       em d * specNorm (model.matrix d x))
     (hAT : ∀ d, domain d → ∀ x, (model.matrix d x)ᵀ = model.matrix d x) :
-    (inputs (K := K) domain admitted).Checked
+    (inputs (K := K) domain admitted).ExecutionGuarantees
       (algorithm model cost matvecWork matvecScratch hresources em E hok haccuracy hbudget hAT) :=
-  (inputs (K := K) domain admitted).checked_all _
+  (inputs (K := K) domain admitted).executionGuarantees _
 
 end NLAlib.Krylov.Lanczos.Certification

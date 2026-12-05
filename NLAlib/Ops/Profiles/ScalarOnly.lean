@@ -13,8 +13,8 @@ public import NLAlib.Ops.Catalog.Index
 /-!
 # Scalar operation model without vector or matrix primitives
 
-The collection contains field arithmetic, scalar conjugation, sampling and dimension
-literals. Vector and matrix operations enter through fixed implementations over these
+The collection contains field arithmetic, scalar conjugation, sampling, dimension literals and index
+copies. Vector and matrix operations enter through fixed implementations over these
 primitives. No vector or matrix operation name belongs to this signature.
 
 ## Main results
@@ -28,7 +28,7 @@ primitives. No vector or matrix operation name belongs to this signature.
 
 namespace NLAlib.Ops.ScalarOnly
 
-/-- Scalar field operations and conjugation, sampling and dimension literals. -/
+/-- Scalar field operations and conjugation, sampling, dimension literals and index copies. -/
 abbrev Operation := RCLikeStar.Operation ⊕ (SampleOp ⊕ IndexOp)
 
 instance : Has ScalarOp Operation := Has.sumLeft _ RCLikeStar.Operation _ inferInstance
@@ -44,7 +44,7 @@ noncomputable def functions : Operation → BlockFn 𝕜
   | .inl (.inl o) => RCLikeBlas.machine.fn o
   | .inl (.inr o) => RCLikeStar.functions o
   | .inr (.inl (.draw stream)) => .draw stream
-  | .inr (.inr _) => RCLikeBlas.machine.indexFn
+  | .inr (.inr o) => RCLikeBlas.machine.indexOperation o
 
 /-- Scalar storage shapes of the exact scalar collection. -/
 def signature : Operation → OperandSignature
@@ -53,7 +53,8 @@ def signature : Operation → OperandSignature
       ⟨[.cell, .cell], [.cell]⟩
   | .inl (.inl .neg) | .inl (.inl .sqrt) | .inl (.inl .copy) | .inl (.inr _) =>
       ⟨[.cell], [.cell]⟩
-  | .inr _ => ⟨[], [.cell]⟩
+  | .inr (.inl _) => ⟨[], [.cell]⟩
+  | .inr (.inr o) => o.signature .cell
 
 /-- Complete sequential accounting with independently supplied primitive costs and scratch. -/
 def resources (work workspace : Operation → List ℕ → ℕ) : ResourceModel Operation CmpTst :=

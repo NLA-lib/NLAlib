@@ -10,7 +10,7 @@ public import NLAlib.Eigensolvers.ShiftedQR.MultiStep
 public import NLAlib.Eigensolvers.ShiftedQR.SweepOutput
 public import NLAlib.Eigensolvers.ShiftedQR.Backward
 public import NLAlib.Matrix.QRIteration.StableStep
-public import NLAlib.Matrix.FinitePrecision.GivensLog
+public import NLAlib.Matrix.FinitePrecision.GivensTypedLog
 
 /-!
 # The rounded shifted QR step as a backward-stable step
@@ -33,12 +33,21 @@ working matrix (its rounded entries below the diagonal are dropped) and the zero
 error is bounded entrywise and so costs a factor $\sqrt{n+1}$ in the spectral norm; the paper has
 $32n^{3/2}$.
 
+The finite producer uses the same shift loop and sweep. It stores planes and acceptance in
+unsigned words and the coefficient inputs in a separate scalar buffer. The probabilistic
+certificates for nested trials describe events on a packed real store. Applying those claims
+directly to the split layout requires relating the complete trial executions, including rejected
+slots, and establishing wordwise agreement of their observed logs on each tape.
+
 ## Main definitions
 
 * `NLAlib.ShiftedQR.stepWithDiag`, `NLAlib.ShiftedQR.stepWithDiagInPlace`,
   `NLAlib.ShiftedQR.multiStepStable`: the programs. Each records its rotations, as the entries
   $(r, p, q)$ of the coefficient inputs, in a slotted log (`NLAlib.HoldsSlottedLog`), so that the
   step's unitary is the exact unitary of its log (`NLAlib.givensLog`).
+
+* `NLAlib.ShiftedQR.runMultiStepWithTypedLog` executes the list of shifts and returns an
+  accepted split log for `NLAlib.GivensTypedLog.runReplay`.
 
 ## Main results
 
@@ -60,6 +69,24 @@ open scoped Matrix
 
 variable {Op Tst : Type} [Has ScalarOp Op] [Has IndexOp Op] [Has CmpTst Tst]
 
+-- Both layouts record the same adjacent input pairs from the same working matrix before
+-- each Givens round. Only the recorder and its destination buffers differ.
+open Lean in
+local macro "stepWithLog% " writer:term:max " (" logs:ident,* ")" : term => do
+  let args ← logs.getElems.mapM fun id => `(opsArg| $id:ident)
+  let logs := logs.getElems
+  `(ops% [n, w, j, i0] (A, S) → (Z, Dg, $[$logs],*) {
+    let W ← alloc (2 * (n * n));
+    let Cf ← alloc 4;
+    run initializeState [n] (A, S, W, Z);
+    for r < n - 1 {
+      run $writer [w, j, i0 + r, r] (W[2 * (r * n + r)], W[2 * (r * n + r + 1)], $[$args],*);
+      run round [n, r] (W, Z, Cf, W, Z)
+    };
+    run copyLastDiagonal [n] (W, Dg);
+    run clearBelowSubdiagonal [n] (Z)
+  })
+
 /-- **One shifted QR step with its last triangular diagonal entry and a Hessenberg output, recording
 its rotations**: initialize a working copy $\mathbf{H} - s$ and the output $\mathbf{H}$; for the
 rounds $r < n - 1$, record the entry $(r, \mathbf{W}_{r,r}, \mathbf{W}_{r+1,r})$ (the inputs of the
@@ -69,38 +96,76 @@ rotation of the working rows, the conjugation of the output); copy the last work
 to `Dg`; zero the output below its subdiagonal. The interface is
 `[n, w, j, i0] (A, S) → (Z, Dg, Lg)`; the working matrix and the four coefficient words are
 scoped. The exact unitary of the recorded entries is the step's $\widehat{\mathbf{Q}}$. -/
-def stepWithDiag : Stmt Op Tst := ops% [n, w, j, i0] (A, S) → (Z, Dg, Lg) {
-  let W ← alloc (2 * (n * n));
-  let Cf ← alloc 4;
-  run (initializeState (Op := Op) (Tst := Tst)) [n] (A, S, W, Z);
-  for r < n - 1 {
-    run (slottedLogWrite (O := Op) (Q := Tst)) [w, j, i0 + r, r]
-      (W[2 * (r * n + r)], W[2 * (r * n + r + 1)], Lg);
-    run (round (Op := Op) (Tst := Tst)) [n, r] (W, Z, Cf, W, Z)
-  };
-  run (copyLastDiagonal (Op := Op) (Tst := Tst)) [n] (W, Dg);
-  run (clearBelowSubdiagonal (Op := Op) (Tst := Tst)) [n] (Z)
-}
+def stepWithDiag : Stmt Op Tst :=
+  stepWithLog% (slottedLogWrite (O := Op) (Q := Tst)) (Lg)
+
+/-- The same shifted QR sweep with separate unsigned metadata and scalar coefficient inputs.
+The caller supplies the original matrix and shift, the Hessenberg output and last diagonal
+entry, and the two log buffers. The sweep appends its entries to the pending slot. -/
+def stepWithTypedLog : Program ScalarIndex.Operation ScalarIndex.Queries 4 6 :=
+  ⟨stepWithLog% (GivensTypedLog.write.body) (Meta, Pairs)⟩
+
+/-- Execute the shifted QR producer with finite indices and capacities. The dimensions are
+the matrix order, slot width, slot number, and entry offset within that slot. -/
+def runStepWithTypedLog {V : StorageFormat → Type} {bits : ℕ} (P : ScalarInteger.Profile V bits)
+    (L : KernelLimits) (τ : Tape (TypedMemory.Word V)) (d : Fin 4 → ℕ)
+    (m : Mem (TypedMemory.Word V)) :=
+  P.run stepWithTypedLog ![P.scalar, P.scalar, P.scalar, P.scalar,
+    IntegerMemory.indexFormat bits, P.scalar] L τ d m
+
+open Lean in
+local macro "loggedInPlace% " step:term:max " (" logs:ident,* ")" : term => do
+  let args ← logs.getElems.mapM fun id => `(opsArg| $id:ident)
+  let logs := logs.getElems
+  `(ops% [n, w, j, i0] (A, S, T) → (A, Dg, $[$logs],*) {
+    run $step [n, w, j, i0] (A, S, T, Dg, $[$args],*);
+    run (unaryMap (Has.inj ScalarOp.copy)) [2 * (n * n)] (T, A)
+  })
 
 /-- The step in place: run `NLAlib.ShiftedQR.stepWithDiag` into the scratch matrix `T`, then copy
 it back to `A`. The interface is `[n, w, j, i0] (A, S, T) → (A, Dg, Lg)`. -/
-def stepWithDiagInPlace : Stmt Op Tst := ops% [n, w, j, i0] (A, S, T) → (A, Dg, Lg) {
-  run (stepWithDiag (Op := Op) (Tst := Tst)) [n, w, j, i0] (A, S, T, Dg, Lg);
-  run (unaryMap (Has.inj ScalarOp.copy)) [2 * (n * n)] (T, A)
-}
+def stepWithDiagInPlace : Stmt Op Tst :=
+  loggedInPlace% (stepWithDiag (Op := Op) (Tst := Tst)) (Lg)
+
+open Lean in
+local macro "loggedShifts% " step:term:max " (" logs:ident,* ")" : term => do
+  let args ← logs.getElems.mapM fun id => `(opsArg| $id:ident)
+  let logs := logs.getElems
+  `(ops% [n, k, w, j] (A, S) → (A, Ds, $[$logs],*) {
+    let T ← alloc (2 * (n * n));
+    for t < k {
+      run $step [n, w, j, t * (n - 1)] (A, S[2 * t], T, A, Ds[2 * t], $[$args],*)
+    }
+  })
 
 /-- **The degree $k$ rounded step, recording its rotations**: $k$ steps in place with the shifts
 `S[2t]`, the last triangular diagonal entry of step $t$ written to `Ds[2t]`, the $n - 1$ rotations
 of step $t$ recorded as the entries $t(n - 1), \dots, t(n - 1) + n - 2$ of slot $j$ of the slotted
 log `Lg` of slot width $w \ge k(n - 1)$. The interface is `[n, k, w, j] (A, S) → (A, Ds, Lg)`; the
 scratch matrix is scoped. -/
-def multiStepStable : Stmt Op Tst := ops% [n, k, w, j] (A, S) → (A, Ds, Lg) {
-  let T ← alloc (2 * (n * n));
-  for t < k {
-    run (stepWithDiagInPlace (Op := Op) (Tst := Tst)) [n, w, j, t * (n - 1)]
-      (A, S[2 * t], T, A, Ds[2 * t], Lg)
-  }
-}
+def multiStepStable : Stmt Op Tst :=
+  loggedShifts% (stepWithDiagInPlace (Op := Op) (Tst := Tst)) (Lg)
+
+/-- The fixed producer for a list of complex shifts. Open one slot of width
+$k(n-1)$, run the in-place steps in shift order, and validate the slot once all steps finish.
+The five views are the matrix, shifts, triangular diagonals, unsigned metadata, and scalar
+pairs. With zero shifts the matrix is preserved and the validated log has no entries. -/
+def multiStepWithTypedLog : Program ScalarIndex.Operation ScalarIndex.Queries 2 5 :=
+  let inplace : Stmt ScalarIndex.Operation ScalarIndex.Queries :=
+    loggedInPlace% (stepWithTypedLog.body) (Meta, Pairs)
+  let steps : Stmt ScalarIndex.Operation ScalarIndex.Queries := loggedShifts% inplace (Meta, Pairs)
+  ⟨ops% [n, k] (A, S) → (Ds, Meta, Pairs) {
+    run (GivensTypedLog.clear.body) [1, k * (n - 1)] (Meta, Pairs);
+    run steps [n, k, k * (n - 1), 0] (A, S, A, Ds, Meta, Pairs);
+    run (GivensTypedLog.validate.body) [k * (n - 1), 0] (Meta)
+  }⟩
+
+/-- Execute all shifts, retaining every returned diagonal and the accepted log for replay. -/
+def runMultiStepWithTypedLog {V : StorageFormat → Type} {bits : ℕ}
+    (P : ScalarInteger.Profile V bits) (L : KernelLimits) (τ : Tape (TypedMemory.Word V))
+    (n k : ℕ) (m : Mem (TypedMemory.Word V)) :=
+  P.run multiStepWithTypedLog ![P.scalar, P.scalar, P.scalar, IntegerMemory.indexFormat bits,
+    P.scalar] L τ ![n, k] m
 
 /-! ### The rounded sweep, round by round -/
 

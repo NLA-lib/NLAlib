@@ -73,7 +73,8 @@ noncomputable def shqrSmallEigSpec (Mch : Machine ℝ) (B Γ S δ φ : ℝ)
 /-- Rounded shifted QR with the small-eigenvalue program terminates on every tape and changes
 only the matrix, the accumulator and the failure word. -/
 theorem shqrSmallEigRoutine_meets {Mch : Machine ℝ} {I : Interp O Q ℝ} (hS : IsScalar Mch I)
-    (hL : IsIndexLit Mch I) (hQ : IsToNat id I) (hC : IsCmp id I) (hSmp : IsSample I)
+    (hL : DimensionLiterals Mch I)
+    (hcopy : IsIndexCopy I) (hQ : IsToNat id I) (hC : IsCmp id I) (hSmp : IsSample I)
     {sU sG : ℕ} (hDisk : IsPolarDiskSampler sU I) {B Γ S δ φ : ℝ} {c₁ c₂ : PolyLogTail} :
     (shqrSmallEigRoutine (O := O) (Q := Q) sG).Meets I
       (shqrSmallEigSpec Mch B Γ S δ φ c₁ c₂) := by
@@ -97,7 +98,7 @@ theorem shqrSmallEigRoutine_meets {Mch : Machine ℝ} {I : Interp O Q ℝ} (hS :
     · unfold ShQRViewsApart
       exact ⟨by disjoint, by disjoint⟩
     · simpa [vec] using Store.get_of_readBlock hts (j := 0) Nat.one_pos default
-  have hT := roundedShQRSmallEig_terminates (O := O) (Q := Q) (sG := sG) hS hL hNat hQ hC hSmp
+  have hT := roundedShQRSmallEig_terminates (O := O) (Q := Q) (sG := sG) hS hL hcopy hNat hQ hC hSmp
     hDisk hk hin τ
   refine (hT.in_frame (ρ := Env.frame [n, k, (shqrSmallEigParams n k B Γ S δ φ c₁ c₂).length,
     shqrCap n B Γ S δ, shqrSmallEigCap n k B Γ S δ φ c₁ c₂] [a, t, p, out, f]) rfl rfl

@@ -85,10 +85,12 @@ def visitRank : Tree :=
   call (Has.inj IndexOp.lit) [0] () → (best);
   call (Has.inj IndexOp.lit) [0] () → (start);
   for i < n {
-    if (Has.inj CmpTst.le) [] (best, pending[i]) {
-      call (Has.inj ScalarOp.copy) [] (pending[i]) → (best);
+    let candidate ← index (Has.inj IdxTst.toNat) (pending[i]) ≤ n;
+    let incumbent ← index (Has.inj IdxTst.toNat) (best) ≤ n;
+    ifZero (incumbent - candidate) {
+      call (Has.inj IndexOp.lit) [candidate] () → (best);
       call (Has.inj IndexOp.lit) [i] () → (start)
-    } else { skip }
+    }
   };
   let m ← index (Has.inj IdxTst.toNat) (best) ≤ cap;
   ifPos m {
@@ -108,7 +110,7 @@ and fit in $n$ rows. Children belong to the next level. -/
 def visitLevelWith (visit : Tree) : Tree :=
     ops% [n, axis, steps] (S, size, cell, shift, bad, B) → () {
   let pending ← alloc n;
-  for j < n { call (Has.inj ScalarOp.copy) [] (size[j]) → (pending[j]) };
+  for j < n { call (Has.inj IndexOp.copy) [] (size[j]) → (pending[j]) };
   for j < n {
     run visit [n, axis, steps, n / (j + 1)] (S, size, cell, shift, bad, B, pending)
   }

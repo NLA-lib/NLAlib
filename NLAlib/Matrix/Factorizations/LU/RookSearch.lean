@@ -74,7 +74,7 @@ visits a fresh active column each time, so reaching the cap rules out another im
 The source is read only and all reported indices are taken from stored words. -/
 private theorem checkedSearch_meets {M : Machine K} {I : Interp Op Tst K} {dec : K → ℝ}
     {u : ℝ} {bound : ℕ} (hI : IsScalar M I) (hcmp : IsCmp dec I)
-    (hlit : IsIndexLit M I) (hQ : IsToNat dec I) (hM : StdModel u dec M)
+    (hlit : IsIndexLit M I) (hcopy : IsIndexCopy I) (hQ : IsToNat dec I) (hM : StdModel u dec M)
     (hNat : IsExactNatLit dec M bound) :
     (checkedSearch (Op := Op) (Tst := Tst)).Meets I (rookSearchSpec dec bound) := by
   routine_intro [n, k] (R, best, rowMaximum, candidate, p) reads (rs, bs, ass, ds, ps)
@@ -109,7 +109,7 @@ private theorem checkedSearch_meets {M : Machine K} {I : Interp Op Tst K} {dec :
       obtain ⟨d, next, hd, hdd, hkd⟩ := hs.exists_candidate_word
       have hrsμ : μ.store.readBlock R.1 R.2 (n * n) = some rs := by keep
       have hdsμ := Store.readBlock_one_of_get hd
-      call (rookAdvance_meets hI hcmp hlit hQ hM hNat) [n, k]
+      call (rookAdvance_meets hI hcmp hlit hcopy hQ hM hNat) [n, k]
         (R, candidate, best, rowMaximum, p)
         (pre := ⟨hkn, hnb, next, hkd, hdd⟩) as μ' hfr' hpos' (ds', bs', ass', ps') hpost
       obtain ⟨d', hd', rfl⟩ := Store.readBlock_one_eq_some.mp hds'
@@ -143,19 +143,19 @@ private theorem checkedSearch_meets {M : Machine K} {I : Interp Op Tst K} {dec :
 is erased from counted execution. -/
 theorem rookSearch_meets {M : Machine K} {I : Interp Op Tst K} {dec : K → ℝ}
     {u : ℝ} {bound : ℕ} (hI : IsScalar M I) (hcmp : IsCmp dec I)
-    (hlit : IsIndexLit M I) (hQ : IsToNat dec I) (hM : StdModel u dec M)
+    (hlit : IsIndexLit M I) (hcopy : IsIndexCopy I) (hQ : IsToNat dec I) (hM : StdModel u dec M)
     (hNat : IsExactNatLit dec M bound) :
     (rookSearch (Op := Op) (Tst := Tst)).Meets I (rookSearchSpec dec bound) := by
   intro d args τ m xs hnd hlen live sep reads pre room
   obtain ⟨out, ok, frame, post⟩ :=
-    checkedSearch_meets hI hcmp hlit hQ hM hNat d args τ m xs hnd hlen live sep reads pre room
+    checkedSearch_meets hI hcmp hlit hcopy hQ hM hNat d args τ m xs hnd hlen live sep reads pre room
   exact ⟨out, rookLoop.eval_bounded_of_checked ok, frame, post⟩
 
 /-- From the routine's ordinary admission conditions the uncapped search returns exactly the
 driver's memory, within one final guard test of the active-column advance bound. -/
 theorem rookSearch_control_returns {M : Machine K} {I : Interp Op Tst K} {dec : K → ℝ}
     {u : ℝ} {bound : ℕ} (hI : IsScalar M I) (hcmp : IsCmp dec I)
-    (hlit : IsIndexLit M I) (hQ : IsToNat dec I) (hM : StdModel u dec M)
+    (hlit : IsIndexLit M I) (hcopy : IsIndexCopy I) (hQ : IsToNat dec I) (hM : StdModel u dec M)
     (hNat : IsExactNatLit dec M bound) (n k : ℕ) (R best rowMaximum candidate p : ℕ × ℕ)
     (τ : Tape K) (m : Mem K) (xs : List (List K)) :
     let args := [R, best, rowMaximum, candidate, p]
@@ -166,7 +166,7 @@ theorem rookSearch_control_returns {M : Machine K} {I : Interp Op Tst K} {dec : 
     ∃ out, Control.run Empty.elim I τ (n - k - 1 + 1) rookLoop.control env m = .returned out ∧
       eval I τ rookSearch.body env m = some out := by
   intro args routine live sep reads pre room
-  obtain ⟨out, ok, _, _⟩ := checkedSearch_meets hI hcmp hlit hQ hM hNat [n, k]
+  obtain ⟨out, ok, _, _⟩ := checkedSearch_meets hI hcmp hlit hcopy hQ hM hNat [n, k]
     [R, best, rowMaximum, candidate, p] τ m xs rfl rfl live sep reads pre room
   exact ⟨out, rookLoop.run_of_checked (fuel := searchBound) rfl (fun _ _ => rfl)
     (fun _ _ => rfl) ok, rookLoop.eval_bounded_of_checked ok⟩

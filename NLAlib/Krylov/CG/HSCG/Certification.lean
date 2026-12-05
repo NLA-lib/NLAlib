@@ -6,7 +6,7 @@ Authors: NLAlib contributors
 module
 
 public import NLAlib.Krylov.CG.HSPCG.Model
-public import NLAlib.Ops.RoutineProblem
+public import NLAlib.Ops.FiniteCertificate
 public import NLAlib.Krylov.CG.HSCG.ZeroStart
 public import NLAlib.Ops.OperationCount
 
@@ -227,22 +227,23 @@ within the memory of the specification, and the three vectors then
 hold the iterate, residual and direction of conjugate gradient after $k$ steps from the zero
 iterate. Every such system is admitted (`NLAlib.Ops.Inputs.covers`). The matrix
 is in no buffer: it is reached only through the product operation, and the work is counted in
-calls of it (`NLAlib.Krylov.CG.HSCG.Certification.oracles`). -/
+calls of it (`NLAlib.Krylov.CG.HSCG.Certification.oracles`).
+The same output and resource bounds hold for finite machines meeting the execution limits
+and primitive contracts. -/
 theorem cg_checked (d : Fin 2 → ℕ) (hd : domain d)
     (A : Matrix (Fin (d 0)) (Fin (d 0)) ℝ) (rhs : Fin (d 0) → ℝ) (hA : A.PosDef)
-    (hrhs : d 1 ≤ krylovGrade A rhs) (I : Interp HSPCG.Signature Empty ℝ)
-    (hI : (unitModel domain admitted supply).contracts d
-      ((inputs domain admitted supply).input d (A, rhs) ⟨hA, hrhs⟩) I) (τ : Tape ℝ) :
-    ∃ st, Reference.Execution program I (unitModel domain admitted supply).resources
-        (inputs domain admitted supply).formats τ d
-        ((inputs domain admitted supply).memory d (A, rhs)) st ∧
-      (unitModel domain admitted supply).resources.work st.cost ≤
-        6 * d 0 + 127 * d 1 + 92 ∧
-      (inputs domain admitted supply).bytes d + st.peak ≤
-        (countedSpecification domain admitted supply).memory d ∧
-      ∃ x r p : Fin (d 0) → ℝ, st.mem.Holds (Codec.vector (d 0)) 1 x ∧
-        st.mem.Holds (Codec.vector (d 0)) 2 r ∧ st.mem.Holds (Codec.vector (d 0)) 3 p ∧
-        cgState A rhs 0 (d 1) = ⟨x, r, p⟩ := by
+    (hrhs : d 1 ≤ krylovGrade A rhs) :
+    (countedAlgorithm domain admitted supply).ExecutionResult d
+      ((inputs domain admitted supply).input d (A, rhs) ⟨hA, hrhs⟩) (fun _ st =>
+        (unitModel domain admitted supply).resources.work st.cost ≤
+          6 * d 0 + 127 * d 1 + 92 ∧
+        (inputs domain admitted supply).bytes d + st.peak ≤
+          (countedSpecification domain admitted supply).memory d ∧
+        ∃ x r p : Fin (d 0) → ℝ, st.mem.Holds (Codec.vector (d 0)) 1 x ∧
+          st.mem.Holds (Codec.vector (d 0)) 2 r ∧ st.mem.Holds (Codec.vector (d 0)) 3 p ∧
+          cgState A rhs 0 (d 1) = ⟨x, r, p⟩) := by
+  apply Algorithm.executionResult _ hd
+  intro I hI τ
   obtain ⟨st, hr, -, -, hw, -, hm, -, xs, rs, ps, hys, hst⟩ :=
     (inputs domain admitted supply).checked (countedAlgorithm domain admitted supply)
       d hd (A, rhs) ⟨hA, hrhs⟩ I hI τ

@@ -72,7 +72,7 @@ def leaf (diagonal : Bool) : Stmt Op Tst := ops% [k] (A) → (U, E, Kind) {
 /-- Compute the next radius and tolerance using the same explicit rounded scalar operations.
 The caller supplies the five-word workspace used later by the level's node dispatch. -/
 def levelParameters : Stmt Op Tst := ops% [L, d] (c, Lv, t) → (Lv, t) {
-  call (Has.inj IndexOp.lit) [L + d] () → (t);
+  call (Has.inj IndexOp.toScalar) [L + d] () → (t);
   call (Has.inj ScalarOp.div) [] (c[1], t) → (t[2]);
   call (Has.inj ScalarOp.add) [] (c[2], t[2]) → (t[3]);
   call (Has.inj ScalarOp.mul) [] (t[3], Lv[2 * d]) → (Lv[2 * (d + 1)]);
@@ -229,7 +229,7 @@ def upLevel : Stmt Op Tst := ops% [n, d] (Lv, Ua, Qa, Ea, Sz, Kd, Kp, c) → () 
 /-- Compute the five actual rounded constants shared by all nodes. -/
 def initialConstants : Stmt Op Tst := ops% [] () → (c) {
   call (Has.inj (ScalarOp.lit 1)) [] () → (c);
-  call (Has.inj IndexOp.lit) [2] () → (c[1]);
+  call (Has.inj IndexOp.toScalar) [2] () → (c[1]);
   call (Has.inj ScalarOp.div) [] (c, c[1]) → (c[2]);
   call (Has.inj ScalarOp.neg) [] (c) → (c[3]);
   call (Has.inj ScalarOp.sqrt) [] (c[2]) → (c[4])

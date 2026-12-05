@@ -54,7 +54,7 @@ variable [Inhabited K]
 /-- The original nonsingular matrix and actual reported factor/log words justify the
 complete-pivot solve. Only scratch is apart; original matrix and in-place RHS may overlap. -/
 theorem solveCompleteWithScratch_writes {M : Machine K} {I : Interp Op Tst K} {dec : K → ℝ}
-    (hI : IsScalar M I) (hcmp : IsCmp dec I) (hlit : IsIndexLit M I)
+    (hI : IsScalar M I) (hcmp : IsCmp dec I) (hlit : IsIndexLit M I) (hcopy : IsIndexCopy I)
     (hQ : IsToNat dec I) (hM : ExactModel dec M)
     {n : ℕ} {τ : Tape K} {m : Mem K} {A b x L U H C : ℕ × ℕ} {as bs : List K}
     (hlive : m.Live [A, b, x, L, U, H, C])
@@ -84,7 +84,7 @@ theorem solveCompleteWithScratch_writes {M : Machine K} {I : Interp Op Tst K} {d
   have hlC : C.1 < m.store.length := hlive C (by simp)
   simp only [Mem.room_cons, Mem.room_nil, and_true] at hroom
   unfold solveCompleteWithScratch
-  call (factorComplete_meets hI hcmp hlit hQ hM) [n] (A, L, U, H, C)
+  call (factorComplete_meets hI hcmp hlit hcopy hQ hM) [n] (A, L, U, H, C)
     as m₁ hfr₁ hpos₁ (ls, us, hs, qs) hfactor
   obtain ⟨p, q, hrows, hcols, hp, hq, _, _, hf, _⟩ := hfactor
   let P := luPivotPermutation p n
@@ -126,7 +126,7 @@ theorem eval_solveComplete_zero (I : Interp Op Tst K) (τ : Tape K)
 and source/RHS overlap. All original cells outside the output and every original buffer
 extent are retained. Empty order requires neither valid handles nor output capacity. -/
 theorem solveComplete_writes {M : Machine K} {I : Interp Op Tst K} {dec : K → ℝ}
-    (hI : IsScalar M I) (hcmp : IsCmp dec I) (hlit : IsIndexLit M I)
+    (hI : IsScalar M I) (hcmp : IsCmp dec I) (hlit : IsIndexLit M I) (hcopy : IsIndexCopy I)
     (hQ : IsToNat dec I) (hM : ExactModel dec M)
     {n : ℕ} {τ : Tape K} {m : Mem K} {A b x : ℕ × ℕ} {as bs : List K}
     (hlive : 0 < n → m.Live [A, b, x])
@@ -164,7 +164,7 @@ theorem solveComplete_writes {M : Machine K} {I : Interp Op Tst K} {dec : K → 
             (m.store.length + 3, 0)] := by
         simp only [Mem.live_cons, Mem.live_nil]
         exact ⟨by omega, by omega, by omega, by omega, by omega, by omega, by omega, trivial⟩
-      refine ((solveCompleteWithScratch_writes hI hcmp hlit hQ hM hLive ?_
+      refine ((solveCompleteWithScratch_writes hI hcmp hlit hcopy hQ hM hLive ?_
         ⟨by omega, by omega, by omega, by omega, by omega, by omega⟩
         hbx (by kept) (by kept) hA ?_).in_frame
           rfl rfl hLive).mono (by fp_sub) (fun _ _ h => h)
@@ -181,11 +181,11 @@ theorem solveComplete_writes {M : Machine K} {I : Interp Op Tst K} {dec : K → 
 
 /-- The ordinary separate-output interface of the same full complete-pivot solve. -/
 theorem solveComplete_meets {M : Machine K} {I : Interp Op Tst K} {dec : K → ℝ}
-    (hI : IsScalar M I) (hcmp : IsCmp dec I) (hlit : IsIndexLit M I)
+    (hI : IsScalar M I) (hcmp : IsCmp dec I) (hlit : IsIndexLit M I) (hcopy : IsIndexCopy I)
     (hQ : IsToNat dec I) (hM : ExactModel dec M) :
     (solveComplete (Op := Op) (Tst := Tst)).Meets I (solvePivotedSpec dec) := by
   routine_intro [n] (A, b, x) reads (as, bs)
-  refine (solveComplete_writes hI hcmp hlit hQ hM (fun _ => hlive)
+  refine (solveComplete_writes hI hcmp hlit hcopy hQ hM (fun _ => hlive)
     (.inl (Fp.disj_inBlock_of_ne hbx)) has hbs hpre (fun _ => hroom)).mono (by fp_sub) ?_
   rintro m' hfr ⟨hpos, zs, hzs, hsolve⟩
   exact ⟨hpos, [zs], Mem.readBlocks_of_cons hzs rfl, hsolve⟩
@@ -197,14 +197,14 @@ def solveCompleteInPlace : Routine Op Tst :=
 /-- The in-place RHS header uses the common raw alias proof, retaining the original matrix
 and RHS values in the solve specification. Raw source/RHS overlap is admitted by that proof. -/
 theorem solveCompleteInPlace_meets {M : Machine K} {I : Interp Op Tst K} {dec : K → ℝ}
-    (hI : IsScalar M I) (hcmp : IsCmp dec I) (hlit : IsIndexLit M I)
+    (hI : IsScalar M I) (hcmp : IsCmp dec I) (hlit : IsIndexLit M I) (hcopy : IsIndexCopy I)
     (hQ : IsToNat dec I) (hM : ExactModel dec M) :
     (solveCompleteInPlace (Op := Op) (Tst := Tst)).Meets I (solvePivotedSpec dec) := by
   routine_intro [n] (A, x) reads (as, bs)
   have hlive' : m.Live [A, x, x] := by
     simp only [Mem.live_cons, Mem.live_nil]
     exact ⟨hl.1, hl.2, hl.2, trivial⟩
-  refine (solveComplete_writes hI hcmp hlit hQ hM (fun _ => hlive')
+  refine (solveComplete_writes hI hcmp hlit hcopy hQ hM (fun _ => hlive')
     (.inr rfl) has hbs hpre (fun _ => hroom)).mono (by fp_sub) ?_
   rintro m' hfr ⟨hpos, zs, hzs, hsolve⟩
   exact ⟨hpos, [zs], Mem.readBlocks_of_cons hzs rfl, hsolve⟩

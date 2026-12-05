@@ -12,7 +12,7 @@ public import NLAlib.Ops.Catalog.Sampling
 /-!
 # A standard signature for dense numerical programs
 
-The signature combines scalar arithmetic, dimension literals, multiplication/QR kernels and
+The signature combines scalar arithmetic, index operations, multiplication/QR kernels and
 visible scalar samples. Its queries are exact scalar comparisons and bounded natural-index
 conversion. Each group has an explicit injection and projection; no algorithm-specific
 primitive or global success predicate is included.
@@ -36,7 +36,7 @@ namespace NLAlib.Ops
 inductive DenseOp where
   /-- Scalar arithmetic on words. -/
   | scalar (op : ScalarOp)
-  /-- Evaluated dimensions written as scalar literals. -/
+  /-- Writing a dimension literal or copying an index word. -/
   | index (op : IndexOp)
   /-- Matrix multiplication and QR. -/
   | matrix (op : MatrixOp)
@@ -86,7 +86,7 @@ def denseFunctions (M : Machine K) (C : EntryCodec K E)
     (qr : ∀ {m n : ℕ}, Matrix (Fin m) (Fin n) E →
       Matrix (Fin m) (Fin m) E × Matrix (Fin m) (Fin n) E) : DenseOp → BlockFn K
   | .scalar o => M.fn o
-  | .index _ => M.indexFn
+  | .index o => M.indexOperation o
   | .matrix .mul => matrixMulFn C mm
   | .matrix .qr => matrixQRFn C qr
   | .sample (.draw stream) => .draw stream
@@ -104,7 +104,8 @@ noncomputable def denseInterp (M : Machine K) (dec : K → ℝ) (C : EntryCodec 
     | .inl c => (m.readBlocks a c.lens).map (c.fn dec)
     | .inr _ => none
   index q a m := match q with
-    | .inr .toNat => (m.readBlocks a (a.map fun _ => 1)).bind fun xs => toNatFn dec xs.flatten
+    | .inr .toNat | .inr .scalarFloor =>
+      (m.readBlocks a (a.map fun _ => 1)).bind fun xs => toNatFn dec xs.flatten
     | .inl _ => none
 
 /-- The standard dense signature's functional contracts are jointly realizable for every

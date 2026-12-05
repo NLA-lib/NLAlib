@@ -7,7 +7,7 @@ module
 
 public import NLAlib.LinearSystems.Refinement.Model
 public import NLAlib.LinearSystems.Refinement.Solve
-public import NLAlib.Ops.RoutineProblem
+public import NLAlib.Ops.FiniteCertificate
 public import NLAlib.Ops.OperationCount
 
 /-!
@@ -177,31 +177,29 @@ here for the accuracies of the three operations in the Euclidean norm.
 Note: the matrix is in no buffer. It is reached only through the residual and the correction
 solve, and the work is counted in calls of them
 (`NLAlib.LinearSystems.Refinement.Certification.oracles`); a reader must check that the two
-contracts are the intended ones. The run behind the bound is `NLAlib.RefinementRun`. -/
+contracts are the intended ones. The run behind the bound is `NLAlib.RefinementRun`.
+The same output and resource bounds hold for finite machines meeting the execution limits
+and primitive contracts. -/
 theorem algorithm_checked (d : Fin 2 → ℕ) (hd : domain d)
     (A : Matrix (Fin (d 0)) (Fin (d 0)) ℝ) (rhs x₀ : Fin (d 0) → ℝ) (hA : IsUnit A)
-    (hφ : refinementContractionFactor (pseudoConditionNumber A) θ η ζ ε < 1)
-    (I : Interp RefinementOp Empty ℝ)
-    (hI : (model θ η ζ ε domain admitted supply hθ hη hζ hε).contracts d
-      ((inputs θ η ζ ε domain admitted supply).input d (A, rhs, x₀) ⟨hA, hφ⟩) I)
-    (τ : Tape ℝ) :
-    ∃ st, Reference.Execution program I
-        (model θ η ζ ε domain admitted supply hθ hη hζ hε).resources
-        (inputs θ η ζ ε domain admitted supply).formats τ d
-        ((inputs θ η ζ ε domain admitted supply).memory d (A, rhs, x₀)) st ∧
-      (model θ η ζ ε domain admitted supply hθ hη hζ hε).resources.work st.cost ≤
-        25 * d 1 + 15 ∧
-      (inputs θ η ζ ε domain admitted supply).bytes d + st.peak ≤
-        (inputs θ η ζ ε domain admitted supply).bytes d +
-          staticPeak (model θ η ζ ε domain admitted supply hθ hη hζ hε).resources program d ∧
-      ∃ x : Fin (d 0) → ℝ, st.mem.Holds (Codec.vector (d 0)) 1 x ∧
-        ∀ xstar : Fin (d 0) → ℝ, A *ᵥ xstar = rhs →
-          ‖WithLp.toLp 2 (xstar - x)‖ ≤
-            refinementContractionFactor (pseudoConditionNumber A) θ η ζ ε ^ d 1 *
-                ‖WithLp.toLp 2 (xstar - x₀)‖ +
-              refinementAccuracyBound (pseudoConditionNumber A) θ η ε /
-                (1 - refinementContractionFactor (pseudoConditionNumber A) θ η ζ ε) *
-                ‖WithLp.toLp 2 xstar‖ := by
+    (hφ : refinementContractionFactor (pseudoConditionNumber A) θ η ζ ε < 1) :
+    (algorithm θ η ζ ε domain admitted supply hθ hη hζ hε).ExecutionResult d
+      ((inputs θ η ζ ε domain admitted supply).input d (A, rhs, x₀) ⟨hA, hφ⟩) (fun _ st =>
+        (model θ η ζ ε domain admitted supply hθ hη hζ hε).resources.work st.cost ≤
+          25 * d 1 + 15 ∧
+        (inputs θ η ζ ε domain admitted supply).bytes d + st.peak ≤
+          (inputs θ η ζ ε domain admitted supply).bytes d +
+            staticPeak (model θ η ζ ε domain admitted supply hθ hη hζ hε).resources program d ∧
+        ∃ x : Fin (d 0) → ℝ, st.mem.Holds (Codec.vector (d 0)) 1 x ∧
+          ∀ xstar : Fin (d 0) → ℝ, A *ᵥ xstar = rhs →
+            ‖WithLp.toLp 2 (xstar - x)‖ ≤
+              refinementContractionFactor (pseudoConditionNumber A) θ η ζ ε ^ d 1 *
+                  ‖WithLp.toLp 2 (xstar - x₀)‖ +
+                refinementAccuracyBound (pseudoConditionNumber A) θ η ε /
+                  (1 - refinementContractionFactor (pseudoConditionNumber A) θ η ζ ε) *
+                  ‖WithLp.toLp 2 xstar‖) := by
+  apply Algorithm.executionResult _ hd
+  intro I hI τ
   obtain ⟨st, hr, hw, hm, ys, hys, hpost⟩ :=
     (inputs θ η ζ ε domain admitted supply).checked_post
       (Sp := fun _ x => solveSpec id x.1 θ η ζ ε) (work := operationCount)

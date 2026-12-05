@@ -25,7 +25,7 @@ namespace NLAlibTools.CompleteLUOpsSmoke
 private abbrev Operation := ScalarOp ⊕ IndexOp
 
 private def interpreter : Interp Operation Qry Float :=
-  withQueries (fun op => op.elim floatMachine.fn (fun _ => floatMachine.indexFn))
+  withQueries (fun op => op.elim floatMachine.fn floatMachine.indexOperation)
 
 private def replay (n : ℕ) (hs : List Float) : List ℕ :=
   (List.range n).foldl (fun order k =>

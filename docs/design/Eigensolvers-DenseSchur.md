@@ -40,7 +40,7 @@ its own contract, and one generic composition theorem covers any components that
   (and rotation-equivalents) accumulated on $\widehat{\mathbf{U}}$. **On every tape** the run
   terminates and the orthogonality bound holds. There is no hypothesis on $\mathbf{A}$; exact
   naturals are needed only up to $n + 1$. Static count
-  $384547(n+1)^3(k+1)^4(n_r+n_q+1)(F+1)(T+1)^2 \le C(n+1)^3L^9(\log_2 L + 1)^6$.
+  $385382(n+1)^3(k+1)^4(n_r+n_q+1)(F+1)(T+1)^2 \le C(n+1)^3L^9(\log_2 L + 1)^6$.
 * **Modular (§2).** Four pipeline stages (norm estimate, regularizer, Hessenberg reducer, Schur
   core), each a routine parameter with a contract, and one generic composition theorem (backward
   errors add, accumulator errors compose as $(1 + a)(1 + b) - 1$, failures and static counts add).
@@ -120,7 +120,7 @@ Companions, all in the `NLAlib.Schur` namespace:
 * **HD5** `logb_inv_uDenseSchur_le`: $\exists c_1, c_2$, $\log_2(1/\boldsymbol{u}_0) \le
   c_1L^4(\log_2L + 1)^2 + c_2$ (the shift degree is $\Theta(L\log L)$).
 * **HD6** `denseSchur_work_le`: the instrumented static count at `[n + 1, nr, nq, k, F, T]` and zero
-  offsets is $\le 384547(n+1)^3(k+1)^4(n_r+n_q+1)(F+1)(T+1)^2$; **HD7**
+  offsets is $\le 385382(n+1)^3(k+1)^4(n_r+n_q+1)(F+1)(T+1)^2$; **HD7**
   `denseSchur_work_le_polylog`: $\exists C$ with count $\le C(n+1)^3L^9(\log_2 L + 1)^6$
   ($(k+1)^4 \le (KL(\log_2 L + 1))^4$, $F + 1 \le KL$, $(T+1)^2 \le (KL^2(\log_2 L + 1))^2$; the
   paper's exponent is $2$ for the eigenvalues alone, with a run-time count over the deflation
@@ -514,10 +514,10 @@ hold on every tape.
 | `size_stmtCost_frobNormStage_le` | $120(n+1)^2$ |
 | `size_stmtCost_ginibrePerturb_le` | $201(n+1)^2$ |
 | `size_stmtCost_hessenbergReduceQ_le` | $2998(n+1)^3$ |
-| `size_stmtCost_roundedShQRSchur_le` | $380748(n+1)^3(k+1)^4(p+n_q+1)(F+1)(T+1)^2$ |
+| `size_stmtCost_roundedShQRSchur_le` | $381583(n+1)^3(k+1)^4(p+n_q+1)(F+1)(T+1)^2$ |
 | `size_stmtCost_schurPipelineWith_le` (glue) | $120(N+1)^2$ |
-| `denseSchur_work_le` (HD6) | $384547(n+1)^3(k+1)^4(n_r+n_q+1)(F+1)(T+1)^2$ |
-| `denseSchurWork` (CT2) | $120(n+1)^2 + 201(n+1)^2 + 2998(n+1)^3 + 380748(n+1)^3(k+1)^4(n_r+n_q+1)(F+1)(T+1)^2 + 128(n+2)^2$ |
+| `denseSchur_work_le` (HD6) | $385382(n+1)^3(k+1)^4(n_r+n_q+1)(F+1)(T+1)^2$ |
+| `denseSchurWork` (CT2) | $120(n+1)^2 + 201(n+1)^2 + 2998(n+1)^3 + 381583(n+1)^3(k+1)^4(n_r+n_q+1)(F+1)(T+1)^2 + 128(n+2)^2$ |
 
 The power of $k + 1$ is $4$, that of the eigenvalue solver: the replays on the couplings and on the
 accumulator cost no more than a step (the design expected $5$). No amortization over the deflation
@@ -719,10 +719,10 @@ library with this stage peaks at about 8.6 GB; CI runs the replay without a limi
 
 | declaration | `main` | final |
 |---|---|---|
-| `SmallEig.stmtWorkMono_smallEigProgram`, `smallEigWork` | $373483\,(n+1)^4(T+1)^2$ | $517058\,(n+1)^4(T+1)^2$ |
-| `ShiftedQR.stmtWorkMono_shqrSmallEigProgram`, `shqrSmallEigWork` | $675307\,(n+1)^3(k+1)^4(n_p+1)(F+1)(T+1)^2$ | $967736\,(n+1)^3(k+1)^4(n_p+1)(F+1)(T+1)^2$ |
-| `SmallEig.smallEig_work_le` | $\exists c$ (witness $3473$), uninstrumented, $(n+1)^4(T+1)^2$ | $80390\,(n+1)^4(T+1)^2$, instrumented, explicit |
-| `ShiftedQR.roundedShQRSmallEig_work_le` | $\exists c$ (witness $15895$), uninstrumented, $(n+1)^4(k+1)^5(n_p+1)(F+1)(T+1)^2$ | $369224\,(n+1)^3(k+1)^4(n_p+1)(F+1)(T+1)^2$, instrumented, explicit, at the log dims $n_s = F(k+1+n_p)$, $w = k(n+1)$ |
+| `SmallEig.stmtWorkMono_smallEigProgram`, `smallEigWork` | $373483\,(n+1)^4(T+1)^2$ | $517367\,(n+1)^4(T+1)^2$ |
+| `ShiftedQR.stmtWorkMono_shqrSmallEigProgram`, `shqrSmallEigWork` | $675307\,(n+1)^3(k+1)^4(n_p+1)(F+1)(T+1)^2$ | $969381\,(n+1)^3(k+1)^4(n_p+1)(F+1)(T+1)^2$ |
+| `SmallEig.smallEig_work_le` | $\exists c$ (witness $3473$), uninstrumented, $(n+1)^4(T+1)^2$ | $80557\,(n+1)^4(T+1)^2$, instrumented, explicit |
+| `ShiftedQR.roundedShQRSmallEig_work_le` | $\exists c$ (witness $15895$), uninstrumented, $(n+1)^4(k+1)^5(n_p+1)(F+1)(T+1)^2$ | $370059\,(n+1)^3(k+1)^4(n_p+1)(F+1)(T+1)^2$, instrumented, explicit, at the log dims $n_s = F(k+1+n_p)$, $w = k(n+1)$ |
 | `ShiftedQR.stmtWorkMono_shqrProgram` | $196218\,(n+1)^3(k+1)^3(n_p+1)(F+1) + 8b^4\overline w$ | removed with the oracle program |
 
 The intermediate values recorded in the rename map's note ($514650$, $960712$, $960776$) are those

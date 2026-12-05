@@ -3,7 +3,8 @@ Copyright (c) 2026 NLAlib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: NLAlib contributors
 -/
-import NLAlib.Eigensolvers.SpectralSubdivision.Alg
+import Batteries.Data.Float.Rat
+import NLAlib.Eigensolvers.SpectralSubdivision.OutputCheck
 import NLAlib.Eigensolvers.SpectralSubdivision.Schedule
 import NLAlib.Ops.Tools.Machines
 
@@ -58,12 +59,17 @@ private def qr {m n : ℕ} (A : Mat m n) : Mat m m × Mat m n := Id.run do
 private def interp : Interp DenseOp Qry Float :=
   withQueries (denseFunctions floatMachine (EntryCodec.pair Float) multiply qr)
 
-private def run (n depth steps : ℕ) (a : List Float) (tape : Tape Float)
-    (scales : List Float := [0, 0]) : Option (List Float × List Float × Float × ℕ) := do
+private def runStored (n depth steps : ℕ) (a : List Float) (tape : Tape Float)
+    (scales : List Float) : Option (Mem Float × Mem Float) := do
   let initial : Mem Float := ⟨[vals a, vals scales, blank (2*n*n), blank (2*n*n), blank 1], 0⟩
   let env := Program.environment (b := 5) ![n, depth, steps]
   let final ← eval interp tape schurProgram.body env initial
   guard (final.store.length == 5 && (← final.store.readBlock 0 0 a.length) == a)
+  return (initial, final)
+
+private def run (n depth steps : ℕ) (a : List Float) (tape : Tape Float)
+    (scales : List Float := [0, 0]) : Option (List Float × List Float × Float × ℕ) := do
+  let (_, final) ← runStored n depth steps a tape scales
   return (← final.store.readBlock 2 0 (2*n*n), ← final.store.readBlock 3 0 (2*n*n),
     ← final.store.get 4 0, final.pos)
 
@@ -71,18 +77,28 @@ private def fixedTape : Tape Float := fun i s =>
   if s == Stream.unif then 0.25 else Float.ofNat ((i*i + 3*i + 5) % 13) / 7 - 0.5
 
 private def accurate (n : ℕ) (a : List Float) (depth draws : ℕ)
-    (scales : List Float := [0, 0]) (steps : ℕ := 8) (squaredTolerance : Float := 1e-16) :
+    (scales : List Float := [0, 0]) (steps : ℕ := 8) (tolerance : ℚ := 1 / 10000000) :
     Bool := Id.run do
-  let some (q,t,0,pos) := run n depth steps a fixedTape scales | return false
-  let decode := (EntryCodec.pair Float).matrix n n
-  let Q := decode q
-  let T := decode t
-  let result := multiply (multiply Q T) (adjoint Q)
-  let gram := multiply (adjoint Q) Q
-  return pos == draws && (List.finRange n).all fun i => (List.finRange n).all fun j =>
-    (i ≤ j || T i j == (0, 0)) &&
-    normSq (minus (result i j) (decode a i j)) < squaredTolerance &&
-    normSq (minus (gram i j) (if i == j then (1,0) else (0,0))) < squaredTolerance
+  let some (initial, final) := runStored n depth steps a fixedTape scales | return false
+  return final.pos == draws && checkOutput Float.toRat? n tolerance initial final
+
+-- The identity input with a completed flag and exact factors passes at zero tolerance.
+-- Exercise the independent lower triangle, reconstruction, Gram and status checks.
+private def checkStored (a q t : List Float) (flag : Float) (δ : ℚ := 0) : Bool :=
+  let input : Mem Float := ⟨[vals a], 0⟩
+  let output : Mem Float := ⟨[blank 0, blank 0, vals q, vals t, vals [flag]], 0⟩
+  checkOutput Float.toRat? 2 δ input output
+
+private def eye : List Float := [1,0,0,0,0,0,1,0]
+private def lower : List Float := [1,0,1,0,0,0,1,0]
+#guard checkStored eye eye eye 0
+#guard !checkStored lower eye lower 0
+#guard !checkStored eye eye (List.replicate 8 0) 0
+#guard !checkStored (List.replicate 8 0) (List.replicate 8 0) eye 0
+#guard !checkStored eye eye eye 1
+#guard !checkStored eye eye eye 0 (-1)
+#guard !checkStored eye [] eye 0
+#guard !checkStored eye eye (List.replicate 8 (0/0)) 0
 
 -- Exact rational preparation rounds 3/20 down to 1/8. Caps and scales are
 -- independently calculated from the source schedule for this request.
@@ -93,12 +109,24 @@ private def accurate (n : ℕ) (a : List Float) (depth draws : ℕ)
 -- Exercise the full request-to-output path, with nonzero perturbation amplitude.
 #guard match schedule? 2 (3/20) (1/4) with
   | some c => accurate 2 [-0.5,0,0.25,0.125,0,0,0.5,0] c.depth 14
-      [ratToFloat c.amplitude, ratToFloat c.spacing] c.steps 1e-6
+      [ratToFloat c.amplitude, ratToFloat c.spacing] c.steps (1 / 1000)
   | none => false
 
 -- The scalar path preserves both components and draws nothing.
 #guard run 1 0 0 [2,-3] fixedTape == some ([1,0], [2,-3], 0, 0)
 #guard run 0 0 0 [] fixedTape == some ([], [], 0, 0)
+
+-- The checked entry point builds the five canonical slots from the typed input. This
+-- complex, nonnormal matrix takes an interior split. A zero depth exhausts the budget.
+private def checkedExample (depth : ℕ) : Bool :=
+  let d := ![2, depth, 8]
+  let a := (EntryCodec.pair Float).matrix 2 2 [-0.5, 0, 0.25, 0.125, 0, 0, 0.5, 0]
+  let x := (inputs (K := Float)).input d (a, ![0, 0]) trivial
+  (checkedRun Float.toRat? (1 / 10000000) interp (Dense.resources (fun _ _ => 1)
+    (fun _ _ => 0)) fixedTape d x).isSome
+
+#guard checkedExample 1
+#guard !checkedExample 0
 
 -- A nonnormal lower triangular input forces a nontrivial similarity. The second input
 -- needs the horizontal cut after an empty vertical half.

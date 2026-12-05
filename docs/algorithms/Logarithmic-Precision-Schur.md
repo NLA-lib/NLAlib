@@ -29,26 +29,53 @@ Range finding consumes Gaussian words on demand. At each level a single block-di
 updates the full matrix and accumulated basis. The partition determines exactly which lower
 entries to zero. The root square has half-width four on each axis.
 
-## Numerical scope
+## Checking accuracy on a run
 
-Colbrook's registered finite-bit program selects its own precision and schedule from a tolerance
-and failure request. For positive order, input spectral norm at most one, and requests
-$0<\delta,p<1/2$, its residual and orthogonality errors are jointly at most $\delta$ with
-probability at least $1-p$. Every tape yields an upper triangular factor within
-$O(n^3\log^2(n/(\delta p)))$ unit instructions, with $O(\log(n/(\delta p)))$ significand and
-control bits. The native variant uses Ops sample streams and caller-selected arithmetic. The rank
-and pivot guards run in Ops. The upstream program also checks post-kernel magnitudes and
-constructs its samples from fair bits. The probability, precision and work bounds above
-have been proved for that registered execution. A proof for the native Ops program is open. [Palomar v1](https://palomar-registry.org/entry?id=PALOMAR-2026-11-23-000003&version=1)
+The native entry point `checkedRun` starts from the five buffers of the Schur problem and
+returns the final memory when its output passes. For words with an exact rational decoder,
+`checkOutput` reads $A$ from the original input,
+checks the completion flag, and reads $Q,T$ from the returned memory. It checks that every
+entry below the diagonal of $T$ is exactly zero and computes both squared Frobenius norms
+in rational arithmetic. If it accepts at tolerance $\delta$, Lean proves
+$$
+\|A-QTQ^*\|_2\le\delta,\qquad \|Q^*Q-I\|_2\le\delta .
+$$
+The test can reject accurate outputs because it uses the larger Frobenius norms. Float
+callers can pass `Float.toRat?`, which represents finite binary values exactly and rejects
+infinities and NaNs. A bound on the probability that subdivision produces an accurate result
+at the selected schedule and precision remains open.
+[Stored-output theorem](../../NLAlib/Eigensolvers/SpectralSubdivision/OutputCheck.lean)
+
+The library also proves two estimates used in the subdivision analysis. For any fixed
+$n$ complex points and uniform offsets on each axis, the probability that a grid line
+approaches any point within $r$ finest-grid spacings is at most $4n(r+e)$ when each stored
+offset differs from the ideal offset by at most $e$ spacings. For the rank decision, the
+computed real trace of an approximate projector differs from the exact rank by at most
+$n\|P-\widehat P\|_2$ plus the error in the rounded sum. This applies to oblique spectral
+projectors of nonnormal matrices.
+[Grid separation](../../NLAlib/Eigensolvers/SpectralSubdivision/Grid.lean) ·
+[Rank recovery](../../NLAlib/Eigensolvers/SpectralSubdivision/Rank.lean)
+
+## Operation count
+
+With order $n$, depth cap $L$ and Newton cap $c$, every returned execution, including a
+fallback, uses at most
+$$
+Lc(115n^4+814n^3+1323n^2+741n)+L(279n^3+686n^2+929n+174)+166n^2+29n+243
+$$
+Ops instructions. The bound charges each dense kernel call once and charges every scanned
+block slot at the full order. The rational output check runs separately. The five supplied buffers occupy $6n^2+3$ abstract cells, including the initially blank outputs.
+[Instruction-count theorem](../../NLAlib/Eigensolvers/SpectralSubdivision/OperationCount.lean)
 
 ## Running the native examples
 
-Both entry points are available from the library root.
+The program, schedule and output check are available from the library root.
 
 ```lean
 import NLAlib
 
 #check NLAlib.SpectralSubdivision.schurProgram
+#check NLAlib.SpectralSubdivision.checkedRun
 #eval NLAlib.SpectralSubdivision.schedule? 2 (3/20) (1/4)
 ```
 
@@ -59,3 +86,7 @@ lake build --wfail NLAlibTools.SpectralSubdivisionOpsSmoke
 The examples run the actual Ops tree on stored complex matrices. They check exact zeros below
 the diagonal, reconstruction against the original input, orthogonality, draw counts and
 exceptional returns. [Execution tests](../../NLAlibTools/SpectralSubdivisionOpsSmoke.lean)
+
+## Sources
+
+Matthew Colbrook gives the subdivision algorithm and its finite-precision analysis. [Paper](https://arxiv.org/html/2611.29923v1) · [Palomar proof archive](https://palomar-registry.org/entry?id=PALOMAR-2026-11-23-000003&version=1)

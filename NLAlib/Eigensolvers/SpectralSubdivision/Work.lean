@@ -233,7 +233,8 @@ private theorem dom_level_frame (ds : List IExp) (xs : List Operand)
   obtain ⟨n, a, c, rfl⟩ : ∃ n a c, d = [n, a, c] := by
     rcases d with _ | ⟨n, _ | ⟨a, _ | ⟨c, _ | ⟨_, _⟩⟩⟩⟩ <;> simp at hd' ⊢
   obtain ⟨x, y, z, u, f, b, rfl⟩ : ∃ x y z u f b, os = [x, y, z, u, f, b] := by
-    rcases os with _ | ⟨x, _ | ⟨y, _ | ⟨z, _ | ⟨u, _ | ⟨f, _ | ⟨b, _ | ⟨_, _⟩⟩⟩⟩⟩⟩⟩ <;> simp at hx' ⊢
+    rcases os with _ | ⟨x, _ | ⟨y, _ | ⟨z, _ | ⟨u, _ | ⟨f, _ | ⟨b, _ | ⟨_, _⟩⟩⟩⟩⟩⟩⟩ <;>
+      simp at hx' ⊢
   apply (level_cost_aux _ n a c x y z u f b (rank_cost n a c)).trans
   simp [W, budgetTree, levelBudget, Stmt.instrument, stmtWeightedCost, tally, IExp.bookkeeping,
     IExp.evalList, IExp.eval, w, unitModel, Dense.resources, q, levelBound, pow_succ, Nat.mul_assoc]

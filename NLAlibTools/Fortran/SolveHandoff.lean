@@ -106,21 +106,26 @@ structure RightHandSides (n r : Nat) where
 
 /-- Construct the DGETRS argument frame using the two buffers from the actual completed
 DGETF2 store. The LAPACK view offsets and stride are retained. -/
-def RightHandSides.attach (s : RightHandSides n r) (f : Factorization n) (μ : Mem Value) :
+def RightHandSides.attachLayout (s : RightHandSides n r) (x : RoundedRun.Call n n)
+    (μ : Mem Value) :
     Call n r where
   trans := s.trans
-  lda := f.layout.lda
+  lda := x.lda
   ldb := s.ldb
-  offA := f.layout.offA
-  offP := f.layout.offP
+  offA := x.offA
+  offP := x.offP
   offB := s.offB
   aStore := μ.store[2]?.getD []
   pStore := μ.store[4]?.getD []
   bStore := s.bStore
   pos := μ.pos
-  hlda := f.layout.hld
+  hlda := x.hld
   hldb := s.hldb
   hb := s.hb
+
+/-- Bind a factorization's layout and returned physical memory as the solve operands. -/
+abbrev RightHandSides.attach (s : RightHandSides n r) (f : Factorization n) (μ : Mem Value) :
+    Call n r := s.attachLayout f.layout μ
 
 /-- Logical RHS values already reside in the caller buffer at their physical addresses. -/
 def RightHandSides.Holds (s : RightHandSides n r) (B : Rect n r) : Prop :=

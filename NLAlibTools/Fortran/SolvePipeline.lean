@@ -30,18 +30,24 @@ open Ops LuRuntime RoundedRun
 
 variable {n r : Nat}
 
-/-- Execute the two actual statement trees, forwarding their returned factors and pivot log.
-The driver leaves the right-hand side untouched on a failed factorization and reports
-failure via `none`. Its success output retains both caller memories for inspection. -/
-def factorSolve (f : Factorization n) (s : RightHandSides n r) (prev : Option Value)
-    (ext : Externals) (τ : Tape Value) : Option (Mem Value × Mem Value) := do
-  let μ ← eval (roundedInterp f.arithmetic f.functions f.blas) τ dgetf2.routine.body
-    f.layout.env (f.layout.original f.previous)
+/-- Execute the two generated trees using the caller's layout, buffers and primitive
+implementations. A nonzero DGETF2 status returns failure before any call to DGETRS. -/
+def runFactorSolve (x : RoundedRun.Call n n) (prevA : Option Value) (op : RoundedOps)
+    (functions : FunctionBindings) (blas : Externals) (s : RightHandSides n r)
+    (prevB : Option Value) (ext : Externals) (τ : Tape Value) :
+    Option (Mem Value × Mem Value) := do
+  let μ ← eval (roundedInterp op functions blas) τ dgetf2.routine.body x.env (x.original prevA)
   if μ.store.get 5 0 != some (.int 0) then none else
-    let y := s.attach f μ
+    let y := s.attachLayout x μ
     let ν ← eval (interpretation dgetrs.toInterface ext) τ dgetrs.routine.body y.env
-      (y.memory s.bStore prev)
+      (y.memory s.bStore prevB)
     return (μ,ν)
+
+/-- Run a described factorization followed by DGETRS. Its mathematical matrix and pivot
+selector describe the proof and are independent of the executable inputs to the driver. -/
+abbrev factorSolve (f : Factorization n) (s : RightHandSides n r) (prev : Option Value)
+    (ext : Externals) (τ : Tape Value) : Option (Mem Value × Mem Value) :=
+  runFactorSolve f.layout f.previous f.arithmetic f.functions f.blas s prev ext τ
 
 /-- Decode and bound a successful factor-and-solve result. The LU output facts characterize
 the factor and pivot input arrays at each address. The solve memory specifies the entire
@@ -88,8 +94,8 @@ theorem factor_solve_residual (f : Factorization n) (s : RightHandSides n r) (B 
   have hsolve := dgetrs_execution y B prev τ ext tri (permute f.order) hflag hc
   rw [Call.rhs_of_holds hB f f.buffers] at hsolve
   refine ⟨f.buffers, y.memory (y.rhs X) (some (.int 0)), ?_, hfacts, hzero, rfl, ?_⟩
-  · simp only [factorSolve, hrun, Bind.bind, Option.bind_some, hzero, bne_self_eq_false,
-      Bool.false_eq_true,
+  · simp only [factorSolve, runFactorSolve, hrun, Bind.bind, Option.bind_some, hzero,
+      bne_self_eq_false, Bool.false_eq_true,
       ↓reduceIte]
     change (eval _ _ _ y.env _).bind _ = _
     rw [hsolve]
@@ -119,7 +125,7 @@ theorem factor_solve_of_zero_pivot (f : Factorization n) (s : RightHandSides n r
   have hrun := dgetf2_execution f.layout f.input hf.holds f.previous f.arithmetic f.functions
     f.blas τ f.pick hf.maximum hf.query hf.machine hf.external
   have hstatus : f.buffers.store.get 5 0 = some (.int f.finish.info) := rfl
-  simp [factorSolve, hrun, hstatus, hs, Bind.bind]
+  simp [factorSolve, runFactorSolve, hrun, hstatus, hs, Bind.bind]
 
 private theorem exact_allowance (f : Factorization n) : f.allowance 0 = 0 := by
   suffices hh : ∀ t, errorSum f.arithmetic 0 f.layout.sf

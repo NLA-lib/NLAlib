@@ -50,23 +50,42 @@ theorem scalars_of_query (op : RoundedOps) (f : FunctionBindings) (ext : Externa
   trailing := trailing_reads x op f ext
   divide := divide_runs x op f ext τ
 
+/-- Absolute row selected by the physical reference IDAMAX on an encoded matrix column.
+The fallback to the current row supplies a total selector. On valid layouts the physical
+query always returns an active row and the fallback is unreachable. -/
+def Call.pivotRow (a : Rect m n) (k : Fin (min m n)) : Fin m :=
+  let s : Frame m n := {a := a, piv := fun _ => none}
+  let rel := (exactIamax (m - k.val : Nat) (x.diagonalAddr k) 1 (x.mem s)).getD 1
+  let j := k.val + (rel - 1).toNat
+  if h : j < m then ⟨j,h⟩ else stageRow k
+
+/-- The computable physical selector is the earliest maximum at each active stage. -/
+theorem Call.pivotRow_maximal (a : Rect m n) (k : Fin (min m n)) :
+    StagePivot a k (x.pivotRow a k) := by
+  let s : Frame m n := {a := a, piv := fun _ => none}
+  obtain ⟨p,hp,hq⟩ := exact_pivot_query x k s
+  have he : k.val + (((p.val-k.val+1 : Nat) : Int) - 1).toNat = p.val := by
+    have := hp.active
+    omega
+  have hr : x.pivotRow a k = p := by
+    dsimp only [Call.pivotRow]
+    rw [hq]
+    simp only [Option.getD_some, he, p.isLt, ↓reduceDIte]
+  rw [hr]
+  exact hp
+
+/-- The reference selector agrees with each query on the actual current caller memory. -/
+theorem Call.pivotRow_query (v : ℚ) : PivotQuery x (exactLuFunctions v) x.pivotRow := by
+  intro s k
+  obtain ⟨p,hp,hq⟩ := exact_pivot_query x k s
+  rw [← stagePivot_unique hp (x.pivotRow_maximal s.a k)]
+  exact hq
+
 /-- For every valid rectangular layout, one selector works for every active matrix and
 for every frame. The physical reference IDAMAX reads the actual active column each time. -/
 theorem exists_pivotQuery (v : ℚ) :
     ∃ pick : Selector m n, (∀ a k, StagePivot a k (pick a k)) ∧
-      PivotQuery x (exactLuFunctions v) pick := by
-  classical
-  let seed (a : Rect m n) : Frame m n := { a := a, piv := fun _ => none }
-  have h (a : Rect m n) (k : Fin (min m n)) : ∃ p, StagePivot a k p := by
-    obtain ⟨p, hp, _⟩ := exact_pivot_query x k (seed a)
-    exact ⟨p, hp⟩
-  let pick : Selector m n := fun a k => (h a k).choose
-  have hs (a : Rect m n) (k : Fin (min m n)) : StagePivot a k (pick a k) :=
-    (h a k).choose_spec
-  refine ⟨pick, hs, ?_⟩
-  intro s k
-  obtain ⟨p, hp, hq⟩ := exact_pivot_query x k s
-  rw [← stagePivot_unique hp (hs s.a k)]
-  exact hq
+      PivotQuery x (exactLuFunctions v) pick :=
+  ⟨x.pivotRow, x.pivotRow_maximal, x.pivotRow_query v⟩
 
 end NLAlib.Fortran.Lu.RoundedRun

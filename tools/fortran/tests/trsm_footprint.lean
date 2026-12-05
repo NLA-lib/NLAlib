@@ -72,4 +72,11 @@ def main : IO Unit := do
     | throw (IO.userError "relocated BLAS operands failed")
   unless actual.pos == 42 && actual.store == [[none,some 3,some 1],[],[none,none,none,some 2]] do
     throw (IO.userError "relocated BLAS operands changed incorrect words")
-  IO.println "TRSM footprint: four modes, both empty shapes and relocated operands passed."
+  -- The RHS overwrites an ignored upper entry and an implicit diagonal in the same buffer.
+  let shared : Mem ℚ := ⟨[[none,some 2,some 90,none,some 3,some 7,none]], 42⟩
+  let overlap : Blas.Trsm.View := ⟨2,(0,0),4,(0,4),3⟩
+  let some actual := Blas.Trsm.solveColumns arithmetic reals .lower overlap shared 1
+    | throw (IO.userError "disjoint coefficient and RHS cells in a shared buffer failed")
+  unless actual.pos == 42 && actual.store == [[none,some 2,some 90,none,some 3,some 1,none]] do
+    throw (IO.userError "shared buffer overwrite changed an unrelated word")
+  IO.println "TRSM footprint passed for four modes, empty shapes, relocated and shared-buffer views."

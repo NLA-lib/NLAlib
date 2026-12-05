@@ -117,6 +117,12 @@ private def lower : List Float := [1,0,1,0,0,0,1,0]
 #guard (schedule? 0 (1/8) (1/4)).isNone && (schedule? 2 (1/2) (1/4)).isNone &&
   (schedule? 2 (1/8) 0).isNone
 
+-- Published order-1000 example, using the actual selector and the native work bound.
+#guard match schedule? 1000 (1/32768) (1/100) with
+  | some s => s.depth == 276 && s.steps == 174 &&
+      classicalWorkBound 1000 s.depth s.steps == 14507912833812723
+  | none => false
+
 -- Exercise the full request-to-output path, with nonzero perturbation amplitude.
 #guard match schedule? 2 (3/20) (1/4) with
   | some c => accurate 2 [-0.5,0,0.25,0.125,0,0,0.5,0] c.depth 14
@@ -150,6 +156,16 @@ private def checkedExample (depth : ℕ) : Bool :=
 #guard accurate 3 [-0.5,0.1, 0.1,0.1, 0.05,-0.1,
                     0,0, 0.25,-0.5, 0.1,0.05,
                     0,0, 0,0, 0.25,0.5] 2 30 [1e-11, 0.125]
+
+private def equalBlocks : List Float :=
+  [-0.5,-0.5, 0,0, 0,0, 0,0,
+   0,0, -0.5,0.5, 0,0, 0,0,
+   0,0, 0,0, 0.5,-0.5, 0,0,
+   0,0, 0,0, 0,0, 0.5,0.5]
+
+-- Two equal-sized interior blocks must each receive one horizontal cut on the next
+-- level. Consuming exactly 58 words also detects revisiting a newly created child.
+#guard accurate 4 equalBlocks 2 58
 
 -- A zero pivot and an exhausted depth each return the specified pair and failure flag.
 private def fallback : Option (List Float × List Float × Float × ℕ) :=
@@ -200,6 +216,18 @@ private def asUnsigned (b : Buf W) : Option (List (Fin 256)) :=
       asNumbers (st.mem.store[3]?.getD []) == some (List.replicate 8 0) &&
       asNumbers (st.mem.store[4]?.getD []) == some [1]
   | _ => false
+
+-- The ranked traversal executes an actual split with unsigned size buffers and returns
+-- the same factors and tape position as the numerical reference run.
+#guard Id.run do
+  let some (q, t, flag, pos) := run 4 2 8 equalBlocks fixedTape | return false
+  let limits := {finiteLimits with instructions := CountPoly.eval [4, 2, 8] schurProgram.countPoly}
+  let .ok out := runTyped boundedProfile matrices limits typedTape 4 2 8
+      ⟨[numbers equalBlocks, numbers [0, 0], blank 32, blank 32, blank 1], 0⟩ | return false
+  return flag == 0 && pos == 58 && out.mem.pos == pos &&
+    asNumbers (out.mem.store[2]?.getD []) == some q &&
+    asNumbers (out.mem.store[3]?.getD []) == some t &&
+    asNumbers (out.mem.store[4]?.getD []) == some [flag]
 
 -- The same dense backend distinguishes floor of a numerical scalar from a raw unsigned read.
 private def floorResult (b : Buf W) :=

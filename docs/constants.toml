@@ -859,3 +859,12 @@ args = ["u", "τ", "B", "μ", "η"]
 latex = 'm=#4/2,\quad H=2#3,\quad d=(1-#1)\sqrt{m}-#2,\quad 2(1+#3/#4)#5/\sqrt{#4}+(#1\sqrt{H}+#2)(1+H/(d\sqrt{m}))+#1 H/d+#2'
 lean_body = 'choleskyMixedColumnErrorBound (u τ B μ η : ℝ) : ℝ := let m := μ / 2 let H := 2 * B let d := (1 - u) * Real.sqrt m - τ 2 * (1 + B / μ) * η / Real.sqrt μ + (u * Real.sqrt H + τ) * (1 + H / (d * Real.sqrt m)) + u * H / d + τ'
 body_hash = "b86e1054ae260595"
+
+[[constant]]
+name = "NLAlib.SpectralSubdivision.classicalWorkBound"
+kind = "work bound"
+file = "NLAlib/Eigensolvers/SpectralSubdivision/Work.lean"
+args = ["n", "L", "c"]
+latex = '#2 #3 (300 #1^3 + 978 #1^2 + 117 #1) + #2 (194 #1^3 + 708 #1^2 + 612 #1 + 230) + 166 #1^2 + 29 #1 + 243'
+lean_body = 'classicalWorkBound (n L c : ℕ) : ℕ := L * c * (300 * n ^ 3 + 978 * n ^ 2 + 117 * n) + L * (194 * n ^ 3 + 708 * n ^ 2 + 612 * n + 230) + 166 * n ^ 2 + 29 * n + 243'
+body_hash = "555a8945f7b727b2"

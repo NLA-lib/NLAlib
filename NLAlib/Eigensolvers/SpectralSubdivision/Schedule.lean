@@ -13,7 +13,7 @@ public import Mathlib.Data.Rat.Floor
 # Selecting the spectral subdivision schedule
 
 Exact rational preprocessing of tolerance and failure requests for the Ops implementation.
-The formulas follow [Colbrook2026, Section 5.4] and the registered proof's dyadic selectors.
+The dyadic selectors implement the parameter choices of [Colbrook2026, Section 5.4].
 The arithmetic model and precision used by the matrix kernels are supplied at execution.
 
 ## Main results
@@ -37,14 +37,24 @@ structure Schedule where
   spacing : ℚ
   deriving Repr, DecidableEq
 
-/-- Select the level and Newton budgets and the perturbation and grid scales for positive
-order and rational tolerance and failure requests strictly between zero and one half.
-The requests are rounded down to powers of two. The caps pertain to the fixed Ops tree.
-[Colbrook2026, Section 5.4]. -/
-def schedule? (n : ℕ) (δ p : ℚ) : Option Schedule := do
-  guard (0 < n && 0 < δ && δ < 1/2 && 0 < p && p < 1/2)
-  let δ := dyadic (ceilLog (1 / δ))
-  let β := dyadic (ceilLog (1 / p)) / 8
+namespace schedule?
+
+/-- The smallest nonnegative exponent whose power of two covers the positive argument. -/
+def ceilLog (x : ℚ) : ℕ := Nat.clog 2 x.ceil.toNat
+/-- A dyadic request given its nonnegative precision exponent. -/
+def dyadic (k : ℕ) : ℚ := 1 / 2 ^ k
+/-- The smallest natural number whose square covers the argument. -/
+def ceilSqrt (k : ℕ) : ℕ :=
+  let s := Nat.sqrt k
+  if s * s = k then s else s + 1
+
+end schedule?
+
+open schedule? in
+/-- Exact subdivision parameters for the rounded dyadic requests. -/
+def scheduleOfBits (n δBits pBits : ℕ) : Schedule :=
+  let δ := dyadic δBits
+  let β := dyadic pBits / 8
   let order : ℚ := n
   let width := ceilSqrt (max 19 (ceilLog (8 * order ^ 3 / β)))
   let gaussianSize := order * width
@@ -62,15 +72,15 @@ def schedule? (n : ℕ) (δ p : ℚ) : Option Schedule := do
   let s := dyadic ((ceilLog (order ^ 3 / β) + 1) / 2)
   let τ := min (1 / (16 * order)) (s * d / (256 * gaussianSize))
   let steps := ceilLog (162 / margin * ceilLog (8 * K / τ))
-  return ⟨depth, steps, γ, spacing⟩
-where
-  /-- The smallest nonnegative exponent whose power of two covers the positive argument. -/
-  ceilLog (x : ℚ) : ℕ := Nat.clog 2 x.ceil.toNat
-  /-- A dyadic request given its nonnegative precision exponent. -/
-  dyadic (k : ℕ) : ℚ := 1 / 2 ^ k
-  /-- The smallest natural number whose square covers the argument. -/
-  ceilSqrt (k : ℕ) : ℕ :=
-    let s := Nat.sqrt k
-    if s * s = k then s else s + 1
+  ⟨depth, steps, γ, spacing⟩
+
+/-- Select the level and Newton budgets and the perturbation and grid scales for positive
+order and rational tolerance and failure requests strictly between zero and one half.
+The requests are rounded down to powers of two. The caps pertain to the fixed Ops tree.
+[Colbrook2026, Section 5.4]. -/
+def schedule? (n : ℕ) (δ p : ℚ) : Option Schedule :=
+  if 0 < n ∧ 0 < δ ∧ δ < 1/2 ∧ 0 < p ∧ p < 1/2 then
+    some (scheduleOfBits n (schedule?.ceilLog (1 / δ)) (schedule?.ceilLog (1 / p)))
+  else none
 
 end NLAlib.SpectralSubdivision

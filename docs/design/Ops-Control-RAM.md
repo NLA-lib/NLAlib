@@ -175,6 +175,12 @@ export adds one for LAPACK's IPIV convention. The payload budget accounts for ea
 and scratch format at its declared byte width.
 [Integer operations](../../NLAlib/Ops/IntegerMemory.lean) · [LU entry points](../../NLAlib/Matrix/Factorizations/LU/IntegerPivots.lean) · [Pivot execution](../../NLAlibTools/IntegerPivotSmoke.lean)
 
+The imported DGETF2 and DGETRS routines use LAPACK’s signed Fortran INTEGER convention
+for one-based pivot words. Their execution checks representability in the source integer
+kind. The physical TRSM backend addresses triangular and right-hand-side entries through
+caller-supplied column-major views with offsets and leading dimensions.
+[Fortran execution and ABI](FortranTrial.md) · [TRSM on caller-owned views](../../NLAlibTools/Blas/TrsmCertificate.lean)
+
 Partial, scaled, threshold, complete and rook LU use this layout. Complete and rook
 pivoting return a row history and a column history. Each policy has its numerical
 specification on the actual native output blocks. For partial pivoting, the theorem

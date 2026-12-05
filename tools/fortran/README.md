@@ -222,3 +222,11 @@ and every residual entry for N, T and C on two RHS columns, with values rounded 
 A uses offset 1 and LDA = 4. B uses offset 2 and LDB = 5. Its solution words occupy indices
 2–4 and 7–9. The pivot log `[2,3,3]` distinguishes forward and inverse permutation.
 [Concrete rounded certificate](../../NLAlibTools/Fortran/TrsmRoundedRun.lean)
+
+A caller outside DGETRS can apply `Blas.Trsm.solveColumns_exact` or
+`Blas.Trsm.solveColumns_standard` to its own represented triangular and RHS operands.
+Both give the complete physical result and an equation or componentwise bound on the
+same returned RHS words. The views can share a buffer when the kernel's coefficient
+reads and RHS writes are disjoint. DGETRS uses these results via `trsm_standard_contract`.
+[Reusable BLAS result](../../NLAlibTools/Blas/TrsmCertificate.lean) ·
+[Input and frame conditions](../../NLAlibTools/Blas/TrsmView.lean)

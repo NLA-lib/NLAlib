@@ -5,14 +5,13 @@ Authors: NLAlib contributors
 -/
 module
 
-public import NLAlib.Eigensolvers.SpectralSubdivision.Alg
-public import NLAlib.Ops.OperationCount
+public import NLAlib.Eigensolvers.SpectralSubdivision.Work
 
 /-!
 # Instruction count for general complex Schur subdivision
 
 The count includes the setup, both exit paths, and every level of the instrumented Ops tree.
-The static bound charges each scanned block slot at the full matrix order.
+The size-ranked scan gives a cubic budget even with classical kernel costs.
 
 ## Main results
 
@@ -27,31 +26,30 @@ open Ops
 
 /-- Instruction budget at matrix order `d 0`, subdivision depth `d 1` and Newton cap `d 2`. -/
 def operationCount (d : Fin 3 → ℕ) : ℕ :=
-  d 1 * d 2 * (115 * d 0 ^ 4 + 814 * d 0 ^ 3 + 1323 * d 0 ^ 2 + 741 * d 0) +
-    d 1 * (279 * d 0 ^ 3 + 685 * d 0 ^ 2 + 929 * d 0 + 174) +
-    166 * d 0 ^ 2 + 29 * d 0 + 243
+  classicalWorkBound (d 0) (d 1) (d 2)
 
-/-- The polynomial computed from the instrumented native program by the Lean kernel. -/
+/-- The generic instruction analyzer treats each index query separately. This is its
+unrefined polynomial before applying the size-rank bound. -/
 theorem countPoly_schurProgram :
     schurProgram.countPoly =
-      [(243, []), (174, [1]), (115, [0, 0, 0, 0, 1, 2]), (1323, [0, 0, 1, 2]),
-       (814, [0, 0, 0, 1, 2]), (741, [0, 1, 2]), (685, [0, 0, 1]),
-       (279, [0, 0, 0, 1]), (929, [0, 1]), (29, [0]), (166, [0, 0])] := by
+      [(243, []), (198, [1]), (115, [0, 0, 0, 0, 1, 2]), (40, [0, 0, 1, 2]),
+       (469, [0, 0, 0, 1, 2]), (117, [0, 1, 2]), (242, [0, 0, 1]), (279, [0, 0, 0, 1]),
+       (613, [0, 1]), (29, [0]), (166, [0, 0])] := by
   kernel_rfl
 
-/-- Evaluating the instruction polynomial gives the closed-form budget. -/
+/-- Evaluation of the generic static polynomial, before summing the ranked block costs. -/
 theorem eval_countPoly_schurProgram (d : Fin 3 → ℕ) :
-    CountPoly.eval (List.ofFn d) schurProgram.countPoly = operationCount d := by
+    CountPoly.eval (List.ofFn d) schurProgram.countPoly =
+      d 1 * d 2 * (115 * d 0 ^ 4 + 469 * d 0 ^ 3 + 40 * d 0 ^ 2 + 117 * d 0) +
+      d 1 * (279 * d 0 ^ 3 + 242 * d 0 ^ 2 + 613 * d 0 + 198) +
+      166 * d 0 ^ 2 + 29 * d 0 + 243 := by
   rw [countPoly_schurProgram]
-  simp only [CountPoly.eval, CountPoly.monoEval, operationCount, List.ofFn_succ, List.ofFn_zero,
-    List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, List.prod_cons, List.prod_nil,
-    List.getD_cons_zero, List.getD_cons_succ, Fin.succ_zero_eq_one, Fin.succ_one_eq_two]
-  ring
+  poly_eval []
 
 /-- **Instruction count for Schur subdivision.** At matrix order $n$, subdivision depth
 $L$ and Newton cap $c$, every returned execution of $\mathsf{schurProgram}(\mathbf{A},L,c)$,
 including a fallback, uses at most
-$$Lc(115n^4+814n^3+1323n^2+741n)+L(279n^3+685n^2+929n+174)+166n^2+29n+243$$
+$$Lc(300n^3+978n^2+117n)+L(194n^3+708n^2+612n+230)+166n^2+29n+243$$
 unit instructions. Each matrix kernel call, scalar operation, sample, query and structural
 instruction has weight one. No printed source.
 Result: spectral-subdivision-instruction-count -/
@@ -60,9 +58,7 @@ theorem schurProgram_instructionCount_le {K : Type} (R : ResourceModel DenseOp (
     {d : Fin 3 → ℕ} {m : Mem K} {st : St (DenseOp ⊕ Bookkeeping) (CmpTst ⊕ IdxTst) K}
     (hr : exec schurProgram I R formats τ d m = some st) :
     (Dense.resources (fun _ _ => 1) (fun _ _ => 0)).work st.cost ≤ operationCount d := by
-  rw [← eval_countPoly_schurProgram]
-  exact schurProgram.exec_weight_le_countPoly R _
-    (fun o _ => by cases o <;> simp [Dense.resources]) (fun _ _ => le_rfl)
-    (fun _ _ => le_rfl) hr
+  simpa [operationCount] using schurProgram_work_le R (fun _ _ => 1) (fun _ _ => 0) 1
+    (by decide) (fun _ _ => by simp) hr
 
 end NLAlib.SpectralSubdivision

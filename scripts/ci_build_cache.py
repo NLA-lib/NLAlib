@@ -133,7 +133,7 @@ def output(values):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=("select", "pack", "restore"))
+    parser.add_argument("command", choices=("select", "stage", "pack", "restore"))
     parser.add_argument("--directory", type=Path)
     args = parser.parse_args()
     root = Path.cwd()
@@ -151,8 +151,10 @@ def main():
             print(f"Compatible build from successful main CI run {found['run_id']} ({found['sha']}).")
         else:
             print("No compatible successful-main build artifact; building from source.")
-    elif args.command == "pack":
-        if (os.environ["GITHUB_EVENT_NAME"] != "push" or os.environ["GITHUB_REF"] != "refs/heads/main"):
+    elif args.command in ("stage", "pack"):
+        # Staged branch artifacts are local to their workflow run. Only main uses a reusable name.
+        if args.command == "pack" and (os.environ["GITHUB_EVENT_NAME"] != "push" or
+                                       os.environ["GITHUB_REF"] != "refs/heads/main"):
             raise ValueError("only main-push CI may publish build caches")
         if subprocess.check_output(["git", "status", "--porcelain", "--untracked-files=no"]):
             raise ValueError("cannot cache outputs from a modified checkout")

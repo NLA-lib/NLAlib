@@ -1,6 +1,7 @@
 """Build reuse must preserve provenance, compatibility, and workspace boundaries."""
 import io
 import json
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -9,7 +10,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from ci_build_cache import PINS, cache_key, digest, pack, restore, select_cache
+from ci_build_cache import PINS, cache_key, digest, main, pack, restore, select_cache
 
 
 class SelectionTests(unittest.TestCase):
@@ -74,6 +75,26 @@ class SelectionTests(unittest.TestCase):
             select_cache("../other", "compatible", self.api)
         with self.assertRaises(ValueError):
             self.select("invalid")
+
+
+class StagingTests(unittest.TestCase):
+    def test_pull_request_can_stage_only_its_own_revision_for_checks(self):
+        sha = "a" * 40
+        env = {"GITHUB_EVENT_NAME": "pull_request", "GITHUB_REF": "refs/pull/1/merge",
+               "GITHUB_SHA": sha, "GITHUB_RUN_ID": "42", "GITHUB_RUN_ATTEMPT": "2",
+               "RUNNER_OS": "Linux", "RUNNER_ARCH": "X64"}
+        with patch.dict(os.environ, env), patch("ci_build_cache.cache_key", return_value="key"), \
+                patch("ci_build_cache.subprocess.check_output") as git, patch("ci_build_cache.pack") as pack_build:
+            with patch("sys.argv", ["ci_build_cache.py", "pack", "--directory", "bundle"]):
+                with self.assertRaisesRegex(ValueError, "only main-push"):
+                    main()
+            with patch("sys.argv", ["ci_build_cache.py", "stage", "--directory", "bundle"]):
+                git.side_effect = [b"", "b" * 40, b"", sha]
+                with self.assertRaisesRegex(ValueError, "checkout does not match"):
+                    main()
+                pack_build.assert_not_called()
+                main()
+            pack_build.assert_called_once_with(Path.cwd(), Path("bundle").resolve(), "key", sha, 42, 2)
 
 
 class CompatibilityTests(unittest.TestCase):

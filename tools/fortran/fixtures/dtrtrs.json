@@ -1,0 +1,542 @@
+{
+  "source": "dtrtrs.f",
+  "source_sha256": "b7a90b92b6f03fad832a8481cdce34713f368f5972f13d5f0f7f7c8b37101a45",
+  "profile": "fixed-form ASCII columns 1..72, default INTEGER/LOGICAL/CHARACTER and DOUBLE PRECISION, 1-based DO with step 1, explicit variable types",
+  "importer_version": "3",
+  "parser": "fparser 0.2.1",
+  "generated_declaration": "NLAlib.Fortran.dtrtrs",
+  "generated_sha256": "924d8dba0ceb68c9f034d45b545f356be8a20b77626d90a17c1f2362a729b9a4",
+  "dependencies": {
+    "DTRSM": "BLAS",
+    "LSAME": "flag comparison",
+    "MAX": "Fortran intrinsic",
+    "XERBLA": "error handler"
+  },
+  "source_statements": [
+    {
+      "node": "Subroutine_Stmt",
+      "lines": [
+        144,
+        145
+      ]
+    },
+    {
+      "node": "Type_Declaration_Stmt",
+      "lines": [
+        152,
+        152
+      ]
+    },
+    {
+      "node": "Type_Declaration_Stmt",
+      "lines": [
+        153,
+        153
+      ]
+    },
+    {
+      "node": "Type_Declaration_Stmt",
+      "lines": [
+        156,
+        156
+      ]
+    },
+    {
+      "node": "Type_Declaration_Stmt",
+      "lines": [
+        162,
+        162
+      ]
+    },
+    {
+      "node": "Parameter_Stmt",
+      "lines": [
+        163,
+        163
+      ]
+    },
+    {
+      "node": "Type_Declaration_Stmt",
+      "lines": [
+        166,
+        166
+      ]
+    },
+    {
+      "node": "Type_Declaration_Stmt",
+      "lines": [
+        169,
+        169
+      ]
+    },
+    {
+      "node": "External_Stmt",
+      "lines": [
+        170,
+        170
+      ]
+    },
+    {
+      "node": "External_Stmt",
+      "lines": [
+        173,
+        173
+      ]
+    },
+    {
+      "node": "Intrinsic_Stmt",
+      "lines": [
+        176,
+        176
+      ]
+    },
+    {
+      "node": "Assignment_Stmt",
+      "lines": [
+        182,
+        182
+      ]
+    },
+    {
+      "node": "Assignment_Stmt",
+      "lines": [
+        183,
+        183
+      ]
+    },
+    {
+      "node": "If_Then_Stmt",
+      "lines": [
+        184,
+        185
+      ]
+    },
+    {
+      "node": "Assignment_Stmt",
+      "lines": [
+        186,
+        186
+      ]
+    },
+    {
+      "node": "Else_If_Stmt",
+      "lines": [
+        187,
+        189
+      ]
+    },
+    {
+      "node": "Assignment_Stmt",
+      "lines": [
+        190,
+        190
+      ]
+    },
+    {
+      "node": "Else_If_Stmt",
+      "lines": [
+        191,
+        191
+      ]
+    },
+    {
+      "node": "Assignment_Stmt",
+      "lines": [
+        192,
+        192
+      ]
+    },
+    {
+      "node": "Else_If_Stmt",
+      "lines": [
+        193,
+        193
+      ]
+    },
+    {
+      "node": "Assignment_Stmt",
+      "lines": [
+        194,
+        194
+      ]
+    },
+    {
+      "node": "Else_If_Stmt",
+      "lines": [
+        195,
+        195
+      ]
+    },
+    {
+      "node": "Assignment_Stmt",
+      "lines": [
+        196,
+        196
+      ]
+    },
+    {
+      "node": "Else_If_Stmt",
+      "lines": [
+        197,
+        197
+      ]
+    },
+    {
+      "node": "Assignment_Stmt",
+      "lines": [
+        198,
+        198
+      ]
+    },
+    {
+      "node": "Else_If_Stmt",
+      "lines": [
+        199,
+        199
+      ]
+    },
+    {
+      "node": "Assignment_Stmt",
+      "lines": [
+        200,
+        200
+      ]
+    },
+    {
+      "node": "End_If_Stmt",
+      "lines": [
+        201,
+        201
+      ]
+    },
+    {
+      "node": "If_Then_Stmt",
+      "lines": [
+        202,
+        202
+      ]
+    },
+    {
+      "node": "Call_Stmt",
+      "lines": [
+        203,
+        203
+      ]
+    },
+    {
+      "node": "Return_Stmt",
+      "lines": [
+        204,
+        204
+      ]
+    },
+    {
+      "node": "End_If_Stmt",
+      "lines": [
+        205,
+        205
+      ]
+    },
+    {
+      "node": "If_Stmt",
+      "lines": [
+        209,
+        210
+      ]
+    },
+    {
+      "node": "If_Then_Stmt",
+      "lines": [
+        214,
+        214
+      ]
+    },
+    {
+      "node": "Label_Do_Stmt",
+      "lines": [
+        215,
+        215
+      ]
+    },
+    {
+      "node": "If_Stmt",
+      "lines": [
+        216,
+        217
+      ]
+    },
+    {
+      "node": "Continue_Stmt",
+      "lines": [
+        218,
+        218
+      ]
+    },
+    {
+      "node": "End_If_Stmt",
+      "lines": [
+        219,
+        219
+      ]
+    },
+    {
+      "node": "Assignment_Stmt",
+      "lines": [
+        220,
+        220
+      ]
+    },
+    {
+      "node": "Call_Stmt",
+      "lines": [
+        224,
+        225
+      ]
+    },
+    {
+      "node": "Return_Stmt",
+      "lines": [
+        227,
+        227
+      ]
+    },
+    {
+      "node": "End_Subroutine_Stmt",
+      "lines": [
+        231,
+        231
+      ]
+    }
+  ],
+  "code_map": [
+    {
+      "code": "body.first",
+      "node": "assign",
+      "lines": [
+        182,
+        182
+      ]
+    },
+    {
+      "code": "body.then.first",
+      "node": "assign",
+      "lines": [
+        183,
+        183
+      ]
+    },
+    {
+      "code": "body.then.then.first",
+      "node": "branch",
+      "lines": [
+        184,
+        185
+      ]
+    },
+    {
+      "code": "body.then.then.first.yes",
+      "node": "assign",
+      "lines": [
+        186,
+        186
+      ]
+    },
+    {
+      "code": "body.then.then.first.no",
+      "node": "branch",
+      "lines": [
+        187,
+        189
+      ]
+    },
+    {
+      "code": "body.then.then.first.no.yes",
+      "node": "assign",
+      "lines": [
+        190,
+        190
+      ]
+    },
+    {
+      "code": "body.then.then.first.no.no",
+      "node": "branch",
+      "lines": [
+        191,
+        191
+      ]
+    },
+    {
+      "code": "body.then.then.first.no.no.yes",
+      "node": "assign",
+      "lines": [
+        192,
+        192
+      ]
+    },
+    {
+      "code": "body.then.then.first.no.no.no",
+      "node": "branch",
+      "lines": [
+        193,
+        193
+      ]
+    },
+    {
+      "code": "body.then.then.first.no.no.no.yes",
+      "node": "assign",
+      "lines": [
+        194,
+        194
+      ]
+    },
+    {
+      "code": "body.then.then.first.no.no.no.no",
+      "node": "branch",
+      "lines": [
+        195,
+        195
+      ]
+    },
+    {
+      "code": "body.then.then.first.no.no.no.no.yes",
+      "node": "assign",
+      "lines": [
+        196,
+        196
+      ]
+    },
+    {
+      "code": "body.then.then.first.no.no.no.no.no",
+      "node": "branch",
+      "lines": [
+        197,
+        197
+      ]
+    },
+    {
+      "code": "body.then.then.first.no.no.no.no.no.yes",
+      "node": "assign",
+      "lines": [
+        198,
+        198
+      ]
+    },
+    {
+      "code": "body.then.then.first.no.no.no.no.no.no",
+      "node": "branch",
+      "lines": [
+        199,
+        199
+      ]
+    },
+    {
+      "code": "body.then.then.first.no.no.no.no.no.no.yes",
+      "node": "assign",
+      "lines": [
+        200,
+        200
+      ]
+    },
+    {
+      "code": "body.then.then.then.first",
+      "node": "branch",
+      "lines": [
+        202,
+        202
+      ]
+    },
+    {
+      "code": "body.then.then.then.first.yes.first",
+      "node": "invoke",
+      "lines": [
+        203,
+        203
+      ]
+    },
+    {
+      "code": "body.then.then.then.first.yes.then",
+      "node": "ret",
+      "lines": [
+        204,
+        204
+      ]
+    },
+    {
+      "code": "body.then.then.then.then.first",
+      "node": "branch",
+      "lines": [
+        209,
+        210
+      ]
+    },
+    {
+      "code": "body.then.then.then.then.first.yes",
+      "node": "ret",
+      "lines": [
+        209,
+        210
+      ]
+    },
+    {
+      "code": "body.then.then.then.then.then.first",
+      "node": "branch",
+      "lines": [
+        214,
+        214
+      ]
+    },
+    {
+      "code": "body.then.then.then.then.then.first.yes",
+      "node": "count",
+      "lines": [
+        215,
+        218
+      ]
+    },
+    {
+      "code": "body.then.then.then.then.then.first.yes.body",
+      "node": "branch",
+      "lines": [
+        216,
+        217
+      ]
+    },
+    {
+      "code": "body.then.then.then.then.then.first.yes.body.yes",
+      "node": "ret",
+      "lines": [
+        216,
+        217
+      ]
+    },
+    {
+      "code": "body.then.then.then.then.then.then.first",
+      "node": "assign",
+      "lines": [
+        220,
+        220
+      ]
+    },
+    {
+      "code": "body.then.then.then.then.then.then.then.first",
+      "node": "invoke",
+      "lines": [
+        224,
+        225
+      ]
+    },
+    {
+      "code": "body.then.then.then.then.then.then.then.then",
+      "node": "ret",
+      "lines": [
+        227,
+        227
+      ]
+    }
+  ],
+  "translation_status": "parsed by trusted fparser and AST adapter",
+  "upstream": "Reference-LAPACK/lapack",
+  "release": "v3.12.1",
+  "commit": "6ec7f2bc4ecf4c4a93496aa2fa519575bc0e39ca",
+  "upstream_path": "SRC/dtrtrs.f"
+}

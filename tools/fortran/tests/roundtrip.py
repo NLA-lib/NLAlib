@@ -158,6 +158,8 @@ end program
         reject_forward_undo(solve, swap, work, args.compiler)
         print("Lean equality and the compiled transpose solve both rejected an incorrect pivot undo.")
         print("Lean checked all five re-imported Ops routines by definitional equality.")
+        for fixture in ("trsm_footprint.lean", "rounded_factor_solve.lean"):
+            command(["lake", "env", "lean", "--run", TOOLS / "tests" / fixture])
 
 
 if __name__ == "__main__":

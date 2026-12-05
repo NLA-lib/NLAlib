@@ -20,6 +20,7 @@ lake build NLAlibTools.Fortran.Dtrtrs NLAlibTools.Fortran.Dgetf2 NLAlibTools.For
 lake env lean --run tools/fortran/export.lean DTRTRS /tmp/dtrtrs-export.f
 lake env lean --run tools/fortran/export.lean DGETF2 /tmp/dgetf2-export.f
 lake env lean --run tools/fortran/export.lean SIGNFLAG /tmp/signflag-export.f
+lake build --wfail NLAlibTools.Fortran.TrsmRoundedRun
 python tools/fortran/tests/roundtrip.py
 ```
 
@@ -165,7 +166,7 @@ python tools/fortran/import_fortran.py tools/fortran/fixtures/dlaswp.f \
   --lean NLAlibTools/Fortran/Dlaswp.lean --manifest tools/fortran/fixtures/dlaswp.json
 python tools/fortran/import_fortran.py tools/fortran/fixtures/dgetrs.f \
   --lean NLAlibTools/Fortran/Dgetrs.lean --manifest tools/fortran/fixtures/dgetrs.json
-lake build --wfail NLAlibTools.Fortran.SolveCertificate NLAlibTools.Fortran.Export
+lake build --wfail NLAlibTools.Fortran.TrsmRoundedRun NLAlibTools.Fortran.Export
 python tools/fortran/test_import.py
 python tools/fortran/tests/roundtrip.py
 ```
@@ -189,3 +190,35 @@ The `substitution_solve_residual` theorem specializes the end-to-end error bound
 conventional triangular substitution arithmetic on the two executed passes. A mutation
 that replaces the inverse pivot traversal on the transpose path with forward traversal
 is rejected by both the round-trip check and the independent compiled solution check.
+
+### Running the scalar triangular backend
+
+`referenceFactorSolve` runs the generated DGETF2 and DGETRS from physical caller buffers.
+It binds the physical pivot query and LU operations, generated DLASWP, and an in-place
+triangular loop. `reference_solve_residual` proves the componentwise residual of that run
+at arbitrary valid offsets and leading dimensions. Supply the input values, successful
+factorization status and scalar bounds on the operations encountered in that run.
+[Executable driver and residual theorem](../../NLAlibTools/Fortran/TrsmFactorSolve.lean)
+
+The standalone BLAS loop accepts a scalar machine, a word reader/writer, the two physical
+matrix views and a right-hand-side count. It implements the four left-sided, unit-scaling
+modes used by DGETRS. Each column is solved in place. Every predecessor contributes a
+rounded multiplication followed by a rounded subtraction. A non-unit row also divides.
+The call-site proof requires only the stored coefficients in its selected triangle.
+[BLAS kernel](../../NLAlibTools/Blas/Trsm.lean) ·
+[Physical call refinement](../../NLAlibTools/Fortran/TrsmMemory.lean)
+
+For a direct check of the new cases, run the following after building `TrsmRoundedRun`.
+Both commands are also included in the round-trip driver.
+
+```sh
+lake env lean --run tools/fortran/tests/trsm_footprint.lean
+lake env lean --run tools/fortran/tests/rounded_factor_solve.lean
+```
+
+The first check poisons unused triangular entries, covers empty shapes, and relocates the
+underlying kernel to different buffer slots. The second checks complete returned memories
+and every residual entry for N, T and C on two RHS columns, with values rounded to eighths.
+A uses offset 1 and LDA = 4. B uses offset 2 and LDB = 5. Its solution words occupy indices
+2–4 and 7–9. The pivot log `[2,3,3]` distinguishes forward and inverse permutation.
+[Concrete rounded certificate](../../NLAlibTools/Fortran/TrsmRoundedRun.lean)

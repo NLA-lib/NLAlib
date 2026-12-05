@@ -1,3 +1,4 @@
+import NLAlibTools.Blas.Trsm
 import NLAlibTools.BoundedProgramSmoke
 import NLAlibTools.CheckedBlockCopySmoke
 import NLAlibTools.CholeskyBlockedOpsSmoke
@@ -8,6 +9,8 @@ import NLAlibTools.CompletePivotOpsSmoke
 import NLAlibTools.DenseFactorSolveOpsSmoke
 import NLAlibTools.DenseFactorizationEmptyOpsSmoke
 import NLAlibTools.Fortran.Basic
+import NLAlibTools.Fortran.BlasSubstitution
+import NLAlibTools.Fortran.BlasSubstitutionAccuracy
 import NLAlibTools.Fortran.Dgetf2
 import NLAlibTools.Fortran.Dgetrs
 import NLAlibTools.Fortran.Dlaswp
@@ -81,6 +84,10 @@ import NLAlibTools.Fortran.SwapProgram
 import NLAlibTools.Fortran.SwapSetup
 import NLAlibTools.Fortran.SwapSource
 import NLAlibTools.Fortran.SwapStrip
+import NLAlibTools.Fortran.TrsmFactorSolve
+import NLAlibTools.Fortran.TrsmMemory
+import NLAlibTools.Fortran.TrsmRoundedExample
+import NLAlibTools.Fortran.TrsmRoundedRun
 import NLAlibTools.LDLOpsSmoke
 import NLAlibTools.LDLSolveOpsSmoke
 import NLAlibTools.LUBlockedOpsSmoke

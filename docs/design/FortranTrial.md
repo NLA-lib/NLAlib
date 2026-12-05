@@ -235,3 +235,33 @@ implicit unit diagonal. It gathers each current RHS and writes only its active o
 view. The helper's generic row-permutation theorem covers nonempty valid pivot subranges
 and arbitrary signed strides with representable loop intermediates. Its zero-increment
 theorem needs no pivot reads. Compiled tests also check empty pivot subranges.
+
+### An executable triangular BLAS implementation
+
+The four DGETRS call sites share a scalar substitution loop. For each RHS column the
+loop visits rows in forward or reverse elimination order. It starts each row with its
+original RHS word, subtracts a separately rounded product with each previously computed
+solution word, and divides by the diagonal for the two non-unit cases. The physical
+interpreter reads the corresponding coefficient and RHS addresses directly. For unit
+lower factors it uses the strict lower triangle, including in transpose mode.
+
+The proof relates each successive physical write to the scalar row recurrence, then
+applies the existing componentwise triangular-substitution bound to that recurrence.
+The factor-and-solve theorem instantiates both DTRSM calls with this implementation.
+Its arithmetic precondition describes the multiply, subtract and divide operands reached
+on the selected solve branch. Other qualifying BLAS implementations can still use the
+independent per-call contracts.
+
+The reusable loop in `NLAlibTools/Blas/Trsm.lean` accepts scalar and word types, a scalar
+machine, a word codec, and separate slot, offset and leading dimension for each operand.
+The Fortran adapter in `TrsmMemory.lean` checks the generated left-sided, alpha-one ABI
+and uses that loop with the current call's physical memory. The caller theorem fixes
+the DGETF2 search and BLAS implementations as well. A direct executable entry accepts
+only the original layouts, previous status words, tape, and primitive arithmetic.
+
+In the concrete three-by-three example the first two pivots exchange rows 1 and 2,
+then rows 2 and 3. Two RHS columns occupy offsets 2–4 and 7–9 of a buffer with stride
+five. Both original and transposed solves satisfy the end-to-end bound after rounding
+every triangular scalar operation to the nearest eighth. Relative accuracy is checked on
+these operands at solve unit roundoff one third and factorization unit roundoff one eighth.
+The fixture reads the residual back from the overwritten words of the original RHS buffer.

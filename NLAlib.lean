@@ -351,6 +351,11 @@ public import NLAlib.Eigensolvers.SpectralBisection.ZeroWork
 public import NLAlib.Eigensolvers.SpectralBisectionSamples
 public import NLAlib.Eigensolvers.SpectralBisectionSamples.Lazy
 public import NLAlib.Eigensolvers.SpectralSubdivision.Alg
+public import NLAlib.Eigensolvers.SpectralSubdivision.Grid
+public import NLAlib.Eigensolvers.SpectralSubdivision.OperationCount
+public import NLAlib.Eigensolvers.SpectralSubdivision.OutputCheck
+public import NLAlib.Eigensolvers.SpectralSubdivision.Problem
+public import NLAlib.Eigensolvers.SpectralSubdivision.Rank
 public import NLAlib.Eigensolvers.SpectralSubdivision.Schedule
 public import NLAlib.Eigensolvers.SpectralSubdivision.Split
 public import NLAlib.Estimation.Spectral.RandomStart

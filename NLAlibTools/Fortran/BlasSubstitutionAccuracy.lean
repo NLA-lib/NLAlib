@@ -171,14 +171,19 @@ private theorem unit_diagonal (k : TriKind) (P : Rect n n) (hk : unitDiag k = tr
   cases k <;> simp [unitDiag] at hk <;>
     simp [coeff, hi, TriKind.factor, Matrix.transpose_apply, lower]
 
-private theorem entry_diagonal (k : TriKind) (P : Rect n n) (hd : ∀ i, P i i ≠ 0)
+private theorem entry_diagonal (k : TriKind) (P : Rect n n)
+    (hd : unitDiag k = false → ∀ i, P i i ≠ 0)
     (i : Nat) (hi : i < n) : entry (k.factor P) i i ≠ 0 := by
-  cases k <;> simp [entry, hi, TriKind.factor, lower, upper, hd]
+  cases k with
+  | lower | lowerTrans => simp [entry, hi, TriKind.factor, lower]
+  | upper | upperTrans =>
+    simpa [entry, hi, TriKind.factor, upper] using hd rfl ⟨i, hi⟩
 
-/-- The computed columns provide conventional substitution traces in the physical row order,
-including the virtual exact division by one for the two unit-diagonal modes. -/
-theorem substitution_columns (M : Machine ℚ) {v : ℚ} (hv : 0 ≤ v) (k : TriKind)
-    (P : Rect n n) (B : Rect n r) (hd : ∀ i, P i i ≠ 0) (hr : InRange M v k (k.factor P) B) :
+/-- The computed columns give substitution traces in the physical row order. Only a
+non-unit mode divides by a stored diagonal entry. -/
+theorem substitution_columns_of_nonunit (M : Machine ℚ) {v : ℚ} (hv : 0 ≤ v) (k : TriKind)
+    (P : Rect n n) (B : Rect n r) (hd : unitDiag k = false → ∀ i, P i i ≠ 0)
+    (hr : InRange M v k (k.factor P) B) :
     SubstitutionColumns v (k.factor P) B (action M k (k.factor P) B) := by
   intro j
   have ht := active_trace M hv k (k.factor P) B j (unit_diagonal k P) hr
@@ -201,6 +206,13 @@ theorem substitution_columns (M : Machine ℚ) {v : ℚ} (hv : 0 ≤ v) (k : Tri
       Or.inr ⟨upper_shape _ ?_, ht⟩⟩
     intro i l hli
     simp [TriKind.factor, lower, not_lt_of_gt hli, ne_of_lt hli]
+
+/-- A successful factorization with nonzero stored diagonal supplies a substitution trace
+for each right-hand side in every triangular solve mode. -/
+theorem substitution_columns (M : Machine ℚ) {v : ℚ} (hv : 0 ≤ v) (k : TriKind)
+    (P : Rect n n) (B : Rect n r) (hd : ∀ i, P i i ≠ 0) (hr : InRange M v k (k.factor P) B) :
+    SubstitutionColumns v (k.factor P) B (action M k (k.factor P) B) :=
+  substitution_columns_of_nonunit M hv k P B (fun _ => hd) hr
 
 /-- The scalar backend satisfies the dimension-dependent triangular residual contract on
 every initialized right-hand side where the executed operations meet the standard model. -/

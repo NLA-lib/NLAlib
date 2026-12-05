@@ -357,7 +357,9 @@ public import NLAlib.Eigensolvers.SpectralSubdivision.OutputCheck
 public import NLAlib.Eigensolvers.SpectralSubdivision.Problem
 public import NLAlib.Eigensolvers.SpectralSubdivision.Rank
 public import NLAlib.Eigensolvers.SpectralSubdivision.Schedule
+public import NLAlib.Eigensolvers.SpectralSubdivision.ScheduleWork
 public import NLAlib.Eigensolvers.SpectralSubdivision.Split
+public import NLAlib.Eigensolvers.SpectralSubdivision.Work
 public import NLAlib.Estimation.Spectral.RandomStart
 public import NLAlib.Estimation.Spectral.SpectralDensity
 public import NLAlib.Estimation.Spectral.SpectralDensitySphere
@@ -1460,6 +1462,7 @@ public import NLAlib.Ops.BoundedAccess
 public import NLAlib.Ops.BoundedIndex
 public import NLAlib.Ops.BoundedProgram
 public import NLAlib.Ops.BoundedScalar
+public import NLAlib.Ops.CallCost
 public import NLAlib.Ops.CallSupport
 public import NLAlib.Ops.Catalog.Blas1
 public import NLAlib.Ops.Catalog.Compare

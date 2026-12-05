@@ -56,16 +56,35 @@ projectors of nonnormal matrices.
 [Grid separation](../../NLAlib/Eigensolvers/SpectralSubdivision/Grid.lean) ·
 [Rank recovery](../../NLAlib/Eigensolvers/SpectralSubdivision/Rank.lean)
 
-## Operation count
+## Work for a requested accuracy
 
-With order $n$, depth cap $L$ and Newton cap $c$, every returned execution, including a
-fallback, uses at most
+For order $n\ge1$ and rational requests $0<\delta,p<1/2$, set
 $$
-Lc(115n^4+814n^3+1323n^2+741n)+L(279n^3+686n^2+929n+174)+166n^2+29n+243
+B=1+\lceil\log_2 n\rceil+\lceil\log_2(1/\delta)\rceil+\lceil\log_2(1/p)\rceil.
 $$
-Ops instructions. The bound charges each dense kernel call once and charges every scanned
-block slot at the full order. The rational output check runs separately. The five supplied buffers occupy $6n^2+3$ abstract cells, including the initially blank outputs.
-[Instruction-count theorem](../../NLAlib/Eigensolvers/SpectralSubdivision/OperationCount.lean)
+NLAlib proves that the native selector returns a depth $L\le1480B$ and a Newton cap
+$c\le3344B$. If a multiplication or full QR of largest dimension $k$ costs at most
+$\kappa(1+k^3)$, with $\kappa\ge1$, a returned execution costs
+$O(\kappa n^3B^2)$, including a fallback. The theorem counts the scalar, sampling and
+bookkeeping instructions and the declared costs of the matrix kernels. The separate
+exact rational output checker has its own cost.
+[Request-level theorem](../../NLAlib/Eigensolvers/SpectralSubdivision/ScheduleWork.lean)
+
+For a concrete request the sharper bound is
+$$
+\kappa\big[Lc(300n^3+978n^2+117n)+L(194n^3+708n^2+612n+230)+166n^2+29n+243\big].
+$$
+At $n=1000$, $\delta=2^{-15}$ and $p=0.01$, the actual caps are $L=276$ and $c=174$.
+The resulting ceiling is $14{,}507{,}912{,}833{,}812{,}723\,\kappa$ units of work.
+The five supplied buffers hold $6n^2+3$ scalar cells.
+[Native work theorem](../../NLAlib/Eigensolvers/SpectralSubdivision/Work.lean)
+
+Each level takes a snapshot of its block lengths. It repeatedly selects the largest
+remaining block, breaking ties by the larger offset, and erases that entry from the
+snapshot. Its children live in the next level. Since the first $j$ blocks share $n$
+rows, the $j$-th has at most $\lfloor n/j\rfloor$ rows. The Ops call enforces that
+bound. The sum of the cubed caps is at most $2n^3$ and the selection scans cost
+$O(n^2)$ per level. The new order can assign different samples to blocks for a fixed tape.
 
 ## Running the native examples
 
@@ -74,7 +93,7 @@ The program, schedule and output check are available from the library root.
 ```lean
 import NLAlib
 
-#check NLAlib.SpectralSubdivision.schurProgram
+#check NLAlib.SpectralSubdivision.schurProgram_work_le_of_schedule
 #check NLAlib.SpectralSubdivision.checkedRun
 #eval NLAlib.SpectralSubdivision.schedule? 2 (3/20) (1/4)
 ```

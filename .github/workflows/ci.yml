@@ -6,8 +6,11 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  build:
-    name: Build, lint, audit
+  compile:
+    name: Compile Lean libraries
+    outputs:
+      artifact: ${{ steps.archive.outputs.name }}
+      attempt: ${{ steps.archive.outputs.attempt }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -48,22 +51,103 @@ jobs:
           use-github-cache: false
       - name: Root module is current
         run: lake exe mk_all --lib NLAlib --check
-      - name: Axiom audit (import NLAlib is sorry-free, no unsafe or partial constant)
-        run: lake env lean scripts/Audit.lean
-      - name: Environment linters
-        run: lake env lean scripts/Lint.lean
-      - name: Fixed Ops programs, canonical certificates, and structural fixtures (E2)
-        run: lake env lean scripts/OpsPrograms.lean
       - name: Tools library builds (NLAlibTools; not part of the library, may contain sorry)
         run: |
           lake build --rehash NLAlibTools
           lake exe mk_all --lib NLAlibTools --check
       - name: Build outputs are current (every hash recomputed)
         run: lake build --no-build --rehash NLAlib NLAlibTools
+      - name: Package the compiled libraries
+        id: archive
+        env:
+          MAIN_BUILD_NAME: ${{ steps.build-cache.outputs.save_name }}
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main ]]; then
+            name="$MAIN_BUILD_NAME"
+            mode=pack
+          else
+            name="lean-checks-attempt-$GITHUB_RUN_ATTEMPT"
+            mode=stage
+          fi
+          python3 scripts/ci_build_cache.py "$mode" --directory "$RUNNER_TEMP/lean-checks"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          echo "attempt=$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.archive.outputs.name }}
+          path: ${{ runner.temp }}/lean-checks
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+
+  checks:
+    needs: compile
+    name: ${{ matrix.check }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        check: [Axiom audit and Ops, Environment lint and extraction, Kernel replay]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ needs.compile.outputs.artifact }}
+          path: ${{ runner.temp }}/lean-checks
+      - name: Verify this run's compiled libraries
+        env:
+          CACHE_SHA: ${{ github.sha }}
+          CACHE_RUN_ID: ${{ github.run_id }}
+          CACHE_RUN_ATTEMPT: ${{ needs.compile.outputs.attempt }}
+        run: python3 scripts/ci_build_cache.py restore --directory "$RUNNER_TEMP/lean-checks"
+      - name: Install dependencies and verify freshness
+        uses: leanprover/lean-action@v1
+        with:
+          use-mathlib-cache: true
+          build-args: "--no-build --rehash NLAlib NLAlibTools"
+          lint: false
+          test: false
+          use-github-cache: false
+      - name: Axiom audit (import NLAlib is sorry-free, no unsafe or partial constant)
+        if: matrix.check == 'Axiom audit and Ops'
+        run: lake env lean scripts/Audit.lean
+      - name: Fixed Ops programs, canonical certificates, and structural fixtures (E2)
+        if: matrix.check == 'Axiom audit and Ops'
+        run: lake env lean scripts/OpsPrograms.lean
+      - name: Environment linters
+        if: matrix.check == 'Environment lint and extraction'
+        run: lake env lean scripts/Lint.lean
+      - name: Extract the declaration data (about a minute on the built library)
+        if: matrix.check == 'Environment lint and extraction'
+        run: bash scripts/explore_data.sh "$RUNNER_TEMP/explore-data.json"
+      - name: Keep the declaration data for the explorer check
+        if: matrix.check == 'Environment lint and extraction'
+        uses: actions/upload-artifact@v4
+        with:
+          overwrite: true
+          name: explore-data
+          path: ${{ runner.temp }}/explore-data.json
+          retention-days: 1
+          if-no-files-found: error
+      - name: Contribution rules by id, names (N1-N18) included, ratcheted (scripts/check_rules.py)
+        if: matrix.check == 'Environment lint and extraction'
+        run: python3 scripts/check_rules.py "$RUNNER_TEMP/explore-data.json"
       - name: Kernel replay (every constant of every lean_lib re-checked by the kernel)
+        if: matrix.check == 'Kernel replay'
         run: lake env lean scripts/Replay.lean
       - name: Kernel replay fixtures (each forgery of the final audits is rejected)
+        if: matrix.check == 'Kernel replay'
         run: bash scripts/replay_fixtures.sh
+
+  metadata:
+    name: Documentation and metadata (Linux)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
       - name: Reference keys resolve
         run: python3 scripts/check_refs.py
       - name: Generated rule files are current (docs/rules/rules.toml)
@@ -72,17 +156,6 @@ jobs:
         run: python3 -m unittest discover -s scripts -p 'test_*.py'
       - name: Named bounds show their current values
         run: python3 scripts/check_constants.py
-      - name: Extract the declaration data (about a minute on the built library)
-        run: bash scripts/explore_data.sh "$RUNNER_TEMP/explore-data.json"
-      - name: Keep the declaration data for the explorer check
-        uses: actions/upload-artifact@v4
-        with:
-          name: explore-data
-          path: ${{ runner.temp }}/explore-data.json
-          retention-days: 1
-          if-no-files-found: error
-      - name: Contribution rules by id, names (N1-N18) included, ratcheted (scripts/check_rules.py)
-        run: python3 scripts/check_rules.py "$RUNNER_TEMP/explore-data.json"
       - uses: actions/setup-node@v4
         with:
           node-version: 20
@@ -90,18 +163,20 @@ jobs:
         run: npm install --no-save --no-package-lock katex@0.16.22 && node scripts/check_latex.mjs
       - name: LaTeX checker regressions
         run: node --test scripts/test_check_latex.mjs
-      - name: Package the checked build for future runs
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        run: python3 scripts/ci_build_cache.py pack --directory "$RUNNER_TEMP/lean-build-save"
-      - name: Save the checked main build
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        uses: actions/upload-artifact@v4
-        with:
-          name: ${{ steps.build-cache.outputs.save_name }}
-          path: ${{ runner.temp }}/lean-build-save
-          compression-level: 0
-          retention-days: 1
-          if-no-files-found: error
+
+  # Preserve the required check name and fail it if any prerequisite was skipped or failed.
+  build:
+    name: Build, lint, audit
+    needs: [compile, checks, metadata]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: All Linux checks passed
+        env:
+          ALL_PASSED: ${{ needs.compile.result == 'success' && needs.checks.result == 'success' && needs.metadata.result == 'success' }}
+        run: test "$ALL_PASSED" = true
+
   explorer-site:
     # nla-lib.org/explore is built in NLA-lib/NLA-lib.github.io from this library's data and that
     # repository's own metadata, which names declarations. This job runs that build on the data
@@ -110,7 +185,7 @@ jobs:
     # must not hold back the publication of the data or the reuse of the build, which both
     # require this workflow to succeed. docs/contributing/checks.md, "The explorer build".
     name: Explorer build against website metadata (advisory)
-    needs: build
+    needs: checks
     runs-on: ubuntu-latest
     continue-on-error: true
     # The job runs code fetched from the website repository: it gets no secret and a read-only

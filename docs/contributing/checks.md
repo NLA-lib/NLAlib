@@ -206,8 +206,8 @@ pinned requirements into a temporary directory (`--no-install` uses the installe
 exits 1 when the build fails. Names that are stale without failing the build are a warning.
 It is not part of `scripts/stage_check.sh`, which needs no network.
 
-In CI it is the job "Explorer build against website metadata (advisory)", which runs after the
-main job on the extraction that job made, and writes the same report as the job summary. The
+In CI it is the job "Explorer build against website metadata (advisory)", which uses the
+extraction from the Linux Lean checks, and writes the same report as the job summary. The
 job is advisory, and is not a required check:
 
 - The website's metadata can only follow a library change, because the website builds against
@@ -227,9 +227,18 @@ that code.
 
 ## CI build reuse
 
+CI compiles `NLAlib` and `NLAlibTools` once and uploads their build directory. Three Linux
+workers verify that archive against the source revision and producing run attempt, fetch the
+pinned Mathlib dependencies, and verify freshness with `lake build --no-build --rehash`.
+One checks axioms and Ops certificates, one runs the environment linters and extraction, and
+one runs kernel replay and its fixtures. Documentation checks start alongside compilation.
+The required **Build, lint, audit** check waits for every Linux check to pass. Individual job
+and step times in the Actions run show compilation, artifact setup and checking separately.
+
 CI reuses compiled modules through immutable Actions artifacts, selected by
 `scripts/ci_build_cache.py`. Only a completed, successful push CI run on this repository's
-`main` can supply an artifact; PR and feature-branch runs cannot publish reusable builds.
+`main` can supply an artifact to a later run. PR and feature-branch artifacts are scoped to
+the workflow that compiled them.
 The cache identity includes the runner OS and architecture, Lean toolchain, dependency
 manifest and Lake configuration. Restore verifies the producing run, attempt and source
 revision, the compressed archive's SHA-256, and its extraction paths before installing it.
@@ -242,8 +251,8 @@ Lake traces alone cannot bind arbitrary restored output bytes to the current sou
 Here that binding comes from the authenticated successful-main producer and the verified
 immutable artifact, including when a later run reuses a build that producer had itself reused.
 
-Builds are saved after every Linux CI check passes, retained for one day, and consumed only
-after the entire producing CI run succeeds. Missing, expired or unavailable artifacts fall
+The archive is retained for one day. A later run can reuse it only after the entire producing
+main-push CI run succeeds. Missing, expired or unavailable artifacts fall
 back to a normal build; malformed artifacts fail verification. The first successful main run
 seeds the cache. Explorer publication reuses the artifact for its exact approved source
 revision, then rebuilds with rehashing and checks freshness before extraction. Its existing

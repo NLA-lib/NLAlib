@@ -76,9 +76,49 @@ def truncateBlocks : Tree := ops% [n] (size, S) → (doneFlag) {
   }
 }
 
-/-- One breadth-first level. Visit slots in reverse order so a new right child waits
-until the next level. Apply the complete block-diagonal similarity to the full matrix. -/
-def subdivideLevel : Tree :=
+/-- Select and visit one largest remaining diagonal block, with its size bounded by
+the rank limit. A scan resolves equal sizes in favor of the larger starting offset. -/
+def visitRank : Tree :=
+    ops% [n, axis, steps, cap] (S, size, cell, shift, bad, B, pending) → () {
+  let best ← alloc 1;
+  let start ← alloc 1;
+  call (Has.inj IndexOp.lit) [0] () → (best);
+  call (Has.inj IndexOp.lit) [0] () → (start);
+  for i < n {
+    if (Has.inj CmpTst.le) [] (best, pending[i]) {
+      call (Has.inj ScalarOp.copy) [] (pending[i]) → (best);
+      call (Has.inj IndexOp.lit) [i] () → (start)
+    } else { skip }
+  };
+  let m ← index (Has.inj IdxTst.toNat) (best) ≤ cap;
+  ifPos m {
+    let lo ← index (Has.inj IdxTst.toNat) (start) ≤ n - m;
+    call (Has.inj IndexOp.lit) [0] () → (pending[lo]);
+    ifPos (m - 1) {
+      if (Has.inj CmpTst.isZero) [] (bad) {
+        run visitBlock [n, lo, m, axis, steps] (S, size, cell, shift, bad, B)
+      } else { skip }
+    }
+  }
+}
+
+/-- Scan a snapshot of the level in decreasing order of block size. The block of rank
+$j+1$ has order at most $n/(j+1)$ since the first $j+1$ blocks have that order or larger
+and fit in $n$ rows. Children belong to the next level. -/
+def visitLevelWith (visit : Tree) : Tree :=
+    ops% [n, axis, steps] (S, size, cell, shift, bad, B) → () {
+  let pending ← alloc n;
+  for j < n { call (Has.inj ScalarOp.copy) [] (size[j]) → (pending[j]) };
+  for j < n {
+    run visit [n, axis, steps, n / (j + 1)] (S, size, cell, shift, bad, B, pending)
+  }
+}
+
+/-- Visit every nonscalar block of the current partition once. -/
+def visitLevel : Tree := visitLevelWith visitRank
+
+/-- A level builds the basis and performs the full similarity using the supplied block visit. -/
+def levelWith (visits : Tree) : Tree :=
     ops% [n, axis, steps] (S, Q, size, cell, radius, bad, doneFlag) → () {
   let B ← alloc (2 * n * n);
   let H ← alloc (2 * n * n);
@@ -87,14 +127,7 @@ def subdivideLevel : Tree :=
   call (Has.inj (ScalarOp.lit (1 / 2))) [] () → (half);
   call (Has.inj ScalarOp.mul) [] (radius[axis], half) → (radius[axis]);
   run PairMatrix.identityRoutine [n] (B);
-  for j < n {
-    let m ← index (Has.inj IdxTst.toNat) (size[n - 1 - j]) ≤ j + 1;
-    ifPos (m - 1) {
-      if (Has.inj CmpTst.isZero) [] (bad) {
-        run visitBlock [n, n - 1 - j, m, axis, steps] (S, size, cell, radius[axis], bad, B)
-      } else { skip }
-    }
-  };
+  run visits [n, axis, steps] (S, size, cell, radius[axis], bad, B);
   if (Has.inj CmpTst.isZero) [] (bad) {
     run PairMatrix.conjTranspose [n, n] (B, H);
     call (Has.inj MatrixOp.mul) [n, n, n] (H, S) → (W);
@@ -105,9 +138,12 @@ def subdivideLevel : Tree :=
   } else { skip }
 }
 
-/-- Perturb the input, draw the two offsets and traverse alternating cuts. A rejected split
-or exhaustion of the level budget returns identity and zero, with a nonzero status. -/
-def subdivide : Tree := ops% [n, depth, steps] (par, S, Q, bad) → () {
+/-- One breadth-first level. The blocks in the snapshot share a single level basis.
+Apply the complete block-diagonal similarity to the full matrix. -/
+def subdivideLevel : Tree := levelWith visitLevel
+
+/-- Perturbation and bounded traversal with the supplied one-level routine. -/
+def subdivideWith (level : Tree) : Tree := ops% [n, depth, steps] (par, S, Q, bad) → () {
   let size ← alloc n;
   let cell ← alloc (2 * n);
   let radius ← alloc 2;
@@ -124,7 +160,7 @@ def subdivide : Tree := ops% [n, depth, steps] (par, S, Q, bad) → () {
   for d < depth {
     if (Has.inj CmpTst.isZero) [] (bad) {
       if (Has.inj CmpTst.isZero) [] (doneFlag) {
-        run subdivideLevel [n, d - 2 * (d / 2), steps] (S, Q, size, cell, radius, bad, doneFlag)
+        run level [n, d - 2 * (d / 2), steps] (S, Q, size, cell, radius, bad, doneFlag)
       } else { skip }
     } else { skip }
   };
@@ -135,18 +171,25 @@ def subdivide : Tree := ops% [n, depth, steps] (par, S, Q, bad) → () {
   } else { skip }
 }
 
+/-- Perturb the input, draw the two offsets and traverse alternating cuts. A rejected split
+or exhaustion of the level budget returns identity and zero, with a nonzero status. -/
+def subdivide : Tree := subdivideWith subdivideLevel
+
+/-- Entry, initialization and scalar fast path around a supplied subdivision routine. -/
+def programWith (body : Tree) : Program DenseOp (CmpTst ⊕ IdxTst) 3 5 := ⟨ops% [n, depth, steps]
+    (A, par) → (Q, S, bad) {
+  run PairMatrix.copyRoutine [n, n] (A, S);
+  run PairMatrix.identityRoutine [n] (Q);
+  call (Has.inj (ScalarOp.lit 0)) [] () → (bad);
+  ifPos (n - 1) { run body [n, depth, steps] (par, S, Q, bad) }
+}⟩
+
 /-- The fixed Schur program for a general complex matrix. Dimensions are order, depth cap
 and Newton steps. Inputs are the matrix and the two scale words (perturbation and grid).
 Outputs are the basis, triangular matrix and status, in distinct buffers. Orders zero and
 one return the input with identity basis and zero status without sampling.
 [Colbrook2026, Algorithm 1].
 Algorithm: spectral-subdivision -/
-def schurProgram : Program DenseOp (CmpTst ⊕ IdxTst) 3 5 := ⟨ops% [n, depth, steps]
-    (A, par) → (Q, S, bad) {
-  run PairMatrix.copyRoutine [n, n] (A, S);
-  run PairMatrix.identityRoutine [n] (Q);
-  call (Has.inj (ScalarOp.lit 0)) [] () → (bad);
-  ifPos (n - 1) { run subdivide [n, depth, steps] (par, S, Q, bad) }
-}⟩
+def schurProgram : Program DenseOp (CmpTst ⊕ IdxTst) 3 5 := programWith subdivide
 
 end NLAlib.SpectralSubdivision

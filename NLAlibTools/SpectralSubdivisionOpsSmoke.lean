@@ -106,6 +106,12 @@ private def lower : List Float := [1,0,1,0,0,0,1,0]
 #guard (schedule? 0 (1/8) (1/4)).isNone && (schedule? 2 (1/2) (1/4)).isNone &&
   (schedule? 2 (1/8) 0).isNone
 
+-- Published order-1000 example, using the actual selector and the native work bound.
+#guard match schedule? 1000 (1/32768) (1/100) with
+  | some s => s.depth == 276 && s.steps == 174 &&
+      classicalWorkBound 1000 s.depth s.steps == 14507912833812723
+  | none => false
+
 -- Exercise the full request-to-output path, with nonzero perturbation amplitude.
 #guard match schedule? 2 (3/20) (1/4) with
   | some c => accurate 2 [-0.5,0,0.25,0.125,0,0,0.5,0] c.depth 14
@@ -139,6 +145,13 @@ private def checkedExample (depth : ℕ) : Bool :=
 #guard accurate 3 [-0.5,0.1, 0.1,0.1, 0.05,-0.1,
                     0,0, 0.25,-0.5, 0.1,0.05,
                     0,0, 0,0, 0.25,0.5] 2 30 [1e-11, 0.125]
+
+-- Two equal-sized interior blocks must each receive one horizontal cut on the next
+-- level. Consuming exactly 58 words also detects revisiting a newly created child.
+#guard accurate 4 [-0.5,-0.5, 0,0, 0,0, 0,0,
+                    0,0, -0.5,0.5, 0,0, 0,0,
+                    0,0, 0,0, 0.5,-0.5, 0,0,
+                    0,0, 0,0, 0,0, 0.5,0.5] 2 58
 
 -- A zero pivot and an exhausted depth each return the specified pair and failure flag.
 private def fallback : Option (List Float × List Float × Float × ℕ) :=

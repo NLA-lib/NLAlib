@@ -230,3 +230,46 @@ same returned RHS words. The views can share a buffer when the kernel's coeffici
 reads and RHS writes are disjoint. DGETRS uses these results via `trsm_standard_contract`.
 [Reusable BLAS result](../../NLAlibTools/Blas/TrsmCertificate.lean) ·
 [Input and frame conditions](../../NLAlibTools/Blas/TrsmView.lean)
+
+## Recursive DGETRF2 panel update
+
+The pinned recursive branch computes `p = min(m,n)/2` using integer division. After its
+first recursive factorization and row swaps, it calls unit-lower DTRSM on the upper-right
+block, then DGEMM with untransposed factors, alpha −1 and beta 1 on the trailing block.
+The fragment importer selects these consecutive statements and their split expressions
+from the parsed parent. The source-site binding resolves every actual argument into offsets
+of the original allocation. The proof starts at this point in the recursive branch.
+[Reference-LAPACK source](https://github.com/Reference-LAPACK/lapack/blob/6ec7f2bc4ecf4c4a93496aa2fa519575bc0e39ca/SRC/dgetrf2.f#L219-L249)
+
+Given the four represented blocks and valid leading dimension, `run_exact` returns the
+stored horizontal panel X and trailing block Z with L11 X = B12 and Z = B22 − L21 X.
+Here L11 has a synthesized unit diagonal and uses the stored strict lower triangle. With
+relative roundoff at most u on the operations encountered, 0 ≤ u < 1, `run_standard` gives
+the following componentwise bounds on the same returned words.
+
+```text
+|B12 − L11 X| ≤ ((1 − u)^(-p) − 1) |L11| |X|
+|Z − (B22 − L21 X)| ≤ u |B22| + ((1 + u)^(2p+1) − 1) |L21| |X|
+```
+
+The two calls retain the original tape position and all storage outside B12 and B22,
+including padding and the left panel. The physical GEMM backend accepts independent bases
+and strides, packs both inputs before writing the destination, and returns immediately for
+a zero dimension. It uses the scalar Ops matrix product and subtraction. The imported pair
+uses this BLAS specialization and the existing physical triangular substitution backend.
+[Composed theorem](../../NLAlibTools/Fortran/Dgetrf2Panel.lean) ·
+[Physical GEMM contract](../../NLAlibTools/Blas/GemmBound.lean)
+
+```sh
+python tools/fortran/import_panel.py --check
+python tools/fortran/tests/panel_native.py
+lake build --wfail NLAlibTools.Fortran.Dgetrf2Panel NLAlibTools.Fortran.TrsmRoundedExample
+lake env lean --run tools/fortran/tests/panel_update.lean
+```
+
+The native driver compiles the original two statements with traced BLAS implementations.
+It checks the flags and dimensions, five submatrix addresses, the intermediate X and all
+32 words at exit for a 5×4 matrix with leading dimension 7, base offset 2 and p=2.
+The Lean fixture executes both scalar kernels using exact and nearest-eighth arithmetic
+and checks the final stores including exterior buffers. The proof covers the two-call
+fragment, with the earlier factorization and pivots supplied by its entry state.

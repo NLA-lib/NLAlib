@@ -25,7 +25,7 @@ gives the attainable accuracy of the true residual of the stored iterate.
 * `NLAlib.Krylov.CG.HSCG.Carried.Rounded.StableOutput.accurate`: they hold for the actual output.
 * `NLAlib.Krylov.CG.HSCG.Carried.Rounded.StableOutput.exists_norm_sub_mulVec_le`: the true
   residual of the stored iterate, however the program stopped.
-* `NLAlib.Krylov.CG.HSCG.Carried.Rounded.Stored.Certification.exec_scalarProgram_norm_sub_mulVec_le`
+* `NLAlib.Krylov.CG.HSCG.Carried.Rounded.Stored.Certification.scalarProgram_norm_sub_mulVec_le`
   (the same bound for the scalar program).
 -/
 
@@ -157,7 +157,46 @@ $\hat{\mathbf{x}}$ it stores satisfies, for every solution $\mathbf{x}_\star$,
 $$\|\mathbf{b} - \mathbf{A}\hat{\mathbf{x}}\| \le (11k + 8) E a'
 (\|\mathbf{x}_\star\| + \|\mathbf{x}_\star\|_{\mathbf{A}}/\sqrt{a}).$$
 The hypotheses on $k$ and $E$ together restrict $\kappa$ to small values.
-[Greenbaum1997SIMAX]; [StrakosTichy2002, (7.16)], for the run the program executes. -/
+[Greenbaum1997SIMAX]; [StrakosTichy2002, (7.16)], for the run the program executes.
+The modeled payload is the supplied matrix, right-hand side and output capacity plus the
+scalar program’s static peak scratch. On a finite machine satisfying the primitive contracts,
+index admission and payload and instruction budgets, the bound and the numerical conclusion
+hold on the state returned by the checked executor. -/
+theorem scalarProgram_norm_sub_mulVec_le (M : Machine ℝ) (u : ℝ)
+    (hM : StdModel u id M) (hu : 0 ≤ u) (em E : (Fin 2 → ℕ) → ℝ)
+    (hMatvec : ∀ d, domain d → ScalarProducts.roundoff u (d 0) * Real.sqrt (d 0) ≤ em d)
+    (hAccuracy : ∀ d, domain d → Standard.Accuracy (em d) u (E d) (Blas.seq.err u) (d 0))
+    (ha : ∀ d, domain d → 0 < lower d)
+    (hprec : ∀ d, domain d → 3 * E d * upper d ≤ lower d)
+    (hwindow : ∀ d, domain d → (d 1 : ℝ) ^ 2 * Real.sqrt (d 1) * E d *
+      (upper d / lower d) ^ 2 ≤ 1 / 10 ^ 5)
+    {d : Fin 2 → ℕ} (hd : domain d) (haa : lower d ≤ upper d) (hE : 0 < E d) (hcap : 0 < d 1)
+    (hk : cgKStar (upper d / lower d) (E d) 1 ≤ d 1)
+    (x : (problem lower upper domain admitted supply).Input d) :
+    (scalarCountedAlgorithm lower upper domain admitted supply M u hM hu em E hMatvec
+      hAccuracy ha hprec hwindow).ExecutionResult d x (fun _ st =>
+      (problem lower upper domain admitted supply).initialBytes d x + st.peak ≤
+        d 0 * d 0 + (4 * d 0 + 1) +
+          staticPeak RoundedScalarBlas.resources scalarProgram d ∧
+      RoundedScalarBlas.resources.work st.cost ≤
+        33 * d 0 ^ 2 * d 1 + 157 * d 0 * d 1 + 242 * d 1 + 50 * d 0 + 127 ∧
+      ∃ (s : CGState ℝ (Fin (d 0))) (rho : ℝ),
+        StoresValues id (d 0) (2, 0) (3, 0) (4, 0) (5, 0) s rho st.mem ∧
+        ∀ xs : Fin (d 0) → ℝ, inputMatrix x *ᵥ xs = inputRhs x →
+          ‖WithLp.toLp 2 (inputRhs x - inputMatrix x *ᵥ s.x)‖ ≤
+            (11 * (d 1 : ℝ) + 8) * E d * upper d *
+              (‖WithLp.toLp 2 xs‖ +
+                Real.sqrt (quadForm (inputMatrix x) xs) / Real.sqrt (lower d))) := by
+  apply Algorithm.executionResult _ hd
+  intro I hI τ
+  obtain ⟨st, hr, -, -, hw, -, hm, hg⟩ := (scalarCountedAlgorithm lower upper domain admitted
+    supply M u hM hu em E hMatvec hAccuracy ha hprec hwindow).correct d hd x I hI τ
+  have hout : StableOutput id (inputMatrix x) (inputRhs x) (E d) (lower d) (upper d) (d 1)
+      (2, 0) (3, 0) (4, 0) (5, 0) st.mem := hg.2
+  exact ⟨st, hr, hm, hw, hout.exists_norm_sub_mulVec_le (ha d hd) haa x.property.1.2 hE hcap hk
+    (hwindow d hd)⟩
+
+/-- Reference execution of `scalarProgram_norm_sub_mulVec_le`. -/
 theorem exec_scalarProgram_norm_sub_mulVec_le (M : Machine ℝ) (u : ℝ)
     (hM : StdModel u id M) (hu : 0 ≤ u) (em E : (Fin 2 → ℕ) → ℝ)
     (hMatvec : ∀ d, domain d → ScalarProducts.roundoff u (d 0) * Real.sqrt (d 0) ≤ em d)
@@ -184,12 +223,10 @@ theorem exec_scalarProgram_norm_sub_mulVec_le (M : Machine ℝ) (u : ℝ)
             (11 * (d 1 : ℝ) + 8) * E d * upper d *
               (‖WithLp.toLp 2 xs‖ +
                 Real.sqrt (quadForm (inputMatrix x) xs) / Real.sqrt (lower d)) := by
-  obtain ⟨st, hr, -, -, hw, -, -, hg⟩ := (scalarCountedAlgorithm lower upper domain admitted
-    supply M u hM hu em E hMatvec hAccuracy ha hprec hwindow).correct d hd x I hI τ
-  have hout : StableOutput id (inputMatrix x) (inputRhs x) (E d) (lower d) (upper d) (d 1)
-      (2, 0) (3, 0) (4, 0) (5, 0) st.mem := hg.2
-  exact ⟨st, hr, hw, hout.exists_norm_sub_mulVec_le (ha d hd) haa x.property.1.2 hE hcap hk
-    (hwindow d hd)⟩
+  obtain ⟨st, hr, -, h⟩ :=
+    (scalarProgram_norm_sub_mulVec_le M u hM hu em E hMatvec hAccuracy ha
+      hprec hwindow hd haa hE hcap hk x).reference I hI τ
+  exact ⟨st, hr, h⟩
 
 end Stored.Certification
 

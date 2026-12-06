@@ -9,6 +9,7 @@ public import Mathlib.Algebra.QuadraticAlgebra.Basic
 public import NLAlib.Matrix.Norms.Compare
 public import NLAlib.Eigensolvers.SpectralSubdivision.OperationCount
 public import NLAlib.Eigensolvers.SpectralSubdivision.Problem
+public import NLAlib.Ops.BoundedProgram
 
 /-!
 # Checking a returned complex Schur subdivision
@@ -20,6 +21,7 @@ All subsequent products, squared norms and comparisons use rational arithmetic.
 ## Main results
 
 * `NLAlib.SpectralSubdivision.checkedRun_sound` gives triangularity, both errors and the Ops count.
+* `NLAlib.SpectralSubdivision.checkedRunBounded_sound` includes the actual finite launch limits.
 -/
 
 @[expose] public section
@@ -164,5 +166,42 @@ theorem checkedRun_sound {K : Type} [Inhabited K] (decode : K → Option ℚ) {�
             exact ⟨A, Q, T, he, hm, schurProgram_instructionCount_le R he, rfl, rfl, rfl, rfl,
               checkFactors_sound (by simpa [hf, ha, hq, ht] using hc)⟩
     · simp [hf, hz] at hc
+
+/-- **Checked Schur factors within finite launch limits.** If the bounded Schur program returns
+and the rational checker accepts its output, the
+stored Schur form is upper triangular and both reconstruction and orthogonality meet the tolerance.
+On this run the initial payload plus peak scratch and the log length fit the machine limits,
+and the unit-cost source work fits the program's instruction bound. The independent rational
+checker runs outside these budgets. No printed source.
+Result: spectral-subdivision-checked-output -/
+theorem checkedRunBounded_sound {K : Type} [Inhabited K] (decode : K → Option ℚ) {δ : ℚ}
+    {F : KernelMachine DenseOp (CmpTst ⊕ IdxTst) K}
+    {R : ResourceModel DenseOp (CmpTst ⊕ IdxTst)} {L : KernelLimits}
+    {τ : Tape K} {d : Fin 3 → ℕ} {x : (problem (K := K)).Input d} {out}
+    (hr : schurProgram.execBounded F R (problem (K := K)).formats L τ d
+      ((problem (K := K)).initial d x) = .ok out)
+    (hc : checkOutput decode (d 0) δ ((problem (K := K)).initial d x) out.mem = true) :
+    (problem (K := K)).initialBytes d x + out.peak ≤ L.payloadBytes ∧
+      out.log.length ≤ L.instructions ∧
+      (Dense.resources (fun _ _ => 1) (fun _ _ => 0)).work out.toSt.cost ≤ operationCount d ∧
+      ∃ A Q T,
+      (out.mem.store.get 4 0 >>= decode) = some 0 ∧
+      readCheckMatrix decode (d 0) ((problem (K := K)).initial d x).store 0 = some A ∧
+      readCheckMatrix decode (d 0) out.mem.store 2 = some Q ∧
+      readCheckMatrix decode (d 0) out.mem.store 3 = some T ∧
+      (checkScalarHom.mapMatrix T).IsUpperTriangular ∧
+      specNorm (checkScalarHom.mapMatrix A - checkScalarHom.mapMatrix Q *
+        checkScalarHom.mapMatrix T * (checkScalarHom.mapMatrix Q)ᴴ) ≤ (δ : ℝ) ∧
+      specNorm ((checkScalarHom.mapMatrix Q)ᴴ * checkScalarHom.mapMatrix Q - 1) ≤ (δ : ℝ) := by
+  obtain ⟨h, hm, hi⟩ := Program.execution_of_execBounded hr
+  have he := (Reference.execution_iff_exec ..).mp h
+  have accepted : checkedRun decode δ (F.interp L.indexValues) R τ d x = some out.mem := by
+    refine Option.filter_eq_some_iff.mpr ⟨?_, hc⟩
+    rw [Program.run, ← exec_mem, he]
+    rfl
+  obtain ⟨st, A, Q, T, hs, -, hwork, hcheck⟩ := checkedRun_sound decode accepted
+  obtain rfl := Option.some.inj (hs.symm.trans he)
+  refine ⟨?_, hi, hwork, A, Q, T, hcheck⟩
+  simpa [Program.residentBytes, Problem.initialBytes, Problem.initial, Store.len] using hm
 
 end NLAlib.SpectralSubdivision

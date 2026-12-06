@@ -32,7 +32,8 @@ It provides a closed dimension/fuel/grid expression for the same total execution
 * `NLAlib.ShiftedQR.exactPolynomialWork`: explicit parameter and finite-kernel expression.
 * `NLAlib.ShiftedQR.exactTreeWork`: the same majorant read off the tree.
 * `NLAlib.ShiftedQR.exactPolynomialWork_eq`: the kernel-checked numeric expression.
-* `NLAlib.ShiftedQR.exactAlgorithm_runs_with_work_le`: total same-run work and output.
+* `NLAlib.ShiftedQR.countedDeflationAlgorithm_work_le_and_forwardOutput`: same-run work,
+  memory and forward and backward error in reference and finite execution.
 * `NLAlib.ShiftedQR.countedDeflationAlgorithm`: canonical certificate with this work field.
 -/
 
@@ -207,5 +208,26 @@ noncomputable def countedDeflationAlgorithm
     have he : old = st := Option.some.inj (hold.symm.trans hr)
     subst old
     exact ⟨st, hr, hp, hc, hwork, hspan, hm, hg⟩
+
+/-- Exact shifted QR returns its backward and forward error guarantees within the polynomial
+work and span bounds. The input matrix, parameters, output slots and peak scratch count against
+the same run’s payload. The finite conclusion requires the primitive contracts, successful
+index admission and sufficient payload and instruction budgets. -/
+theorem countedDeflationAlgorithm_work_le_and_forwardOutput
+    (kernelWork kernelWorkspace : EigenvalueKernelOp → List ℕ → ℕ)
+    {d : Fin 5 → ℕ} (hd : deflationProblem.valid d) (x : deflationProblem.Input d) :
+    (countedDeflationAlgorithm kernelWork kernelWorkspace).ExecutionResult d x (fun τ st =>
+      deflationProblem.initialBytes d x + st.peak ≤ 2 * ((d 0 + 1) * (d 0 + 1)) + 5 +
+        2 * (d 0 + 1) + staticPeak (resources kernelWork kernelWorkspace)
+          (deflationProgram scalarDecouple) d ∧
+      (resources kernelWork kernelWorkspace).work st.cost ≤ exactPolynomialWork kernelWork d ∧
+      (resources kernelWork kernelWorkspace).span st.cost ≤ exactPolynomialWork kernelWork d ∧
+      (deflationSpecification scalarDecouple kernelWork kernelWorkspace).good d x τ st.cost st.mem ∧
+      DeflationForwardOutput d x st.mem) := by
+  apply Algorithm.executionResult _ hd
+  intro I hI τ
+  obtain ⟨st, hr, -, -, hw, hs, hm, hg⟩ :=
+    (countedDeflationAlgorithm kernelWork kernelWorkspace).correct d hd x I hI τ
+  exact ⟨st, hr, hm, hw, hs, hg⟩
 
 end NLAlib.ShiftedQR

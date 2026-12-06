@@ -284,3 +284,21 @@ when a RHS is present. T is the selected triangle in its effective orientation.
 DGETRS instantiates the same physical and numerical results for its own slots and
 source flag tuples. The kernel runs directly on Ops memory and composes through its
 returned-memory equality.
+
+## Recursive DGETRF2 panel and Schur correction
+
+The recursive branch factors the first p columns and applies its pivots to the remaining
+columns before the two consecutive BLAS calls. The pinned fragment importer selects these
+siblings and the two preceding dimension assignments from the parsed Fortran. The Lean
+binder interprets all dimension expressions and one-based array designators. Each BLAS
+implementation receives its own views into the same original array. This trial begins
+immediately before DTRSM and ends after DGEMM.
+
+The triangular kernel already supplies a physical write image and a substitution residual.
+The scalar Ops correction packs its two factors before writing the destination. Its local
+scratch proof exposes the physical destination-only frame even when all external handles
+coincide. The specialized GEMM wrapper handles the zero-dimension BLAS quick return.
+Its arithmetic result charges the scalar dot loop and final subtraction separately.
+The source-level certificate passes the computed horizontal panel into this second result.
+It recovers both block equations at zero roundoff and frames all padding and outside cells.
+The returned matrices can serve as the represented inputs to a later recursive call.

@@ -31,9 +31,16 @@ structural instruction, each of unit cost, counted by an upper bound read off th
 the standard model has no overflow or underflow and exact comparisons, so it is not IEEE
 arithmetic.
 
+The headline has a reference conclusion and a checked finite-machine conclusion. Both bound
+the supplied payload plus peak scratch on the state that holds the Ritz output. With the
+ordinary layout the supplied payload is `n² + n + (k+1)n + 2k + 2` abstract cells. Full
+reorthogonalization uses `3k + 2` coefficient cells. The additional allowance in each case
+is `staticPeak` of its scalar program. The checked conclusion requires primitive contracts,
+successful index and word admission, and sufficient payload and instruction budgets.
+
 ### Lanczos without reorthogonalization
 
-[`exec_scalarProgram_work_le_and_ritzResidual`](../../NLAlib/Krylov/Lanczos/Rounded/ScalarTheorem.lean).
+[`scalarProgram_work_le_and_ritzResidual`](../../NLAlib/Krylov/Lanczos/Rounded/ScalarTheorem.lean).
 
 **Theorem.** Every run of the Lanczos recurrence (Paige's ordering) started from b succeeds,
 and:
@@ -55,13 +62,18 @@ and:
 unit vector, so the residual bound alone does not place θ near an eigenvalue of A. In the
 proof q is the number m of steps performed; the statement does not record that.
 
-**Lean.** The conclusion, verbatim (hypotheses `hM : StdModel u id M`, `hu : 0 ≤ u`,
-`hprec : ∀ d, domain d → Lanczos.Rounded.Precision … (E d) (Blas.seq.err u) (d 0)`, an input
-`x`, an interpretation `I` meeting `RoundedScalarBlas.model`, a tape `τ`):
+**Lean statement.**
 
 ```lean
-    ∃ st, exec scalarProgram I RoundedScalarBlas.resources (problem domain admitted).formats τ d
-        ((problem domain admitted).initial d x) = some st ∧
+theorem scalarProgram_work_le_and_ritzResidual (M : Machine ℝ) (u : ℝ)
+    (hM : StdModel u id M) (hu : 0 ≤ u) (E : (Fin 2 → ℕ) → ℝ)
+    (hprec : ∀ d, domain d → Lanczos.Rounded.Precision
+      (ScalarProducts.roundoff u (d 0) * Real.sqrt (d 0)) u (E d) (Blas.seq.err u) (d 0))
+    {d : Fin 2 → ℕ} (hd : domain d) (x : (problem domain admitted).Input d) :
+    (scalarCountedAlgorithm M u hM hu E hprec).ExecutionResult d x (fun _ st =>
+      (problem domain admitted).initialBytes d x + st.peak ≤
+        d 0 * d 0 + (d 0 + (d 1 + 1) * d 0 + (2 * d 1 + 2)) +
+          staticPeak RoundedScalarBlas.resources scalarProgram d ∧
       RoundedScalarBlas.resources.work st.cost ≤
         33 * d 0 ^ 2 * d 1 + 153 * d 0 * d 1 + 302 * d 1 + 58 * d 0 + 179 ∧
       ∃ vs cs, st.mem.store.readBlock 2 0 ((d 1 + 1) * d 0) = some vs ∧
@@ -69,7 +81,7 @@ proof q is the number m of steps performed; the statement does not record that.
         Lanczos.Rounded.Output id x.val.1.1 x.val.1.2 (E d) (d 1)
           vs cs ∧
         (0 < d 1 → x.val.1.2 ≠ 0 → (d 1 : ℝ) * E d ≤ 1 / 100 →
-          Lanczos.Rounded.RitzResidual id x.val.1.1 (E d) (d 1) vs cs)
+          Lanczos.Rounded.RitzResidual id x.val.1.1 (E d) (d 1) vs cs))
 ```
 
 **Translation notes.**
@@ -91,7 +103,7 @@ The theorem joins the certificate
 
 ### Lanczos with full reorthogonalization
 
-[`exec_scalarProgram_work_le_and_spectral`](../../NLAlib/Krylov/Lanczos/Reorth/Rounded/ScalarTheorem.lean).
+[`scalarProgram_work_le_and_spectral`](../../NLAlib/Krylov/Lanczos/Reorth/Rounded/ScalarTheorem.lean).
 
 **Theorem.** Every run of the Lanczos recurrence started from b, in which each new vector is
 orthogonalized twice against all stored vectors before it is normalized, succeeds, and:
@@ -129,7 +141,7 @@ are parameters of the analysis, not of the program: the statement holds for ever
 choice, and it does not say which choices are admissible at a given n, k and u. The
 eigenvalues are indexed from 0 in non-increasing order.
 
-**Lean.** After the same first two conjuncts as above (with cost
+**Lean.** After the payload and work bounds and the two output-buffer reads (with work
 `33 * d 0 ^ 2 * d 1 + 92 * d 0 * d 1 ^ 2 + 152 * d 1 ^ 2 + 269 * d 0 * d 1 + 581 * d 1 + 58 * d 0 + 179`
 and coefficient block `3 * d 1 + 2`), the conclusion is, verbatim:
 
@@ -352,7 +364,7 @@ implementation's constants. Stronger numerical conclusions use their proved hypo
 
 The ordinary rounded output also has
 [`RitzValues` and `FunctionApprox`](../../NLAlib/Krylov/Lanczos/Rounded/RunAnalysis.lean), joined
-for the scalar program in `exec_scalarProgram_ritzValues`. Under `k·E ≤ 1/100`, each stored Ritz
+for the scalar program in `scalarProgram_ritzValues`. Under `k·E ≤ 1/100`, each stored Ritz
 value is within `β_q|y_q|` plus the backward radius of an eigenvalue of A, and Paige's bound holds
 for the stored vectors. The stored factors `s·V f(T) e₁` approximate `f(A)b`, including the error
 of the computed start. The small matrix function and final products are exact in that statement:

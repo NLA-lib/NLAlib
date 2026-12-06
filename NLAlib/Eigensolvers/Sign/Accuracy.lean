@@ -20,7 +20,7 @@ certificate and remain attached to this same output.
 ## Main results
 
 * `NLAlib.Sign.StoresApproximation` describes the actual returned sign approximation.
-* `NLAlib.Sign.accepts_signProgram_of_isArithAccurate` guarantees that output and all
+* `NLAlib.Sign.signProgram_of_isArithAccurate` guarantees that output and all
   declared resources under the numerical assumptions of the sign analysis.
 -/
 
@@ -77,5 +77,45 @@ theorem accepts_signProgram_of_isArithAccurate
   refine ⟨_, hg.1, ?_⟩
   exact hM.specNorm_cfc_sign_sub_decodeMatrix_newtonSchulzSign_le hmu hu0 hf0 hf hOmega
     hA ha hspec hb heps heps1 hu hcap
+
+/-- The returned Newton–Schulz matrix meets the supplied spectral-norm tolerance on the
+reference interpreter and on a finite machine satisfying the primitive contracts and launch
+limits. The resident matrix and parameter buffers and the peak scratch are charged to this
+execution. [Shah2024, Theorem 2.6]. -/
+theorem signProgram_of_isArithAccurate
+    (M : Machine K) (dec : K → ℝ) (mm : MatMulMap (K × K)) (qr : QRMap (K × K))
+    (unif : K → ℝ → K) (normal : ℂ → K × K)
+    (domain : (Fin 2 → ℕ) → Prop) (admitted : ∃ d, domain d)
+    (matrixWork matrixWorkspace : MatrixOp → List ℕ → ℕ)
+    (h01 : dec (M.lit 0) ≠ dec (M.lit 1))
+    {d : Fin 2 → ℕ} (hd : domain d) (x : (problem (K := K) domain admitted).Input d)
+    {u floor Omega : ℝ} {mu : ℕ → ℝ}
+    (hM : (M.toFloatMachine dec mm qr unif normal).IsArithAccurate dec u floor Omega mu)
+    (hmu : 0 ≤ mu (d 0)) (hu0 : 0 ≤ u) (hf0 : 0 ≤ floor)
+    (hf : floor * (2 * d 0) ≤ 1) (hOmega : 9 * (d 0 + 1) ≤ Omega)
+    (hA : (decodeMatrix dec (inputMatrix d x)).IsHermitian) {a : ℝ} (ha : 0 < a)
+    (hspec : ∀ y ∈ spectrum ℝ (decodeMatrix dec (inputMatrix d x)), a ≤ |y|)
+    (hb : specNorm (decodeMatrix dec (inputMatrix d x)) ≤ dec (scale d x))
+    (heps : 0 < dec (tolerance d x)) (heps1 : dec (tolerance d x) ≤ 1 / 2)
+    (hu : 640 * d 0 * Real.sqrt (d 0 : ℝ) * (8 + mu (d 0)) *
+      (newtonSchulzSteps (a / (2 * dec (scale d x)))
+        (dec (tolerance d x) / (16 * d 0)) + 1) * u ≤
+      a / dec (scale d x) * dec (tolerance d x))
+    (hcap : newtonSchulzSteps (a / (2 * dec (scale d x)))
+      (dec (tolerance d x) / (16 * d 0)) ≤ d 1) :
+    (signAlgorithm M dec mm qr unif normal domain admitted matrixWork matrixWorkspace
+      h01).ExecutionResult d x (fun _ st =>
+        (problem domain admitted).initialBytes d x + st.peak ≤ 4 * (d 0 * d 0) + 2 +
+          staticPeak (Dense.resources matrixWork matrixWorkspace) signProgram d ∧
+        (Dense.resources matrixWork matrixWorkspace).work st.cost ≤
+          (Dense.resources matrixWork matrixWorkspace).work (staticBudget d) ∧
+        StoresApproximation dec (inputMatrix d x) (dec (tolerance d x)) st.mem) := by
+  apply Algorithm.executionResult _ hd
+  intro I hI tape
+  obtain ⟨st, hr, -, -, hw, -, hm, hg⟩ :=
+    accepts_signProgram_of_isArithAccurate M dec mm qr unif normal domain admitted
+      matrixWork matrixWorkspace h01 hd x I hI tape hM hmu hu0 hf0 hf hOmega hA ha hspec hb
+      heps heps1 hu hcap
+  exact ⟨st, hr, hm, hw, hg⟩
 
 end NLAlib.Sign

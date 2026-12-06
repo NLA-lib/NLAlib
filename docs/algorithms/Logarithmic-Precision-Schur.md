@@ -40,6 +40,11 @@ in rational arithmetic. If it accepts at tolerance $\delta$, Lean proves
 $$
 \|A-QTQ^*\|_2\le\delta,\qquad \|Q^*Q-I\|_2\le\delta .
 $$
+For a bounded launch, `checkedRunBounded_sound` applies when `schurProgram.execBounded`
+returns a state and `checkOutput` accepts that state’s buffers. The theorem bounds the native
+instruction count, the length of the returned log and the supplied payload plus peak scratch.
+The rational checker’s work and storage are outside those native budgets.
+
 The test can reject accurate outputs because it uses the larger Frobenius norms. Float
 callers can pass `Float.toRat?`, which represents finite binary values exactly and rejects
 infinities and NaNs. A bound on the probability that subdivision produces an accurate result

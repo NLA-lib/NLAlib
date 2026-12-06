@@ -47,6 +47,14 @@ execution checks the entire lexical format discipline, including aliases and fra
 conversion uses a declared operation with distinct input/output formats. No implicit retyping
 or smaller forged representation can satisfy a different signature.
 
+A numerical headline can expose both executions with `Algorithm.ExecutionResult`. Its finite
+field proves that the bounded executor succeeds once the primitive contracts, launch check
+and payload and instruction budgets hold. The result identifies the checked output memory,
+peak and instruction log. `KernelLimits.indexValues` bounds index intermediates and addresses
+independently of the scalar precision. `TypedMemory.Model` assigns value types to storage
+formats and `IntegerMemory` supplies a bounded unsigned word format and explicit conversions.
+A scalar standard-model error bound can therefore coexist with bounded indexing.
+
 Certificates separately bound scratch, initial-plus-scratch payload, work, span and full counts.
 Primitive workspace is in the same modeled byte units; queries reserve the largest workspace
 among actual executed query keys, conservatively added to the allocation/primitive peak.
@@ -668,6 +676,11 @@ on those parameters, and a field demanding it could only be discharged by a furt
 of the claim. They are stated in the claim and printed by the certificate report, where a
 reader sees for which inputs and implementations the bound is claimed. `holds` quantifies over
 every finite measure, of which the probability measures of `realizable` are instances.
+
+For a bounded machine, `RandomizedClaim.holds_finite` transfers the failure bound to the
+checked output under the same tape law. It requires the backend’s original interpretation
+hypotheses, finite primitive contracts on the sampled tapes, index admission and adequate
+budgets. Failure includes missing the numerical event on the returned state.
 
 `RandomizedClaim.ofReference` and `RandomizedClaim.ofWp` build a claim from the two transfers of
 `Probability.lean`: from a reference event of the sample space, and from the probabilistic

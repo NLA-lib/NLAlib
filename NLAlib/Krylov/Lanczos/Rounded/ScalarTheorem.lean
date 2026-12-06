@@ -20,7 +20,7 @@ eigenpair of the tridiagonal matrix it stores has a bounded residual.
 
 ## Main results
 
-* `NLAlib.Krylov.Lanczos.Rounded.Stored.Certification.exec_scalarProgram_work_le_and_ritzResidual`:
+* `NLAlib.Krylov.Lanczos.Rounded.Stored.Certification.scalarProgram_work_le_and_ritzResidual`:
   the
   statement.
 -/
@@ -74,7 +74,36 @@ of $\mathbf{A}$. The count is an upper bound read off the fixed program
 (`NLAlib.Ops.Program.countPoly`). No printed source for the combined statement; the residual
 bound is `NLAlib.LanczosRun.norm_mulVec_basis_mulVec_sub_smul_le` for the run the program
 executes.
+The modeled payload is the supplied matrix, right-hand side and output capacity plus the
+scalar program’s static peak scratch. On a finite machine satisfying the primitive contracts,
+index admission and payload and instruction budgets, the bound and the numerical conclusion
+hold on the state returned by the checked executor.
 Result: lanczos-scalar-rounded-operation-count-ritz-residual -/
+theorem scalarProgram_work_le_and_ritzResidual (M : Machine ℝ) (u : ℝ)
+    (hM : StdModel u id M) (hu : 0 ≤ u) (E : (Fin 2 → ℕ) → ℝ)
+    (hprec : ∀ d, domain d → Lanczos.Rounded.Precision
+      (ScalarProducts.roundoff u (d 0) * Real.sqrt (d 0)) u (E d) (Blas.seq.err u) (d 0))
+    {d : Fin 2 → ℕ} (hd : domain d) (x : (problem domain admitted).Input d) :
+    (scalarCountedAlgorithm M u hM hu E hprec).ExecutionResult d x (fun _ st =>
+      (problem domain admitted).initialBytes d x + st.peak ≤
+        d 0 * d 0 + (d 0 + (d 1 + 1) * d 0 + (2 * d 1 + 2)) +
+          staticPeak RoundedScalarBlas.resources scalarProgram d ∧
+      RoundedScalarBlas.resources.work st.cost ≤
+        33 * d 0 ^ 2 * d 1 + 153 * d 0 * d 1 + 302 * d 1 + 58 * d 0 + 179 ∧
+      ∃ vs cs, st.mem.store.readBlock 2 0 ((d 1 + 1) * d 0) = some vs ∧
+        st.mem.store.readBlock 3 0 (2 * d 1 + 2) = some cs ∧
+        Lanczos.Rounded.Output id x.val.1.1 x.val.1.2 (E d) (d 1)
+          vs cs ∧
+        (0 < d 1 → x.val.1.2 ≠ 0 → (d 1 : ℝ) * E d ≤ 1 / 100 →
+          Lanczos.Rounded.RitzResidual id x.val.1.1 (E d) (d 1) vs cs)) := by
+  apply Algorithm.executionResult _ hd
+  intro I hI τ
+  obtain ⟨st, hr, -, -, hw, -, hm, hg⟩ :=
+    (scalarCountedAlgorithm M u hM hu E hprec).correct d hd x I hI τ
+  obtain ⟨-, -, vs, cs, hvs, hcs, hout⟩ := hg
+  exact ⟨st, hr, hm, hw, vs, cs, hvs, hcs, hout, fun hk hb hs => hout.ritzResidual hk hb hs⟩
+
+/-- Reference execution of `scalarProgram_work_le_and_ritzResidual`. -/
 theorem exec_scalarProgram_work_le_and_ritzResidual (M : Machine ℝ) (u : ℝ)
     (hM : StdModel u id M) (hu : 0 ≤ u) (E : (Fin 2 → ℕ) → ℝ)
     (hprec : ∀ d, domain d → Lanczos.Rounded.Precision
@@ -93,9 +122,8 @@ theorem exec_scalarProgram_work_le_and_ritzResidual (M : Machine ℝ) (u : ℝ)
           vs cs ∧
         (0 < d 1 → x.val.1.2 ≠ 0 → (d 1 : ℝ) * E d ≤ 1 / 100 →
           Lanczos.Rounded.RitzResidual id x.val.1.1 (E d) (d 1) vs cs) := by
-  obtain ⟨st, hr, -, -, hw, -, -, hg⟩ :=
-    (scalarCountedAlgorithm M u hM hu E hprec).correct d hd x I hI τ
-  obtain ⟨-, -, vs, cs, hvs, hcs, hout⟩ := hg
-  exact ⟨st, hr, hw, vs, cs, hvs, hcs, hout, fun hk hb hs => hout.ritzResidual hk hb hs⟩
+  obtain ⟨st, hr, -, h⟩ :=
+    (scalarProgram_work_le_and_ritzResidual M u hM hu E hprec hd x).reference I hI τ
+  exact ⟨st, hr, h⟩
 
 end NLAlib.Krylov.Lanczos.Rounded.Stored.Certification

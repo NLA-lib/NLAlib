@@ -24,7 +24,7 @@ start, from the initial-normalization facts of the output.
 * `NLAlib.Krylov.Lanczos.Rounded.FunctionApprox`,
   `NLAlib.Krylov.Lanczos.Rounded.Output.functionApprox`: the error of the stored approximation
   of $f(\mathbf{A})\mathbf{b}$.
-* `NLAlib.Krylov.Lanczos.Rounded.Stored.Certification.exec_scalarProgram_ritzValues`: the Ritz
+* `NLAlib.Krylov.Lanczos.Rounded.Stored.Certification.scalarProgram_ritzValues`: the Ritz
   value statement for the scalar program.
 -/
 
@@ -195,7 +195,34 @@ Then every run succeeds within $33 n^{2} k + 153 n k + 302 k + 58 n + 179$ instr
 stored words satisfy `NLAlib.Krylov.Lanczos.Rounded.RitzValues` (each Ritz value is near an
 eigenvalue of $\mathbf{A}$, with Paige's bound) and `NLAlib.Krylov.Lanczos.Rounded.FunctionApprox`
 (the stored factors approximate $f(\mathbf{A})\mathbf{b}$).
-[Paige1980, (3.11)–(3.13)] for Paige's bound; transfer of the run theorems. -/
+[Paige1980, (3.11)–(3.13)] for Paige's bound; transfer of the run theorems.
+The modeled payload is the supplied matrix, right-hand side and output capacity plus the
+scalar program’s static peak scratch. On a finite machine satisfying the primitive contracts,
+index admission and payload and instruction budgets, the bound and the numerical conclusion
+hold on the state returned by the checked executor. -/
+theorem scalarProgram_ritzValues (M : Machine ℝ) (u : ℝ)
+    (hM : StdModel u id M) (hu : 0 ≤ u) (E : (Fin 2 → ℕ) → ℝ)
+    (hprec : ∀ d, domain d → Lanczos.Rounded.Precision
+      (ScalarProducts.roundoff u (d 0) * Real.sqrt (d 0)) u (E d) (Blas.seq.err u) (d 0))
+    {d : Fin 2 → ℕ} (hd : domain d) (x : (problem domain admitted).Input d)
+    (hk : 0 < d 1) (hb : x.val.1.2 ≠ 0) (hs : (d 1 : ℝ) * E d ≤ 1 / 100) :
+    (scalarCountedAlgorithm M u hM hu E hprec).ExecutionResult d x (fun _ st =>
+      (problem domain admitted).initialBytes d x + st.peak ≤
+        d 0 * d 0 + (d 0 + (d 1 + 1) * d 0 + (2 * d 1 + 2)) +
+          staticPeak RoundedScalarBlas.resources scalarProgram d ∧
+      RoundedScalarBlas.resources.work st.cost ≤
+        33 * d 0 ^ 2 * d 1 + 153 * d 0 * d 1 + 302 * d 1 + 58 * d 0 + 179 ∧
+      ∃ vs cs, st.mem.store.readBlock 2 0 ((d 1 + 1) * d 0) = some vs ∧
+        st.mem.store.readBlock 3 0 (2 * d 1 + 2) = some cs ∧
+        RitzValues id x.val.1.1 (E d) (d 1) vs cs ∧
+        FunctionApprox id x.val.1.1 x.val.1.2 (E d) (d 1) vs cs) := by
+  apply Algorithm.executionResult _ hd
+  intro I hI τ
+  obtain ⟨st, hr, hm, hw, vs, cs, hvs, hcs, hout, -⟩ :=
+    (scalarProgram_work_le_and_ritzResidual M u hM hu E hprec hd x).reference I hI τ
+  exact ⟨st, hr, hm, hw, vs, cs, hvs, hcs, hout.ritzValues hk hb hs, hout.functionApprox hk hb hs⟩
+
+/-- Reference execution of `scalarProgram_ritzValues`. -/
 theorem exec_scalarProgram_ritzValues (M : Machine ℝ) (u : ℝ)
     (hM : StdModel u id M) (hu : 0 ≤ u) (E : (Fin 2 → ℕ) → ℝ)
     (hprec : ∀ d, domain d → Lanczos.Rounded.Precision
@@ -213,9 +240,9 @@ theorem exec_scalarProgram_ritzValues (M : Machine ℝ) (u : ℝ)
         st.mem.store.readBlock 3 0 (2 * d 1 + 2) = some cs ∧
         RitzValues id x.val.1.1 (E d) (d 1) vs cs ∧
         FunctionApprox id x.val.1.1 x.val.1.2 (E d) (d 1) vs cs := by
-  obtain ⟨st, hr, hw, vs, cs, hvs, hcs, hout, -⟩ :=
-    exec_scalarProgram_work_le_and_ritzResidual M u hM hu E hprec hd x I hI τ
-  exact ⟨st, hr, hw, vs, cs, hvs, hcs, hout.ritzValues hk hb hs, hout.functionApprox hk hb hs⟩
+  obtain ⟨st, hr, -, h⟩ :=
+    (scalarProgram_ritzValues M u hM hu E hprec hd x hk hb hs).reference I hI τ
+  exact ⟨st, hr, h⟩
 
 end Stored.Certification
 

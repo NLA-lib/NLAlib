@@ -8,7 +8,7 @@ The certificates describe the actual stored state and its counted execution.
 ## Headline statement: scalar conjugate gradient in rounded arithmetic
 
 This is the strongest statement proved about a conjugate gradient program, as one theorem:
-[`exec_scalarProgram_work_le_and_quadForm_le`](../../NLAlib/Krylov/CG/HSCG/Carried/Rounded/ScalarTheorem.lean).
+[`scalarProgram_work_le_and_quadForm_le`](../../NLAlib/Krylov/CG/HSCG/Carried/Rounded/ScalarTheorem.lean).
 The other certificates on this page are for other programs or other operation models, and are
 listed under "Checked sources".
 
@@ -27,7 +27,11 @@ in the standard model with unit roundoff u. Let E ≤ 1/100 be an error allowanc
 k²·√k·E·κ² ≤ 10⁻⁵
 ```
 
-Then every run succeeds, and:
+The reference run succeeds for each admitted input. A finite machine satisfying the primitive
+contracts and the index, word, payload and instruction admission conditions returns the same
+guarantees on its checked state. Its supplied payload is `n² + 4n + 1` abstract cells for the
+matrix, four vectors and one scalar. Total modeled payload adds the scalar tree’s static peak
+scratch allowance. On either execution:
 
 1. **Cost.** It executes at most `33·n²·k + 157·n·k + 242·k + 50·n + 127` instructions of the
    scalar model.
@@ -64,7 +68,7 @@ Then every run succeeds, and:
 **Lean.** The statement, verbatim:
 
 ```lean
-theorem exec_scalarProgram_work_le_and_quadForm_le (M : Machine ℝ) (u : ℝ)
+theorem scalarProgram_work_le_and_quadForm_le (M : Machine ℝ) (u : ℝ)
     (hM : StdModel u id M) (hu : 0 ≤ u) (em E : (Fin 2 → ℕ) → ℝ)
     (hMatvec : ∀ d, domain d → ScalarProducts.roundoff u (d 0) * Real.sqrt (d 0) ≤ em d)
     (hAccuracy : ∀ d, domain d → Standard.Accuracy (em d) u (E d) (Blas.seq.err u) (d 0))
@@ -72,13 +76,12 @@ theorem exec_scalarProgram_work_le_and_quadForm_le (M : Machine ℝ) (u : ℝ)
     (hprec : ∀ d, domain d → 3 * E d * upper d ≤ lower d)
     (hwindow : ∀ d, domain d → (d 1 : ℝ) ^ 2 * Real.sqrt (d 1) * E d *
       (upper d / lower d) ^ 2 ≤ 1 / 10 ^ 5)
-    {d : Fin 2 → ℕ} (hd : domain d) (x : (problem lower upper domain admitted supply).Input d)
-    (I : Interp ScalarOp CmpTst ℝ)
-    (hI : (RoundedScalarBlas.model (problem lower upper domain admitted supply) M).contracts
-      d x I) (τ : Tape ℝ) :
-    ∃ st, exec scalarProgram I RoundedScalarBlas.resources
-        (problem lower upper domain admitted supply).formats τ d
-        ((problem lower upper domain admitted supply).initial d x) = some st ∧
+    {d : Fin 2 → ℕ} (hd : domain d) (x : (problem lower upper domain admitted supply).Input d) :
+    (scalarCountedAlgorithm lower upper domain admitted supply M u hM hu em E hMatvec
+      hAccuracy ha hprec hwindow).ExecutionResult d x (fun _ st =>
+      (problem lower upper domain admitted supply).initialBytes d x + st.peak ≤
+        d 0 * d 0 + (4 * d 0 + 1) +
+          staticPeak RoundedScalarBlas.resources scalarProgram d ∧
       RoundedScalarBlas.resources.work st.cost ≤
         33 * d 0 ^ 2 * d 1 + 157 * d 0 * d 1 + 242 * d 1 + 50 * d 0 + 127 ∧
       ∃ m ≤ d 1, ∃ (s : CGState ℝ (Fin (d 0))) (rho : ℝ),
@@ -93,7 +96,7 @@ theorem exec_scalarProgram_work_le_and_quadForm_le (M : Machine ℝ) (u : ℝ)
               (6000 * (m : ℝ) ^ 2 * Real.sqrt m * E d * (upper d / lower d) * upper d) /
                 lower d ^ 2 +
             135 * (m : ℝ) ^ 2 * E d * (upper d / lower d) *
-              (‖WithLp.toLp 2 (inputRhs x)‖ ^ 2 / lower d)
+              (‖WithLp.toLp 2 (inputRhs x)‖ ^ 2 / lower d))
 ```
 
 **Translation notes.**
@@ -108,7 +111,7 @@ theorem exec_scalarProgram_work_le_and_quadForm_le (M : Machine ℝ) (u : ℝ)
 | the first four conditions on E, and E ≤ 1/100 | `hMatvec` and `hAccuracy`; `em d` is the matrix-vector allowance, `Blas.seq.err u` the sequential dot, update and scaling errors | [`Profiles/Standard.lean`](../../NLAlib/Ops/Profiles/Standard.lean), [`Profiles/BlasCert.lean`](../../NLAlib/Ops/Profiles/BlasCert.lean) |
 | E may depend on the sizes | `E d` | |
 | every interpretation meeting the model | `I` with `hI : (RoundedScalarBlas.model …).contracts d x I` | [`Profiles/RoundedScalarBlas.lean`](../../NLAlib/Ops/Profiles/RoundedScalarBlas.lean) |
-| the run succeeds | `exec scalarProgram … = some st` | [`Ops/Exec.lean`](../../NLAlib/Ops/Exec.lean) |
+| the run succeeds | `ExecutionResult.reference` supplies a derivation and `.finite` supplies a successful bounded launch | [`Ops/FiniteCertificate.lean`](../../NLAlib/Ops/FiniteCertificate.lean) |
 | number of instructions | `RoundedScalarBlas.resources.work st.cost`; every weight of these resources is 1 | [`OperationCount.lean`](../../NLAlib/Krylov/CG/HSCG/Carried/Rounded/OperationCount.lean) |
 | x̂, r̂, the direction and the retained scalar are in memory | `StoresValues id n (2,0) (3,0) (4,0) (5,0) s rho st.mem`: buffers 2, 3, 4 hold `s.x`, `s.r`, `s.p` and buffer 5 holds `rho` | [`State.lean`](../../NLAlib/Krylov/CG/HSCG/Carried/Rounded/State.lean) |
 | (x − x̂)ᵀ A (x − x̂) | `quadForm (inputMatrix x) (xs - s.x)` | |
@@ -317,7 +320,7 @@ reorthogonalized CG canonical certificates currently cover exact arithmetic.
 
 ### Attainable accuracy of the stored iterate
 
-[`exec_scalarProgram_norm_sub_mulVec_le`](../../NLAlib/Krylov/CG/HSCG/Carried/Rounded/Accuracy.lean)
+[`scalarProgram_norm_sub_mulVec_le`](../../NLAlib/Krylov/CG/HSCG/Carried/Rounded/Accuracy.lean)
 bounds the true residual of the stored iterate by `(11k + 8)·E·a′·(‖x‖ + ‖x‖_A/√a)` for a cap
 `k ≥ k★(κ, E, 1)`, whether the program reaches the cap or stops on a zero computed residual.
 `RunAccuracy` in the same file transfers the residual gap, relative energy-decrement tracking,

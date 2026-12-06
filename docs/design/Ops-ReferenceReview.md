@@ -10,18 +10,19 @@ The execution rules share memory, index and format definitions with the
 evaluator the proofs compute with. The equivalence proof establishes agreement with
 these explicit shared choices. It does not independently validate their intended meaning.
 
-## What this is, and what it is not
+## Reference and finite execution
 
-The execution rules (`NLAlib.Ops.Reference`) are the definition of what a run is and what it
-is charged: a certificate (`Program.Certifies`), the acceptance of one run
-(`Specification.Accepts`), a randomized claim and the readable `_checked` statements are all
-stated with `Reference.Execution`. The evaluator `exec`, with the instrumentation pass and the
-counted evaluator it is made of, is proof machinery: Lean checks that it computes exactly the
-outcome the rules derive (`Reference.execution_iff_exec`), the theorems named `_exec` restate
-each statement with it, and no statement a reader must believe mentions it. The trusted-base
-check fails if the evaluator becomes reachable from a certificate's statement. None of this
-shows that the rules, or the definitions they share with the evaluator, express the intended
-semantics: that is the judgement this review asks for.
+`Reference.Execution` defines the counted source semantics used by `Program.Certifies`,
+`Specification.Accepts` and the reference probability claim. The equivalence
+`Reference.execution_iff_exec` lets proofs compute this relation with `exec`.
+Public numerical headlines use `Algorithm.ExecutionResult`. Its `reference` projection
+quantifies over the source interpreters. Its `finite` projection quantifies over a kernel
+machine and limits and proves that `Program.execBounded` returns a state satisfying the same
+numerical predicate, conditional on the primitive contracts, launch check and budgets.
+`Specification.FiniteOutcome` also gives safe reached indices and accesses, the resource
+specification and its postcondition. `FiniteOutcome.machineBounds` bounds actual payload and
+log length. Read [the bounded certificate](../../NLAlib/Ops/FiniteCertificate.lean) alongside
+the source rules when reviewing either `ExecutionResult` or `Inputs.ExecutionGuarantees`.
 
 The computed list of every library declaration a certificate's meaning depends on is
 `scripts/ops_trusted_base.txt` ([checks](../contributing/checks.md), "The trusted base"). This
@@ -29,13 +30,13 @@ map explains the declarations of that list; the list is the authority on which t
 
 ### Modelling conventions fixed by the core
 
-These are choices, not consequences. They hold for every model and every certificate.
+The source semantics and each selected backend make the following modeling choices.
 
 | Convention | Where it is stated | What it means for a claim |
 |---|---|---|
-| The unit of memory is a word of an abstract type `K` | `Store`, `Buf` | A cell holds one value of `K`, which the core never inspects: a real number, a floating-point word or a bit, as the model chooses. |
+| The unit of memory is a word of an abstract type `K` | `Store`, `Buf` | Each initialized cell holds a value of the model’s carrier. A typed backend uses `TypedMemory.Word V`, a tagged value whose type depends on its storage format. Typed buffers and declared primitives check those tags. |
 | Storage widths are declared labels | `StorageFormat`, `StorageFormat.bytes` | Memory is width times capacity. Nothing proves that a value of `K` fits in the declared width. A real-number model charged eight bytes per cell states the real-RAM convention, not an encoding. |
-| Index arithmetic has unit cost | `Reference.index`, `Reference.operands`, `Bookkeeping` | Each index operation, address resolution and loop round is one structural instruction whatever the magnitude of the numbers. The cost table is keyed by operation, so a cost growing with the size of an index cannot be expressed. Counts are word-RAM counts for control, also in a model whose words are bits. |
+| Source index instructions are counted | `Reference.index`, `Reference.operands`, `Bookkeeping` | The source charges structural instructions and the resource model prices their keys. Reference indices are naturals. Finite execution checks index intermediates and accesses against `KernelLimits.indexValues` and the backend’s subtraction policy. A target instruction count requires a separate machine simulation. |
 | An early-exit loop pays one final query evaluation | `Reference.Derives.whileFuel` | The dimension and address charges of the loop's query are added once with `exit`, also when the fuel runs out and no query is made. The count is then an upper allowance, by at most that one evaluation. |
 | Query workspace is reserved, not tracked | `Reference.Execution`, `ResourceModel.queryReserve` | The largest workspace among the executed queries is added once to the allocation and primitive peak. The scratch figure is an envelope, not the maximum of simultaneously live bytes. |
 

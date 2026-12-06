@@ -419,7 +419,13 @@ on the index range, resident payload and instructions.
 
 For a decoded numerical statement, use `Algorithm.ExecutionResult` and prove the reference
 conclusion with `Algorithm.executionResult`. The same decoded values and costs then hold in
-the finite result. State any oracle or tape assumptions needed by the chosen machine.
+the finite result. For a numerical headline, give the work and `initialBytes d x + st.peak`
+bounds alongside the decoded value in the same predicate. The scalar Lanczos example counts
+the supplied matrix, right-hand side, basis and coefficient slots plus its program’s peak
+scratch. Name the storage unit and the conditions for the checked launch in the docstring.
+A randomized headline can use `RandomizedClaim.holds_finite` for the same law and accuracy
+event, with the primitive contracts on every sampled tape. A post-checker instead states
+its conclusion conditional on acceptance of the actual returned output.
 [Certificate interface](../../NLAlib/Ops/FiniteCertificate.lean) · [Vector addition](../../NLAlib/Ops/Examples/VectorSum.lean)
 
 ### 2.7 The certificate check

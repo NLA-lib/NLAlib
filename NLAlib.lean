@@ -1563,6 +1563,7 @@ public import NLAlib.Ops.Examples.WorkedInstances.VectorSum
 public import NLAlib.Ops.Exec
 public import NLAlib.Ops.ExecutionAccess
 public import NLAlib.Ops.FiniteCertificate
+public import NLAlib.Ops.FiniteProbability
 public import NLAlib.Ops.Frame
 public import NLAlib.Ops.IndexDegrees
 public import NLAlib.Ops.IntegerMemory

@@ -84,11 +84,14 @@ def denseFunctions (M : Machine K) (C : EntryCodec K E)
     (mm : ∀ {l m n : ℕ}, Matrix (Fin l) (Fin m) E → Matrix (Fin m) (Fin n) E →
       Matrix (Fin l) (Fin n) E)
     (qr : ∀ {m n : ℕ}, Matrix (Fin m) (Fin n) E →
-      Matrix (Fin m) (Fin m) E × Matrix (Fin m) (Fin n) E) : DenseOp → BlockFn K
+      Matrix (Fin m) (Fin m) E × Matrix (Fin m) (Fin n) E)
+    (op : DenseOp) (solve : RightUpperSolve K E := fun {_ _} _ _ => none) : BlockFn K :=
+  match op with
   | .scalar o => M.fn o
   | .index o => M.indexOperation o
   | .matrix .mul => matrixMulFn C mm
   | .matrix .qr => matrixQRFn C qr
+  | .matrix .trsm => matrixTrsmFn C solve
   | .sample (.draw stream) => .draw stream
 
 /-- The combined functional interpretation. Each primitive reads its declared operands and
@@ -97,9 +100,11 @@ noncomputable def denseInterp (M : Machine K) (dec : K → ℝ) (C : EntryCodec 
     (mm : ∀ {l m n : ℕ}, Matrix (Fin l) (Fin m) E → Matrix (Fin m) (Fin n) E →
       Matrix (Fin l) (Fin n) E)
     (qr : ∀ {m n : ℕ}, Matrix (Fin m) (Fin n) E →
-      Matrix (Fin m) (Fin m) E × Matrix (Fin m) (Fin n) E) :
+      Matrix (Fin m) (Fin m) E × Matrix (Fin m) (Fin n) E)
+    (solve : RightUpperSolve K E := fun {_ _} _ _ => none) :
     Interp DenseOp (CmpTst ⊕ IdxTst) K where
-  call op := (Interp.ofFns (Tst := CmpTst ⊕ IdxTst) (denseFunctions M C mm qr)).call op
+  call op := (Interp.ofFns (Tst := CmpTst ⊕ IdxTst)
+    (denseFunctions M C mm qr (solve := solve))).call op
   test q _ a m := match q with
     | .inl c => (m.readBlocks a c.lens).map (c.fn dec)
     | .inr _ => none
@@ -109,16 +114,17 @@ noncomputable def denseInterp (M : Machine K) (dec : K → ℝ) (C : EntryCodec 
     | .inl _ => none
 
 /-- The standard dense signature's functional contracts are jointly realizable for every
-machine, codec and pair of matrix routines. Accuracy and distribution are not inferred. -/
+machine, codec and supplied matrix routines. Accuracy and distribution are separate assumptions. -/
 theorem denseInterp_contracts (M : Machine K) (dec : K → ℝ) (C : EntryCodec K E)
     (mm : ∀ {l m n : ℕ}, Matrix (Fin l) (Fin m) E → Matrix (Fin m) (Fin n) E →
       Matrix (Fin l) (Fin n) E)
     (qr : ∀ {m n : ℕ}, Matrix (Fin m) (Fin n) E →
-      Matrix (Fin m) (Fin m) E × Matrix (Fin m) (Fin n) E) :
-    let I := denseInterp M dec C mm qr
+      Matrix (Fin m) (Fin m) E × Matrix (Fin m) (Fin n) E)
+    (solve : RightUpperSolve K E := fun {_ _} _ _ => none) :
+    let I := denseInterp M dec C mm qr solve
     IsScalar M I ∧ IsIndexLit M I ∧ IsMatrixMul C mm I ∧ IsMatrixQR C qr I ∧
       IsSample I ∧ IsCmp dec I ∧ IsToNat dec I := by
-  let F := denseFunctions M C mm qr
+  let F := denseFunctions M C mm qr (solve := solve)
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro o
     exact Interp.ofFns_isFn (Tst := CmpTst ⊕ IdxTst) F .total (.scalar o) AnyOperands

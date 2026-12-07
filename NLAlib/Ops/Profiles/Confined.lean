@@ -185,8 +185,8 @@ instance Dense.confined_functionalModel {K E : Type} [Inhabited K] {r b : ℕ}
       Matrix (Fin l) (Fin n) E)
     (qr : ∀ {m n : ℕ}, Matrix (Fin m) (Fin n) E →
       Matrix (Fin m) (Fin m) E × Matrix (Fin m) (Fin n) E)
-    (R : ResourceModel DenseOp (CmpTst ⊕ IdxTst)) :
-    (Dense.functionalModel P M dec C mm qr R).Confined :=
+    (R : ResourceModel DenseOp (CmpTst ⊕ IdxTst)) (solve : RightUpperSolve K E) :
+    (Dense.functionalModel P M dec C mm qr R solve).Confined :=
   ⟨fun _ _ _ => BlockRel.confined_spec _ _, fun _ _ q => Dense.confined_queryContract dec q⟩
 
 instance Dense.uniform_functionalModel {K E : Type} [Inhabited K] {r b : ℕ}
@@ -195,8 +195,8 @@ instance Dense.uniform_functionalModel {K E : Type} [Inhabited K] {r b : ℕ}
       Matrix (Fin l) (Fin n) E)
     (qr : ∀ {m n : ℕ}, Matrix (Fin m) (Fin n) E →
       Matrix (Fin m) (Fin m) E × Matrix (Fin m) (Fin n) E)
-    (R : ResourceModel DenseOp (CmpTst ⊕ IdxTst)) :
-    (Dense.functionalModel P M dec C mm qr R).Uniform :=
+    (R : ResourceModel DenseOp (CmpTst ⊕ IdxTst)) (solve : RightUpperSolve K E) :
+    (Dense.functionalModel P M dec C mm qr R solve).Uniform :=
   ⟨fun _ _ _ _ _ => rfl, fun _ _ _ _ _ => rfl⟩
 
 /-! ### The matrix-free standard model: confined, with a declared operator oracle -/

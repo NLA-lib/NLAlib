@@ -115,8 +115,8 @@ private theorem rank_cost (n axis c r : ℕ) (os : List ℕ) (hlen : os.length =
     W visitRank ([n, axis, c, r] ++ os) ≤ rankBound n c r := by
   have bound := W_le_poly visitRank (self_bounds ([n, axis, c, r] ++ os))
   have tree : poly visitRank ((List.range 11).map CountPoly.var) =
-    [(541, []), (29, [0]), (236, [3, 3]), (137, [3]), (40, [2, 3]), (150, [2, 3, 3, 3]),
-      (469, [2, 3, 3]), (117, [2]), (35, [3, 3, 3])] := by kernel_rfl
+    [(541, []), (29, [0]), (236, [3, 3]), (137, [3]), (43, [2, 3, 3, 3]), (15, [2, 3]),
+      (97, [2, 3, 3]), (115, [2]), (35, [3, 3, 3])] := by kernel_rfl
   rw [show ([n, axis, c, r] ++ os).length = 11 by simp [hlen], tree] at bound
   apply bound.trans
   simp only [CountPoly.eval, CountPoly.monoEval, List.cons_append, List.nil_append,
@@ -126,7 +126,8 @@ private theorem rank_cost (n axis c r : ℕ) (os : List ℕ) (hlen : os.length =
     Order.lt_add_one_iff, zero_le, List.getElem_cons_succ, Order.lt_two_iff, List.sum_cons,
     List.sum_nil, add_zero]
   unfold rankBound
-  exact le_of_eq (by ring)
+  ring_nf
+  omega
 
 private theorem sum_caps (n k p : ℕ) :
     (∑ i ∈ Finset.range k, (n / (i + 1)) ^ (p + 2)) * (k + 1) ≤ 2 * n ^ (p + 2) * k := by

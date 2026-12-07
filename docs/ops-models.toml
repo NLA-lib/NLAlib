@@ -1,0 +1,71 @@
+# Preferred, reusable contracts for Ops theorems. A registry entry does not add a
+# hypothesis to a theorem. Each source names a declaration in this library snapshot.
+schema_version = 1
+
+[profiles.scalar-index]
+operations = ["NLAlib.Ops.ScalarOp", "NLAlib.Ops.IndexOp"]
+queries = ["NLAlib.Ops.CmpTst", "NLAlib.Ops.IdxTst"]
+title = "Scalar arithmetic with indices"
+meaning = "Scalar word arithmetic, comparisons, stored index operations and bounded index queries. The theorem specifies the numerical machine and its rounding laws."
+sources = ["NLAlib.Ops.ScalarIndex.model", "NLAlib.Ops.ScalarIndex.Operation", "NLAlib.Ops.ScalarInteger.Profile"]
+
+[profiles.scalar-only]
+operations = ["NLAlib.Ops.ScalarOp", "NLAlib.Ops.StarOp", "NLAlib.Ops.SampleOp", "NLAlib.Ops.IndexOp"]
+queries = ["NLAlib.Ops.CmpTst"]
+title = "Scalar arithmetic with conjugation and sampling"
+meaning = "Real or complex scalar words, conjugation, tape draws and index operations. Vector and matrix routines can be implemented over these primitives."
+sources = ["NLAlib.Ops.ScalarOnly.model", "NLAlib.Ops.ScalarOnly.Operation"]
+
+[profiles.blas]
+operations = ["NLAlib.Ops.ScalarOp", "NLAlib.Ops.Blas1Op"]
+queries = ["NLAlib.Ops.CmpTst"]
+title = "Scalar and level-one vector operations"
+meaning = "Scalar arithmetic and the library’s sum, dot, axpy, norm, scale and copy contracts. The exact profile and the rounded sequential profile use the same operation names. Vector lengths and the selected arithmetic matter to the guarantee."
+sources = ["NLAlib.Ops.ExactBlas.model", "NLAlib.Ops.RoundedBlas.model", "NLAlib.Ops.RCLikeBlas.Operation", "NLAlib.Ops.Blas1Op", "NLAlib.Ops.Standard.Scheme"]
+
+[profiles.matvec-oracle]
+operations = ["NLAlib.Ops.ScalarOp", "NLAlib.Ops.Blas1Op", "NLAlib.Ops.OperatorOp"]
+queries = ["NLAlib.Ops.CmpTst"]
+title = "Matrix–vector oracle"
+meaning = "The standard Krylov model adds one matrix–vector product to its scalar and vector primitives. An oracle certificate identifies the unstored operator that the product may read. Access to its adjoint, inverse or entries requires its own contract."
+sources = ["NLAlib.Ops.Standard.Model.access", "NLAlib.Ops.Standard.Model.ReadsOperator", "NLAlib.Ops.Standard.Model.oracles"]
+
+[profiles.stored-matvec]
+operations = ["NLAlib.Ops.ScalarOp", "NLAlib.Ops.Blas1Op", "NLAlib.Ops.StoredOperatorOp", "NLAlib.Ops.SampleOp", "NLAlib.Ops.IndexOp"]
+queries = ["NLAlib.Ops.CmpTst"]
+title = "Stored matrix–vector product"
+meaning = "The product takes an explicit matrix data block. Its representation and capacity belong to the inputs. For a scalar implementation, the library provides column-major dense and coordinate sparse routines."
+sources = ["NLAlib.Ops.ExactLinear.model", "NLAlib.Ops.StoredOperatorOp", "NLAlib.Ops.StoredDense.impl", "NLAlib.Ops.StoredCOO.matvecRoutine"]
+
+[profiles.dense-kernels]
+operations = ["NLAlib.Ops.ScalarOp", "NLAlib.Ops.IndexOp", "NLAlib.Ops.SampleOp", "NLAlib.Ops.MatrixOp"]
+queries = ["NLAlib.Ops.CmpTst", "NLAlib.Ops.IdxTst"]
+title = "Dense matrix kernels"
+meaning = "DenseOp admits the matrix kernels listed below, plus word arithmetic, indices, sampling and queries. Its functional model accepts supplied kernel implementations. Numerical accuracy, work prices and workspace are separate assumptions."
+sources = ["NLAlib.Ops.DenseOp", "NLAlib.Ops.Dense.functionalModel", "NLAlib.Ops.Dense.resources"]
+
+[dense]
+signature = "NLAlib.Ops.MatrixOp"
+resources = "NLAlib.Ops.Dense.resources"
+cost_example = "NLAlib.SpectralSubdivision.schurProgram_work_le_of_schedule"
+
+[dense.kernels.mul]
+title = "Rectangular matrix multiplication"
+interface = "An l × m and an m × n matrix produce one l × n matrix. The function reads both packed inputs before writing the result."
+functional = "NLAlib.Ops.IsMatrixMul"
+accuracy = "NLAlib.IsMatMulErr"
+accuracy_meaning = "Optional normwise forward error on decoded inputs in range, plus exact Hermitian symmetry for a product with the decoded adjoint. The theorem supplies unit roundoff, the dimension factor, the underflow floor and the range."
+
+[dense.kernels.qr]
+title = "Full rectangular QR"
+interface = "An m × n matrix produces an explicit m × m basis and an m × n factor. The full basis includes the orthogonal complement for a tall input."
+functional = "NLAlib.Ops.IsMatrixQR"
+accuracy = "NLAlib.IsQRErr"
+accuracy_meaning = "Optional backward error on decoded inputs in range. The factor is upper trapezoidal, the computed basis is close to a unitary basis and the factorization with that basis reconstructs the input to the stated tolerance."
+
+[dense.kernels.trsm]
+title = "Checked right upper triangular solve"
+interface = "An upper triangular n × n factor R and r × n right-hand side B produce X and a status word. The system is X R = B. A detected zero pivot sets the failure status."
+functional = "NLAlib.Ops.IsMatrixTrsm"
+accuracy = "NLAlib.IsTrsmErr"
+accuracy_meaning = "For an in-range invertible triangular factor satisfying the conditioning budget, the routine returns success and a normwise residual bound. The same contract bounds forward error through the inverse norm of R."

@@ -84,4 +84,29 @@ theorem writes_matrixQR_packFinMatrix (C : EntryCodec K E)
   simpa only [EntryCodec.matrix_packFinMatrix] using
     (writes_matrixQR hI hd ha hb hl hA hap hq hz).of_total (md := md)
 
+/-- A right triangular solve reads both packed matrices before writing its solution and
+status. The solution buffer may alias the right-hand side, as in inverse Newton. -/
+theorem writes_matrixTrsm_packFinMatrix (C : EntryCodec K E) (solve : RightUpperSolve K E)
+    (hI : IsMatrixTrsm C solve I) {r n : ℕ}
+    (R : Matrix (Fin n) (Fin n) E) (B X : Matrix (Fin r) (Fin n) E) (flag : K)
+    (hsolve : solve R B = some (X, flag))
+    {ds : List IExp} {ins outs : List Operand} {a b z f : ℕ × ℕ}
+    (hd : IExp.evalList ρ.idx ds = some [r, n]) (ha : Operand.evalList ρ ins = some [a, b])
+    (hb : Operand.evalList ρ outs = some [z, f]) (hl : m.Live [a, b, z, f])
+    (hR : m.store.readBlock a.1 a.2 (n * n * C.width) = some (C.packFinMatrix R))
+    (hB : m.store.readBlock b.1 b.2 (n * r * C.width) = some (C.packFinMatrix B))
+    (hap : Fp.Disj (Store.inBlock z.1 z.2 (n * r * C.width)) (Store.inBlock f.1 f.2 1))
+    (hz : z.2 + n * r * C.width ≤ m.store.len z.1) (hf : f.2 + 1 ≤ m.store.len f.1) :
+    Writes md I τ (.call (Has.inj MatrixOp.trsm) ds ins outs) ρ
+      (Store.inBlock z.1 z.2 (n * r * C.width) ⊔ Store.inBlock f.1 f.2 1)
+      (fun m' => m'.pos = m.pos ∧ m'.store.readBlock z.1 z.2 (n * r * C.width) =
+        some (C.packFinMatrix X) ∧ m'.store.get f.1 f.2 = some flag) m := by
+  refine (writes_call_fn2 hI (xs := [C.packFinMatrix R, C.packFinMatrix B])
+    (y₁ := C.packFinMatrix X) (y₂ := [flag]) hd ha hb rfl rfl trivial hap hl
+    (by simp [Mem.readBlocks, matrixTrsmFn, hR, hB])
+    (by simp [matrixTrsmFn, EntryCodec.matrix_packFinMatrix, hsolve])
+    (by simp) rfl hz hf).of_total.mono le_rfl ?_
+  intro m' _ ⟨hp, hx, hflag⟩
+  exact ⟨hp, hx, by simpa using Store.get_of_readBlock hflag (j := 0) (by decide) flag⟩
+
 end NLAlib.Ops

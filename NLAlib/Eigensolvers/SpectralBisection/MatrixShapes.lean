@@ -32,6 +32,7 @@ the root size. Other primitive groups impose no matrix-shape requirement. -/
 def MatrixShape (n : ℕ) : DenseOp → List ℕ → Prop
   | .matrix .mul, ds => ∃ l m k, ds = [l, m, k] ∧ l ≤ n ∧ m ≤ n ∧ k ≤ n
   | .matrix .qr, ds => ∃ m k, ds = [m, k] ∧ m ≤ n ∧ k ≤ n
+  | .matrix .trsm, _ => False
   | _, _ => True
 
 /-- A statement using only scalar, index and sample primitives has no matrix shape obligations. -/
@@ -168,6 +169,7 @@ theorem workspace_le_envelope_of_matrixShape (W : MatrixOp → List ℕ → ℕ)
     | mul =>
       obtain ⟨l, m, k, rfl, hl, hm, hk⟩ := h
       exact MatrixOp.workspace_mul_le_envelope W hl hm hk
+    | trsm => exact False.elim h
     | qr =>
       obtain ⟨m, k, rfl, hm, hk⟩ := h
       exact MatrixOp.workspace_qr_le_envelope W hm hk

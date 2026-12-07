@@ -146,7 +146,7 @@ private theorem FloatMachine.IsAccurate.specNorm_mul_sub_decodeMatrix_mm_le {F :
 
 /-- Replacing the frame $\mathbf{Z}$ ($\|\mathbf{Z}\|_2 \le 1$) of a compression by a matrix
 within $e$ of it costs at most $Re(2 + e)$, for $\|\mathbf{A}\|_2 \le R$. -/
-private theorem specNorm_conjTranspose_mul_mul_sub_le {m n : Type*} [Fintype m] [Fintype n]
+theorem specNorm_conjTranspose_mul_mul_sub_le {m n : Type*} [Fintype m] [Fintype n]
     {A : Matrix m m ℂ} {Z Q : Matrix m n ℂ} {R e : ℝ} (hA : specNorm A ≤ R)
     (hZ : specNorm Z ≤ 1) (he : specNorm (Z - Q) ≤ e) :
     specNorm (Zᴴ * A * Z - Qᴴ * A * Q) ≤ R * (e * (2 + e)) := by

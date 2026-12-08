@@ -34,6 +34,7 @@ def signature : DenseOp → OperandSignature
   | .index o => o.signature .cell
   | .matrix .mul => ⟨[.cell, .cell], [.cell]⟩
   | .matrix .qr => ⟨[.cell], [.cell, .cell]⟩
+  | .matrix .trsm => ⟨[.cell, .cell], [.cell, .cell]⟩
 
 /-- Explicit sequential resources for dense numerical programs. The matrix-kernel functions
 supply their work and temporary payload at the actual dimensions. Primitive scalar/sample
@@ -90,23 +91,26 @@ noncomputable def functionalModel {r b : ℕ} (P : Problem K r b)
       Matrix (Fin l) (Fin n) E)
     (qr : ∀ {m n : ℕ}, Matrix (Fin m) (Fin n) E →
       Matrix (Fin m) (Fin m) E × Matrix (Fin m) (Fin n) E)
-    (R : ResourceModel DenseOp (CmpTst ⊕ IdxTst)) : AccessModel DenseOp (CmpTst ⊕ IdxTst) P where
+    (R : ResourceModel DenseOp (CmpTst ⊕ IdxTst))
+    (solve : RightUpperSolve K E := fun {_ _} _ _ => none) :
+    AccessModel DenseOp (CmpTst ⊕ IdxTst) P where
   word := default
-  operation _ _ o := ((denseFunctions M C mm qr) o).rel.spec AnyOperands
+  operation _ _ o := (denseFunctions M C mm qr o solve).rel.spec AnyOperands
   query _ _ := queryContract dec
   resources := R
   realize _ _ _ := by
-    let I := denseInterp M dec C mm qr
+    let I := denseInterp M dec C mm qr solve
     refine ⟨I, ?_, ?_⟩
     · intro o
       exact Interp.ofFns_isFn (Tst := CmpTst ⊕ IdxTst)
-        (denseFunctions M C mm qr) .total o AnyOperands
-    · intro q
+        (denseFunctions M C mm qr (solve := solve)) .total o AnyOperands
+    · have laws := denseInterp_contracts M dec C mm qr solve
+      intro q
       rcases q with c | q
-      · exact ⟨fun d a m xs h => (denseInterp_contracts M dec C mm qr).2.2.2.2.2.1 c d a m xs h,
+      · exact ⟨fun d a m xs h => laws.2.2.2.2.2.1 c d a m xs h,
           fun _ _ => rfl⟩
       · cases q <;> exact ⟨fun _ _ _ => rfl,
-          fun a m xs h => (denseInterp_contracts M dec C mm qr).2.2.2.2.2.2 a m xs h⟩
+          fun a m xs h => laws.2.2.2.2.2.2 a m xs h⟩
 
 /-- Satisfying the generated access model supplies precisely the scalar, literal, matrix,
 sampling and query contracts used by algorithm proofs, on the same interpretation. -/
@@ -118,7 +122,8 @@ theorem laws_functionalModel {r b : ℕ} {P : Problem K r b}
       Matrix (Fin m) (Fin m) E × Matrix (Fin m) (Fin n) E)
     (R : ResourceModel DenseOp (CmpTst ⊕ IdxTst)) (d : Fin r → ℕ) (x : P.Input d)
     (I : Interp DenseOp (CmpTst ⊕ IdxTst) K)
-    (h : (functionalModel P M dec C mm qr R).contracts d x I) :
+    {solve : RightUpperSolve K E}
+    (h : (functionalModel P M dec C mm qr R solve).contracts d x I) :
     IsScalar M I ∧ DimensionLiterals M I ∧ IsMatrixMul C mm I ∧ IsMatrixQR C qr I ∧
       IsSample I ∧ IsCmp dec I ∧ IndexQueries dec I := by
   refine ⟨fun o => h.1 (.scalar o), ⟨h.1 (.index .lit), h.1 (.index .toScalar)⟩, h.1 (.matrix .mul),

@@ -51,27 +51,27 @@ abbrev inputBeta (dec : K → ℝ) {d : Fin 3 → ℕ}
 
 /-- **Spectral bisection on a random tape: operation count and accuracy on one event.** Let
 $\mathbf{A} \in \mathbb{C}^{n \times n}$ be Hermitian with $\|\mathbf{A}\|_2 \le R$, stored as
-$n^2$ pairs of words, with a tolerance $0 < \varepsilon \le 2^{-15}$, a parameter $\beta > 0$,
-a recursion depth $L \ge \lceil \log_2 \varepsilon^{-1} \rceil + 5$ and an iteration cap $c$
+$n^2$ pairs of words, with a tolerance $0 < \delta \le 2^{-15}$, a parameter $\beta > 0$,
+a recursion depth $L \ge \lceil \log_2 \delta^{-1} \rceil + 5$ and an iteration cap $c$
 for the Newton–Schulz sign iteration, at least `newtonSchulzSteps`. The program is the
 randomized spectral bisection: at each node it shifts by a random point, computes
 a matrix sign by Newton–Schulz iteration, extracts the two invariant subspaces by a
 randomized rank-revealing QR, and recurses; it calls matrix multiplication and QR as primitives
 whose declared cost at order $j$ is at most $T(j)$, with $T$ monotone and superadditive.
 Arithmetic is a floating-point machine accurate with unit roundoff $u$ (`FloatMachine.IsAccurate`),
-with $u$ small relative to $\theta \beta$ and $\beta$ (hypotheses `hSign`, `hStop`, `hDeflate`),
+with $u$ small relative to $p \beta$ and $\beta$ (hypotheses `hSign`, `hStop`, `hDeflate`),
 and the tape holds independent uniform and standard Gaussian draws, rounded to machine words.
 
 Then, for every interpretation of the primitives that meets the model, with probability at
-least $1 - \theta$ over the tape the run succeeds, its work and span are at most
+least $1 - p$ over the tape the run succeeds, its work and span are at most
 $$(L + 1)\, c\, (362 n^{3} + 146 n^{2} + 222 n) + L\, (1587 n^{3} + 760 n^{2} + 2429 n + 305) +
 1599 n^{3} + 818 n^{2} + 2509 n + 680 + (L + 1)(2 c + 11)\, T(n),$$
 its scratch and memory are within the polynomial bounds of the specification, and it leaves in
-memory a matrix $\mathbf{U}$ and a real vector $\mathbf{d}$ with
-$$\|\mathbf{A} - \mathbf{U} \operatorname{diag}(\mathbf{d}) \mathbf{U}^{\mathsf{H}}\|_2
-\le 2 \varepsilon R, \qquad
-(1 - \varepsilon/3)^{2} \mathbf{I} \preceq \mathbf{U}^{\mathsf{H}} \mathbf{U}
-\preceq (1 + \varepsilon/3)^{2} \mathbf{I}.$$
+memory a matrix $\mathbf{Q}$ and a real vector $\mathbf{d}$ with
+$$\|\mathbf{A} - \mathbf{Q} \operatorname{diag}(\mathbf{d}) \mathbf{Q}^{\mathsf{H}}\|_2
+\le 2 \delta R, \qquad
+(1 - \delta/3)^{2} \mathbf{I} \preceq \mathbf{Q}^{\mathsf{H}} \mathbf{Q}
+\preceq (1 + \delta/3)^{2} \mathbf{I}.$$
 
 The success, the resource bounds and the stored output equal to the reference computation
 hold on every tape; only the accuracy of that output is probabilistic. The first four terms of
@@ -79,6 +79,9 @@ the work count the instructions that are not matrix operations and overestimate 
 overhead of a level, whose blocks are charged at full order; the last term is the matrix work.
 The accuracy is that of [Shah2024, Theorem 4.2] for the rounded reference computation.
 Result: spectral-bisection-operation-count-accuracy -/
+@[deprecated_arg theta p (since := "2026-12-07"),
+  deprecated_arg hTheta hp (since := "2026-12-07"),
+  deprecated_arg hThetaMax hpMax (since := "2026-12-07")]
 theorem measureReal_not_accepts_countedSpecification_le
     (M : Machine K) (dec : K → ℝ) (mm : MatMulMap (K × K)) (qr : QRMap (K × K))
     (matrixWork matrixWorkspace : MatrixOp → List ℕ → ℕ) (T : ℕ → ℕ)
@@ -96,31 +99,31 @@ theorem measureReal_not_accepts_countedSpecification_le
     (hMuM : Monotone muM) (hMuQ : Monotone muQ)
     (hMuM0 : 0 ≤ muM 0) (hMuQ0 : 0 ≤ muQ 0) (hCN : 0 ≤ cN)
     {d : Fin 3 → ℕ} (hd : domain d) (x : (problem (K := K) domain admitted).Input d)
-    (hA : (decodeMatrix dec (inputMatrix d x)).IsHermitian) {theta : ℝ}
+    (hA : (decodeMatrix dec (inputMatrix d x)).IsHermitian) {p : ℝ}
     (hRadius : specNorm (decodeMatrix dec (inputMatrix d x)) ≤ inputRadius dec x)
     (hRadiusPos : 0 < inputRadius dec x)
     (hEps : 0 < inputTolerance dec x) (hEpsMax : inputTolerance dec x ≤ 2⁻¹ ^ 15)
-    (hTheta : 0 < theta) (hThetaMax : theta ≤ 1)
+    (hp : 0 < p) (hpMax : p ≤ 1)
     (hDepth : bisectionDepth (inputTolerance dec x) ≤ d 1) (hBeta : 0 < inputBeta dec x)
-    (hBetaMax : inputBeta dec x ≤ ((d 1 : ℝ) - 1) ^ 2 * inputTolerance dec x * √theta /
+    (hBetaMax : inputBeta dec x ≤ ((d 1 : ℝ) - 1) ^ 2 * inputTolerance dec x * √p /
       (52 * (d 1 : ℝ) ^ 2 * (2 * d 1 - 1) *
         √(d 0 * min (d 0 : ℝ) (d 1 + 1) * min (d 0 : ℝ) (Real.exp 1)) *
-        (2 * √2 * √(d 0 : ℝ) + √(Real.log (96 * d 0 * min (d 0 : ℝ) (d 1 + 1) / theta)))))
+        (2 * √2 * √(d 0 : ℝ) + √(Real.log (96 * d 0 * min (d 0 : ℝ) (d 1 + 1) / p)))))
     {steps : ℝ}
-    (hSteps : steps = newtonSchulzSteps (theta / (12 * d 0 * d 1 * (d 1 + 1)))
+    (hSteps : steps = newtonSchulzSteps (p / (12 * d 0 * d 1 * (d 1 + 1)))
       (inputBeta dec x / (16 * d 0)))
     (hSign : 146 * d 0 * d 1 * (d 1 + 1) * (4 * muM (d 0) + 10 + 10 * √(d 0 : ℝ)) * u ≤
-      theta * inputBeta dec x)
+      p * inputBeta dec x)
     (hStop : 2048 * (d 0 + steps + 1) * (4 * muM (d 0) + 10 + 10 * √(d 0 : ℝ)) * u ≤
       inputBeta dec x)
     (hDeflate : 16 * (4 * muQ (d 0) + 4 * √(d 0 : ℝ) * (cN + 1) + 2 * muM (d 0) + 1) * u ≤
       inputBeta dec x)
     (hFuel : steps ≤ d 2) (hFloorNonneg : 0 ≤ floor)
     (hFloor : floor * (100 * d 0 * √(d 0 : ℝ)) ≤
-      min (√(theta / (8 * d 0 * min (d 0 : ℝ) (d 1 + 1))))
+      min (√(p / (8 * d 0 * min (d 0 : ℝ) (d 1 + 1))))
         (inputTolerance dec x * min (inputRadius dec x) 1))
     (hBound : 16 * (2 * inputRadius dec x + d 0 + 2 * d 1 + 2 * √2 * √(d 0 : ℝ) +
-      √(Real.log (96 * d 0 * min (d 0 : ℝ) (d 1 + 1) / theta))) ≤ bound)
+      √(Real.log (96 * d 0 * min (d 0 : ℝ) (d 1 + 1) / p))) ≤ bound)
     (I : Interp DenseOp (CmpTst ⊕ IdxTst) K)
     (hI : (Dense.functionalModel (problem (K := K) domain admitted) M dec (EntryCodec.pair K)
       mm qr (Dense.resources matrixWork matrixWorkspace)).contracts d x I)
@@ -134,12 +137,12 @@ theorem measureReal_not_accepts_countedSpecification_le
         (roundTape roundUnif roundGaussian (ideal omega)) d x
         (fun _ m => StoresApproxDiagonalization dec (inputMatrix d x)
           (2 * inputTolerance dec x * inputRadius dec x) (inputTolerance dec x / 3)
-          (2, 0) (3, 0) m)} ≤ theta := by
+          (2, 0) (3, 0) m)} ≤ p := by
   have hn : 1 ≤ d 0 := (hN d hd).trans' (by norm_num)
   have hRef := measureReal_not_isApproxDiagonalization_tapeMachine_le M dec mm qr roundUnif
     roundGaussian hAcc hUnif hGaussian hUnifRange hGaussianRange hMuM hMuQ hMuM0 hMuQ0 hCN hn
     (inputMatrix d x) hA (x.val.1.2 0) (x.val.1.2 1) (x.val.1.2 2) hRadius
-    hRadiusPos hEps hEpsMax hTheta hThetaMax (d 1) hDepth hBeta hBetaMax hSteps hSign hStop
+    hRadiusPos hEps hEpsMax hp hpMax (d 1) hDepth hBeta hBetaMax hSteps hSign hStop
     hDeflate (d 2) hFuel hFloorNonneg hFloor hBound hTape hStream 0
   have hRun := measureReal_not_accepts_le_of_wordSpecification M dec mm qr _ _ _ _ _
     (countedBisectionAlgorithm M dec mm qr domain admitted matrixWork matrixWorkspace T hLit hN hT
@@ -167,10 +170,13 @@ theorem exists_law_distributionStream :
 Theorem 4.2], for the rounded reference computation). The tape is the rounding to machine words,
 by `roundUnif` and `roundGaussian`, of a tape with independent entries whose stream of each
 distribution has that distribution's law (uniform and standard Gaussian). For a Hermitian input
-within its stated radius, a tolerance, a parameter $\beta$ and a failure probability $\theta$
+within its stated radius, a tolerance, a parameter $\beta$ and a failure probability $p$
 satisfying the stated size, precision, underflow and range conditions, the counted run stores a
-matrix and a real vector that diagonalize the input to within $2 \varepsilon R$, with the
-matrix within $\varepsilon / 3$ of unitary, except with probability at most $\theta$. -/
+matrix and a real vector that diagonalize the input to within $2 \delta R$, with the
+matrix within $\delta / 3$ of unitary, except with probability at most $p$. -/
+@[deprecated_arg theta p (since := "2026-12-07"),
+  deprecated_arg hTheta hp (since := "2026-12-07"),
+  deprecated_arg hThetaMax hpMax (since := "2026-12-07")]
 noncomputable def countedBisectionClaim (M : Machine K) (dec : K → ℝ)
     (mm : MatMulMap (K × K)) (qr : QRMap (K × K))
     (matrixWork matrixWorkspace : MatrixOp → List ℕ → ℕ) (T : ℕ → ℕ)
@@ -187,7 +193,7 @@ noncomputable def countedBisectionClaim (M : Machine K) (dec : K → ℝ)
     (hGaussianRange : (Set.range roundGaussian).Countable)
     (hMuM : Monotone muM) (hMuQ : Monotone muQ)
     (hMuM0 : 0 ≤ muM 0) (hMuQ0 : 0 ≤ muQ 0) (hCN : 0 ≤ cN) (hFloorNonneg : 0 ≤ floor)
-    {theta : ℝ} (hTheta : 0 < theta) (hThetaMax : theta ≤ 1) :
+    {p : ℝ} (hp : 0 < p) (hpMax : p ≤ 1) :
     RandomizedClaim (countedBisectionAlgorithm M dec mm qr domain admitted matrixWork
       matrixWorkspace T hLit hN hT hadd hMatrix) where
   law _ _ := fun Ω _ μ ξ => ∃ (law : ℕ → Measure ℝ) (ideal : Ω → Tape ℝ),
@@ -198,28 +204,28 @@ noncomputable def countedBisectionClaim (M : Machine K) (dec : K → ℝ)
     specNorm (decodeMatrix dec (inputMatrix d x)) ≤ inputRadius dec x ∧
     0 < inputRadius dec x ∧ 0 < inputTolerance dec x ∧ inputTolerance dec x ≤ 2⁻¹ ^ 15 ∧
     bisectionDepth (inputTolerance dec x) ≤ d 1 ∧ 0 < inputBeta dec x ∧
-    inputBeta dec x ≤ ((d 1 : ℝ) - 1) ^ 2 * inputTolerance dec x * √theta /
+    inputBeta dec x ≤ ((d 1 : ℝ) - 1) ^ 2 * inputTolerance dec x * √p /
       (52 * (d 1 : ℝ) ^ 2 * (2 * d 1 - 1) *
         √(d 0 * min (d 0 : ℝ) (d 1 + 1) * min (d 0 : ℝ) (Real.exp 1)) *
-        (2 * √2 * √(d 0 : ℝ) + √(Real.log (96 * d 0 * min (d 0 : ℝ) (d 1 + 1) / theta)))) ∧
+        (2 * √2 * √(d 0 : ℝ) + √(Real.log (96 * d 0 * min (d 0 : ℝ) (d 1 + 1) / p)))) ∧
     146 * d 0 * d 1 * (d 1 + 1) * (4 * muM (d 0) + 10 + 10 * √(d 0 : ℝ)) * u ≤
-      theta * inputBeta dec x ∧
-    2048 * (d 0 + newtonSchulzSteps (theta / (12 * d 0 * d 1 * (d 1 + 1)))
+      p * inputBeta dec x ∧
+    2048 * (d 0 + newtonSchulzSteps (p / (12 * d 0 * d 1 * (d 1 + 1)))
         (inputBeta dec x / (16 * d 0)) + 1) * (4 * muM (d 0) + 10 + 10 * √(d 0 : ℝ)) * u ≤
       inputBeta dec x ∧
     16 * (4 * muQ (d 0) + 4 * √(d 0 : ℝ) * (cN + 1) + 2 * muM (d 0) + 1) * u ≤
       inputBeta dec x ∧
-    newtonSchulzSteps (theta / (12 * d 0 * d 1 * (d 1 + 1)))
+    newtonSchulzSteps (p / (12 * d 0 * d 1 * (d 1 + 1)))
       (inputBeta dec x / (16 * d 0)) ≤ d 2 ∧
     floor * (100 * d 0 * √(d 0 : ℝ)) ≤
-      min (√(theta / (8 * d 0 * min (d 0 : ℝ) (d 1 + 1))))
+      min (√(p / (8 * d 0 * min (d 0 : ℝ) (d 1 + 1))))
         (inputTolerance dec x * min (inputRadius dec x) 1) ∧
     16 * (2 * inputRadius dec x + d 0 + 2 * d 1 + 2 * √2 * √(d 0 : ℝ) +
-      √(Real.log (96 * d 0 * min (d 0 : ℝ) (d 1 + 1) / theta))) ≤ bound
+      √(Real.log (96 * d 0 * min (d 0 : ℝ) (d 1 + 1) / p))) ≤ bound
   interprets _ _ _ := True
   event d x _ _ m := StoresApproxDiagonalization dec (inputMatrix d x)
     (2 * inputTolerance dec x * inputRadius dec x) (inputTolerance dec x / 3) (2, 0) (3, 0) m
-  bound _ _ := theta
+  bound _ _ := p
   realizable _ _ _ _ := by
     obtain ⟨law, hprob, hlaw⟩ := exists_law_distributionStream
     obtain ⟨Ω, mΩ, μ, ideal, hξ⟩ := exists_isTapeLaw law
@@ -230,8 +236,8 @@ noncomputable def countedBisectionClaim (M : Machine K) (dec : K → ℝ)
       hDeflate, hFuel, hFloor, hBound⟩ := hx
     exact measureReal_not_accepts_countedSpecification_le M dec mm qr matrixWork matrixWorkspace
       T hLit hN hT hadd hMatrix roundUnif roundGaussian hAcc hUnif hGaussian hUnifRange
-      hGaussianRange hMuM hMuQ hMuM0 hMuQ0 hCN hd x hA hRadius hRadiusPos hEps hEpsMax hTheta
-      hThetaMax hDepth hBeta hBetaMax rfl hSign hStop hDeflate hFuel hFloorNonneg hFloor hBound
+      hGaussianRange hMuM hMuQ hMuM0 hMuQ0 hCN hd x hA hRadius hRadiusPos hEps hEpsMax hp
+      hpMax hDepth hBeta hBetaMax rfl hSign hStop hDeflate hFuel hFloorNonneg hFloor hBound
       I hI hTape hStream
 
 end NLAlib.SpectralBisection

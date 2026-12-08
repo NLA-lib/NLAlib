@@ -274,4 +274,95 @@ theorem schurProgram_work_le_of_schedule {K : Type} {n : ℕ} {δ p : ℚ} {s : 
   exact (schurProgram_work_le R matrixWork workspace κ hκ hwork hr).trans
     (Nat.mul_le_mul_left _ (work_le_bits hn hb hcaps.1 hcaps.2))
 
+/-- The dyadic scale dominates the order, both inverse requests, and the number of
+levels chosen by the conservative schedule. -/
+theorem conservativeSchedule_scale_bounds {n : ℕ} (hn : 0 < n) {δ p : ℚ}
+    (hδ : 0 < δ) (hδ' : δ < 1 / 2) (hp : 0 < p) (hp' : p < 1 / 2) :
+    let s : ℝ := 2 ^ schedule?.ceilLog (64 * n / (δ * p))
+    256 ≤ s ∧ (n : ℝ) ≤ s ∧ 128 * (n : ℝ) ≤ s * p ∧ 128 * (n : ℝ) ≤ s * δ ∧
+      (conservativeSchedule n δ p).depth ≤ s ^ 2 := by
+  let b := schedule?.ceilLog (64 * n / (δ * p))
+  intro s
+  have hbase := (div_le_iff₀ (mul_pos hδ hp)).mp (le_two_pow_clog (64 * n / (δ * p)))
+  have hbase' : 64 * (n : ℝ) ≤ s * ((δ : ℝ) * (p : ℝ)) := by
+    change 64 * (n : ℚ) ≤ 2 ^ b * (δ * p) at hbase
+    simpa [s] using (Rat.cast_le (K := ℝ)).mpr hbase
+  have hn' : (1 : ℝ) ≤ n := by exact_mod_cast hn
+  have hδr : (δ : ℝ) < 1/2 := by
+    simpa using (Rat.cast_lt (K := ℝ)).mpr hδ'
+  have hpr : (p : ℝ) < 1/2 := by
+    simpa using (Rat.cast_lt (K := ℝ)).mpr hp'
+  have hp0 : (0 : ℝ) < p := by exact_mod_cast hp
+  have hs0 : 0 < s := by dsimp [s]; positivity
+  have hsp : (128 : ℝ) * n ≤ s * p := by
+    nlinarith only [hbase', mul_nonneg hs0.le (mul_nonneg (sub_nonneg.mpr hδr.le) hp0.le)]
+  have hs : 256 ≤ s := by nlinarith only [hsp, hn', mul_nonneg hs0.le (sub_nonneg.mpr hpr.le)]
+  have hb : (b : ℝ) ≤ s := by
+    change (b : ℝ) ≤ (2 : ℝ) ^ b
+    exact_mod_cast (Nat.lt_two_pow_self (n := b)).le
+  have hdepth : ((conservativeSchedule n δ p).depth : ℝ) ≤ s ^ 2 := by
+    change ((204 * b : ℕ) : ℝ) ≤ _
+    push_cast
+    nlinarith only [hb, mul_nonneg hs0.le (show 0 ≤ s - 204 by linarith)]
+  have hδ0 : (0 : ℝ) ≤ δ := by exact_mod_cast hδ.le
+  refine ⟨hs, ?_, hsp, ?_, hdepth⟩
+  · nlinarith only [hsp, hn', mul_nonneg hs0.le (sub_nonneg.mpr hpr.le)]
+  · nlinarith only [hbase', mul_nonneg hs0.le (mul_nonneg hδ0 (sub_nonneg.mpr hpr.le))]
+
+/-- With the conservative selector the two root tails, grid exception, and one sketch
+exception per possible visit fit inside the requested failure probability.
+[Colbrook2026, Section 8], with the conservative subdivision schedule. -/
+theorem conservativeSchedule_failure_budget {n : ℕ} (hn : 0 < n) {δ p : ℚ}
+    (hδ : 0 < δ) (hδ' : δ < 1 / 2) (hp : 0 < p) (hp' : p < 1 / 2) :
+    let b := schedule?.ceilLog (64 * n / (δ * p))
+    let s : ℝ := 2 ^ b
+    (p : ℝ) / 8 + 2 / s ^ 40 + n / s ^ 3 + (conservativeSchedule n δ p).depth * n / s ^ 6
+      ≤ p := by
+  intro b s
+  obtain ⟨hs, _, hsp, _, hdepth⟩ := conservativeSchedule_scale_bounds hn hδ hδ' hp hp'
+  change 256 ≤ s at hs
+  have hs0 : 0 < s := by linarith
+  have hs1 : 1 ≤ s := by linarith
+  have hn' : (1 : ℝ) ≤ n := by exact_mod_cast hn
+  have hp0 : (0 : ℝ) < p := by exact_mod_cast hp
+  change 128 * (n : ℝ) ≤ s * p at hsp
+  change ((conservativeSchedule n δ p).depth : ℝ) ≤ s ^ 2 at hdepth
+  have hpow (k : ℕ) : s ≤ s ^ (k + 1) := by
+    rw [pow_succ]; exact le_mul_of_one_le_left hs0.le (one_le_pow₀ hs1)
+  have hroot : 2 / s ^ 40 ≤ 2 * n / s := by
+    apply (div_le_div_of_nonneg_left (by norm_num) hs0 (hpow 39)).trans
+    exact div_le_div_of_nonneg_right (by linarith) hs0.le
+  have hgrid : (n : ℝ) / s ^ 3 ≤ n / s :=
+    div_le_div_of_nonneg_left (by positivity) hs0 (hpow 2)
+  have hcuts : ((conservativeSchedule n δ p).depth : ℝ) * n / s ^ 6 ≤ n / s := by
+    rw [div_le_div_iff₀ (by positivity) hs0]
+    calc
+      _ ≤ s ^ 2 * n * s := by gcongr
+      _ = n * s ^ 3 := by ring
+      _ ≤ n * s ^ 6 := by gcongr; norm_num
+  have hnp : (n : ℝ) / s ≤ p / 128 := by
+    rw [div_le_div_iff₀ hs0 (by norm_num)]
+    linarith
+  rw [mul_div_assoc] at hroot
+  linarith only [hroot, hgrid, hcuts, hnp, hp0]
+
+/-- The conservative subdivision selector uses logarithmic depth and a logarithmic
+Newton cap. The native work bound therefore covers its executions, including fallback,
+at cubic kernel prices. [Colbrook2026, Section 9], with conservative caps. -/
+theorem schurProgram_work_le_of_conservativeSchedule {K : Type} {n : ℕ} (hn : 0 < n) (δ p : ℚ)
+    (R : ResourceModel DenseOp (CmpTst ⊕ IdxTst)) (matrixWork workspace : MatrixOp → List ℕ → ℕ)
+    (κ : ℕ) (hκ : 1 ≤ κ) (hwork : ∀ o ds, matrixWork o ds ≤ κ * (1 + (ds.foldr max 0) ^ 3))
+    {I : Interp DenseOp (CmpTst ⊕ IdxTst) K} {τ : Tape K} {formats : Fin 5 → StorageFormat}
+    {m : Mem K} {st : St (DenseOp ⊕ Bookkeeping) (CmpTst ⊕ IdxTst) K}
+    (hr : exec schurProgram I R formats τ
+      ![n, (conservativeSchedule n δ p).depth, (conservativeSchedule n δ p).steps] m = some st) :
+    let b := schedule?.ceilLog (64 * n / (δ * p))
+    (Dense.resources matrixWork workspace).work st.cost ≤
+      κ * (6906603958 * n ^ 3 * (b + 1) ^ 2) := by
+  intro b
+  apply (schurProgram_work_le R matrixWork workspace κ hκ hwork hr).trans
+  apply Nat.mul_le_mul_left
+  change classicalWorkBound n (204 * b) (110 * b) ≤ _
+  exact work_le_bits hn (by omega) (by omega) (by omega)
+
 end NLAlib.SpectralSubdivision

@@ -83,4 +83,13 @@ def schedule? (n : ℕ) (δ p : ℚ) : Option Schedule :=
     some (scheduleOfBits n (schedule?.ceilLog (1 / δ)) (schedule?.ceilLog (1 / p)))
   else none
 
+/-- Conservative caps and dyadic scales for the end-to-end subdivision analysis. For
+positive order and requests strictly between zero and one half, let $b$ be the ceiling
+of the base-two logarithm of $64n/(δp)$. Each coordinate is bisected $102b$ times.
+The constants allow for the Gaussian gap tail and a rounded triangular solve at each
+Newton update. [Colbrook2026, Sections 5–9], with a more conservative schedule. -/
+def conservativeSchedule (n : ℕ) (δ p : ℚ) : Schedule :=
+  let b := schedule?.ceilLog (64 * n / (δ * p))
+  ⟨204 * b, 110 * b, schedule?.dyadic (4 * b), 8 * schedule?.dyadic (102 * b)⟩
+
 end NLAlib.SpectralSubdivision

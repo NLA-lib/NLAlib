@@ -7,14 +7,15 @@ import Batteries.Data.Float.Rat
 import NLAlib.Eigensolvers.SpectralSubdivision.OutputCheck
 import NLAlib.Eigensolvers.SpectralBisection.IntegerMetadata
 import NLAlib.Eigensolvers.SpectralSubdivision.Typed
+import NLAlib.Eigensolvers.SpectralSubdivision.Scalar
 import NLAlib.Eigensolvers.SpectralSubdivision.Schedule
 import NLAlib.Ops.Tools.Machines
 
 /-!
 # Executing spectral subdivision on stored complex matrices
 
-The diagnostic dense backend supplies complex multiplication and full QR. Every grid decision,
-Newton row solve, similarity update and exceptional return executes the library's Ops tree.
+The diagnostic dense backend supplies complex multiplication, full QR and checked triangular solve.
+Every grid decision, similarity update and exceptional return executes the library's Ops tree.
 -/
 
 set_option linter.hashCommand false
@@ -58,8 +59,25 @@ private def qr {m n : ℕ} (A : Mat m n) : Mat m m × Mat m n := Id.run do
   let Q : Mat m m := fun i j => (columns.getD j []).getD i (0, 0)
   return (Q, multiply (adjoint Q) A)
 
+-- Word-level dense backend for the same checked right triangular system as the scalar tree.
+private def rightSolve : RightUpperSolve Float Word := fun {r n} R B => Id.run do
+  let mut rows : Array (Array Word) := #[]
+  for i in List.finRange r do
+    let mut x : Array Word := #[]
+    for j in List.finRange n do
+      let pivot := R j j
+      if pivot == (0, 0) then return some (B, 1)
+      let mut z := B i j
+      for k in List.finRange j.val do
+        z := minus z (times x[k.val]! (R ⟨k.val, Nat.lt_trans k.isLt j.isLt⟩ j))
+      let w := times z (conj pivot)
+      x := x.push (w.1 / normSq pivot, w.2 / normSq pivot)
+    rows := rows.push x
+  return some (fun i j => (rows[i.val]!)[j.val]!, 0)
+
 private def interp : Interp DenseOp Qry Float :=
-  withQueries (denseFunctions floatMachine (EntryCodec.pair Float) multiply qr)
+  withQueries (denseFunctions floatMachine (EntryCodec.pair Float) multiply qr
+    (solve := rightSolve))
 
 -- Copy reads the supplied index, while a dimension literal writes the supplied dimension.
 #guard Id.run do
@@ -184,7 +202,8 @@ private def boundedProfile : ScalarInteger.Profile Value 8 where
   scalars := (⟨floatMachine.fn, cmpTest, Float.isFinite, fun _ => 3⟩ : ScalarInteger.Scalars Float)
   unsigned := Equiv.refl _
 private def matrices : DenseInteger.Kernels Float where
-  operation m := denseFunctions floatMachine (EntryCodec.pair Float) multiply qr (.matrix m)
+  operation m :=
+    denseFunctions floatMachine (EntryCodec.pair Float) multiply qr (.matrix m) rightSolve
   work _ d := 1 + (d.foldl (· * ·) 1)
   workspace _ _ := 0
   floor := ⟨fun x => if 0 ≤ x ∧ x < 65536 then some x.floor.toUInt64.toNat else none, 5⟩
@@ -196,6 +215,84 @@ private def asNumbers (b : Buf W) : Option (List Float) :=
   b.mapM (fun x => x.bind (TypedMemory.read .fp64))
 private def asUnsigned (b : Buf W) : Option (List (Fin 256)) :=
   b.mapM (fun x => x.bind (TypedMemory.read (IntegerMemory.indexFormat 8)))
+
+-- The Explorer example uses the same packed input, scales, caps, and tape in both models.
+-- The log includes control and addressing, as well as the primitive calls themselves.
+private def traceInput : Mem W :=
+  ⟨[numbers [-0.5, 0, 0.25, 0.125, 0, 0, 0.5, 0], numbers [0, 0],
+    blank 8, blank 8, blank 1], 0⟩
+
+private def acceptsTraceOutput (out : Mem W) : Bool :=
+  checkOutput (fun x => TypedMemory.read .fp64 x >>= Float.toRat?) 2 (1 / 10000000)
+    traceInput out
+
+#guard match runTyped boundedProfile matrices finiteLimits typedTape 2 1 8 traceInput with
+  | .ok out => acceptsTraceOutput out.mem && out.mem.pos == 14 && out.log.length == 7343 &&
+      out.log.countP (fun e => e.1 == .inl (.inl (.matrix .trsm))) == 8 &&
+      out.log.countP (fun e => e.1 == .inl (.inl (.matrix .qr))) == 9 &&
+      out.log.countP (fun e => e.1 == .inl (.inl (.matrix .mul))) == 12
+  | .error _ => false
+
+#guard match runScalarTyped boundedProfile finiteLimits typedTape ![2, 1, 8] traceInput with
+  | .ok out => acceptsTraceOutput out.mem && out.mem.pos == 14 && out.log.length == 72392 &&
+      out.log.countP (fun e => e.1 == .inl (.inl (.inl (.inl .mul)))) == 1679
+  | .error _ => false
+
+#guard match runScalarTyped boundedProfile finiteLimits typedTape ![2, 0, 8] traceInput with
+  | .ok out => !acceptsTraceOutput out.mem && asNumbers (out.mem.store[4]?.getD []) == some [1]
+  | .error _ => false
+
+-- Check reconstruction and all columns of the square basis, including its orthogonal
+-- complement for a tall rank-deficient input. Zero columns exercise zero-pair rotations.
+private def rectangularQR (m n : ℕ) (a : List Float) : Bool := Id.run do
+  let initial : Mem Float := ⟨[vals a, blank (2*m*m), blank (2*m*n)], 0⟩
+  let some out := eval interp fixedTape fullGivensQR (Program.environment (b := 3) ![m, n])
+      initial | return false
+  let codec := EntryCodec.pair Float
+  let some u := out.store.readBlock 1 0 (2*m*m) | return false
+  let some r := out.store.readBlock 2 0 (2*m*n) | return false
+  let U := codec.matrix m m u
+  let R := codec.matrix m n r
+  let A := codec.matrix m n a
+  let qrProduct := multiply U R
+  let gram := multiply (adjoint U) U
+  return (List.finRange m).all fun i =>
+    (List.finRange n).all (fun j => normSq (minus (qrProduct i j) (A i j)) < 1e-20 &&
+      (i.val ≤ j.val || R i j == (0, 0))) &&
+    (List.finRange m).all (fun j =>
+      normSq (minus (gram i j) (if i == j then (1, 0) else (0, 0))) < 1e-20)
+
+#guard rectangularQR 3 2 [1, 2, 0, 0, 3, -1, 2, 4, 0, 0, 6, -2]
+#guard rectangularQR 3 2 (List.replicate 12 0)
+#guard rectangularQR 2 3 [0, 0, 1, 1, -1, 0, 3, 2, 2, -1, 0, 1]
+
+-- Three complex right-hand sides, overwriting their input. Exercise a zero pivot separately.
+private def checkRightSolve (r n : ℕ) (rs bs xs : List Float) (singular : Bool) : Bool := Id.run do
+  let initial : Mem Float := ⟨[vals rs, vals bs, blank 1], 0⟩
+  let env := (Program.environment (b := 3) ![r, n])
+  let body : Stmt DenseOp Qry := ops% [r, n] (R, B) → (bad) {
+    run packedRightSolve [r, n] (R, B, B, bad)
+  }
+  let some linked := eval interp fixedTape body env initial | return false
+  let some dense := interp.call (.matrix .trsm) [r,n] [(0,0),(1,0)] [(1,0),(2,0)] fixedTape initial
+    | return false
+  return [linked,dense].all fun out =>
+    out.store.get 2 0 == some (if singular then 1 else 0) &&
+      (singular || out.store.readBlock 1 0 xs.length == some xs)
+
+#guard checkRightSolve 3 2 [0,1,0,0,1,0,2,0] [-2,1,0,-1,0,2,5,0,1,6,2,-4]
+  [1,2,-1,0,2,0,2,-1,1,3,0,-2] false
+#guard checkRightSolve 1 2 [1,0,0,0,1,0,0,0] [1,0,2,0] [] true
+#guard checkRightSolve 3 0 [] [] [] false
+
+-- A rectangular product may overwrite one input after all its entries have been read.
+#guard Id.run do
+  let body : Stmt DenseOp Qry := ops% [] (A, B) → () {
+    run packedMultiply [2, 1, 1] (A, B, A)
+  }
+  let some out := eval interp fixedTape body (Program.environment (b := 2) ![])
+      ⟨[vals [1, 2, 3, -1], vals [2, 1]], 0⟩ | return false
+  return out.store.readBlock 0 0 4 == some [0, 5, 7, 1]
 
 -- Candidate conversion is priced separately from storing the selected rank. The accepted
 -- rank has an unsigned tag even though comparison arithmetic was performed on binary64 cells.

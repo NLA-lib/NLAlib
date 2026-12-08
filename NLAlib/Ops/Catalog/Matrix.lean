@@ -9,7 +9,7 @@ public import NLAlib.Ops.Logic.EntryLayout
 public import NLAlib.Ops.Catalog.Scalar
 
 /-!
-# Functional contracts for matrix multiplication and QR
+# Functional contracts for multiplication, QR and right triangular solve
 
 The ordinary operations here apply routines to matrices of stored entries. The entry codec
 specifies their actual word buffers, including interleaved pairs. Numerical accuracy is a
@@ -19,7 +19,7 @@ Every routine gives a joint realization of these functional contracts on the sam
 ## Main results
 
 * `NLAlib.Ops.IsMatrixMul` and `NLAlib.Ops.IsMatrixQR` specify functional matrix kernels.
-* `NLAlib.Ops.matrixInterp` jointly realizes both contracts for arbitrary routines.
+* `NLAlib.Ops.matrixInterp` jointly realizes the matrix contracts for arbitrary routines.
 * `NLAlib.Ops.matrixMulFn_fn` and `NLAlib.Ops.matrixQRFn_fn` expose the actual packed outputs.
 -/
 
@@ -34,6 +34,8 @@ inductive MatrixOp where
   | mul
   /-- `qr [m,n] [A] [Q,R]` computes a full square Q and a rectangular R. -/
   | qr
+  /-- `trsm [r,n] [R,B] [X,status]` solves the right upper triangular system $XR=B$. -/
+  | trsm
   deriving DecidableEq
 
 variable {K E Op Tst : Type} [Inhabited K]
@@ -72,6 +74,32 @@ def matrixQRFn (C : EntryCodec K E)
       some [C.packFinMatrix result.1, C.packFinMatrix result.2]
     | _, _ => none
 
+/-- Word-level right upper triangular solve with multiple right-hand sides. A returned
+pair contains the solution and one status word. A backend can decline the call. -/
+abbrev RightUpperSolve (K E : Type) := ∀ {r n : ℕ}, Matrix (Fin n) (Fin n) E →
+  Matrix (Fin r) (Fin n) E → Option (Matrix (Fin r) (Fin n) E × K)
+
+/-- Pack the two outputs of a checked right solve. Both input matrices are read before
+writing any output. The numerical contract specifies the meaning of the status word. -/
+def matrixTrsmFn (C : EntryCodec K E) (solve : RightUpperSolve K E) : BlockFn K where
+  nd := 2
+  inLens d := match d with
+    | [r, n] => [n * n * C.width, n * r * C.width]
+    | _ => []
+  outLens d := match d with
+    | [r, n] => [n * r * C.width, 1]
+    | _ => []
+  fn d _ xs := match d, xs with
+    | [r, n], [rs, bs] => (solve (C.matrix n n rs) (C.matrix r n bs)).map
+        fun (X, status) => [C.packFinMatrix X, [status]]
+    | _, _ => none
+
+/-- A triangular-solve call applies its supplied routine to the stored triangular matrix
+and right-hand sides. Accuracy is a separate hypothesis on that routine. -/
+def IsMatrixTrsm [Has MatrixOp Op] (C : EntryCodec K E) (solve : RightUpperSolve K E)
+    (I : Interp Op Tst K) : Prop :=
+  I.IsFn .total (Has.inj MatrixOp.trsm) (matrixTrsmFn C solve) AnyOperands
+
 /-- The multiplication operation computes its supplied word-level matrix routine. No
 assumption that the routine is exact, stable or convergent is implicit. -/
 def IsMatrixMul [Has MatrixOp Op] (C : EntryCodec K E)
@@ -103,15 +131,17 @@ def IsMatrixQR [Has MatrixOp Op] (C : EntryCodec K E)
       some [C.packFinMatrix (qr (C.matrix m n as)).1,
         C.packFinMatrix (qr (C.matrix m n as)).2] := rfl
 
-/-- Both kernels on one codec are realized together, for arbitrary word-level routines,
+/-- The kernels on one codec are realized together for supplied word-level routines,
 including zero-dimensional matrices. This interpreter makes no numerical accuracy claim. -/
 def matrixInterp (C : EntryCodec K E)
     (mm : ∀ {l m n : ℕ}, Matrix (Fin l) (Fin m) E → Matrix (Fin m) (Fin n) E →
       Matrix (Fin l) (Fin n) E)
     (qr : ∀ {m n : ℕ}, Matrix (Fin m) (Fin n) E →
-      Matrix (Fin m) (Fin m) E × Matrix (Fin m) (Fin n) E) : Interp MatrixOp Tst K :=
+      Matrix (Fin m) (Fin m) E × Matrix (Fin m) (Fin n) E)
+    (solve : RightUpperSolve K E := fun {_ _} _ _ => none) : Interp MatrixOp Tst K :=
   Interp.ofFns fun
     | .mul => matrixMulFn C mm
+    | .trsm => matrixTrsmFn C solve
     | .qr => matrixQRFn C qr
 
 /-- The joint interpretation satisfies the multiplication contract. -/
@@ -119,10 +149,12 @@ theorem isMatrixMul_matrixInterp (C : EntryCodec K E)
     (mm : ∀ {l m n : ℕ}, Matrix (Fin l) (Fin m) E → Matrix (Fin m) (Fin n) E →
       Matrix (Fin l) (Fin n) E)
     (qr : ∀ {m n : ℕ}, Matrix (Fin m) (Fin n) E →
-      Matrix (Fin m) (Fin m) E × Matrix (Fin m) (Fin n) E) :
-    IsMatrixMul C mm (matrixInterp (Tst := Tst) C mm qr) :=
+      Matrix (Fin m) (Fin m) E × Matrix (Fin m) (Fin n) E)
+    (solve : RightUpperSolve K E := fun {_ _} _ _ => none) :
+    IsMatrixMul C mm (matrixInterp (Tst := Tst) C mm qr solve) :=
   Interp.ofFns_isFn (Tst := Tst) (fun o : MatrixOp => match o with
     | .mul => matrixMulFn C mm
+    | .trsm => matrixTrsmFn C solve
     | .qr => matrixQRFn C qr) .total .mul AnyOperands
 
 /-- The same interpretation satisfies the QR contract. -/
@@ -130,10 +162,25 @@ theorem isMatrixQR_matrixInterp (C : EntryCodec K E)
     (mm : ∀ {l m n : ℕ}, Matrix (Fin l) (Fin m) E → Matrix (Fin m) (Fin n) E →
       Matrix (Fin l) (Fin n) E)
     (qr : ∀ {m n : ℕ}, Matrix (Fin m) (Fin n) E →
-      Matrix (Fin m) (Fin m) E × Matrix (Fin m) (Fin n) E) :
-    IsMatrixQR C qr (matrixInterp (Tst := Tst) C mm qr) :=
+      Matrix (Fin m) (Fin m) E × Matrix (Fin m) (Fin n) E)
+    (solve : RightUpperSolve K E := fun {_ _} _ _ => none) :
+    IsMatrixQR C qr (matrixInterp (Tst := Tst) C mm qr solve) :=
   Interp.ofFns_isFn (Tst := Tst) (fun o : MatrixOp => match o with
     | .mul => matrixMulFn C mm
+    | .trsm => matrixTrsmFn C solve
     | .qr => matrixQRFn C qr) .total .qr AnyOperands
+
+/-- The same interpreter realizes the right triangular solve on packed entries. -/
+theorem isMatrixTrsm_matrixInterp (C : EntryCodec K E)
+    (mm : ∀ {l m n : ℕ}, Matrix (Fin l) (Fin m) E → Matrix (Fin m) (Fin n) E →
+      Matrix (Fin l) (Fin n) E)
+    (qr : ∀ {m n : ℕ}, Matrix (Fin m) (Fin n) E →
+      Matrix (Fin m) (Fin m) E × Matrix (Fin m) (Fin n) E)
+    (solve : RightUpperSolve K E) :
+    IsMatrixTrsm C solve (matrixInterp (Tst := Tst) C mm qr solve) :=
+  Interp.ofFns_isFn (Tst := Tst) (fun o : MatrixOp => match o with
+    | .mul => matrixMulFn C mm
+    | .qr => matrixQRFn C qr
+    | .trsm => matrixTrsmFn C solve) .total .trsm AnyOperands
 
 end NLAlib.Ops

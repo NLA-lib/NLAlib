@@ -32,6 +32,38 @@ class MetadataTests(unittest.TestCase):
         self.assertEqual(result["sourceHashes"]["NLAlib/Example.lean"],
                          hashlib.sha256(b"-- a source file\n").hexdigest())
 
+    def test_preferred_dense_list_matches_constructors_and_resolves_its_assumptions(self):
+        signature = "NLAlib.Example"
+        self.data["decls"].append({"name": signature, "module": signature, "kind": "inductive",
+                                   "line": 1, "endLine": 2})
+        source = self.root / "NLAlib/Example.lean"
+        source.write_text("inductive Example where\n  | mul | qr\n")
+        registry = self.root / "docs/ops-models.toml"
+        text = """[profiles.dense]
+operations = ["NLAlib.Example"]
+queries = []
+sources = ["NLAlib.concept"]
+[dense]
+signature = "NLAlib.Example"
+resources = "NLAlib.concept"
+cost_example = "NLAlib.bound"
+[dense.kernels.mul]
+functional = "NLAlib.concept"
+accuracy = "NLAlib.bound"
+[dense.kernels.qr]
+functional = "NLAlib.concept"
+accuracy = "NLAlib.bound"
+"""
+        registry.write_text(text)
+        result = enrich(self.data, self.root)["operationModels"]
+        self.assertEqual(result["members"][signature], ["mul", "qr"])
+        registry.write_text(text.replace("kernels.qr", "kernels.svd"))
+        with self.assertRaisesRegex(ValueError, "preferred dense kernels differ"):
+            enrich(self.data, self.root)
+        registry.write_text(text.replace('accuracy = "NLAlib.bound"', 'accuracy = "NLAlib.unregistered"'))
+        with self.assertRaisesRegex(ValueError, "registered Ops declarations missing"):
+            enrich(self.data, self.root)
+
     def test_explicit_concept_override(self):
         with self.registry.open("a") as out:
             out.write('explorer_role = "concept"\n')

@@ -110,6 +110,38 @@ def checkOutput {K : Type} (decode : K → Option ℚ) (n : ℕ) (δ : ℚ) (ini
   let T ← readCheckMatrix decode n final.store 3
   return checkFactors δ A Q T).getD false
 
+/-- Acceptance certifies the decoded factors against the original matrix for any producer of
+the five stored buffers. The computation of the factors and the checker have separate costs. -/
+theorem checkOutput_sound {K : Type} {decode : K → Option ℚ} {n : ℕ} {δ : ℚ}
+    {initial final : Mem K} (hc : checkOutput decode n δ initial final = true) :
+    ∃ A Q T,
+      (final.store.get 4 0 >>= decode) = some 0 ∧
+      readCheckMatrix decode n initial.store 0 = some A ∧
+      readCheckMatrix decode n final.store 2 = some Q ∧
+      readCheckMatrix decode n final.store 3 = some T ∧
+      (checkScalarHom.mapMatrix T).IsUpperTriangular ∧
+      specNorm (checkScalarHom.mapMatrix A - checkScalarHom.mapMatrix Q *
+        checkScalarHom.mapMatrix T * (checkScalarHom.mapMatrix Q)ᴴ) ≤ (δ : ℝ) ∧
+      specNorm ((checkScalarHom.mapMatrix Q)ᴴ * checkScalarHom.mapMatrix Q - 1) ≤ (δ : ℝ) := by
+  unfold checkOutput at hc
+  cases hf : final.store.get 4 0 >>= decode with
+  | none => simp [hf] at hc
+  | some f =>
+    by_cases hz : f = 0
+    · subst f
+      cases ha : readCheckMatrix decode n initial.store 0 with
+      | none => simp [hf, ha] at hc
+      | some A =>
+        cases hq : readCheckMatrix decode n final.store 2 with
+        | none => simp [hf, ha, hq] at hc
+        | some Q =>
+          cases ht : readCheckMatrix decode n final.store 3 with
+          | none => simp [hf, ha, hq, ht] at hc
+          | some T =>
+            exact ⟨A, Q, T, rfl, rfl, rfl, rfl,
+              checkFactors_sound (by simpa [hf, ha, hq, ht] using hc)⟩
+    · simp [hf, hz] at hc
+
 /-- Run the native solver on the five buffers of its problem. Return final memory only
 if the exact rational check accepts the stored factors at the requested tolerance. -/
 def checkedRun {K : Type} [Inhabited K] (decode : K → Option ℚ) (δ : ℚ)
@@ -148,24 +180,24 @@ theorem checkedRun_sound {K : Type} [Inhabited K] (decode : K → Option ℚ) {�
   rw [Program.run, ← exec_mem] at hr
   obtain ⟨st, he, hm⟩ := Option.map_eq_some_iff.mp hr
   refine ⟨st, ?_⟩
-  unfold checkOutput at hc
-  cases hf : m'.store.get 4 0 >>= decode with
-  | none => simp [hf] at hc
-  | some f =>
-    by_cases hz : f = 0
-    · subst f
-      cases ha : readCheckMatrix decode (d 0) ((problem (K := K)).initial d x).store 0 with
-      | none => simp [hf, ha] at hc
-      | some A =>
-        cases hq : readCheckMatrix decode (d 0) m'.store 2 with
-        | none => simp [hf, ha, hq] at hc
-        | some Q =>
-          cases ht : readCheckMatrix decode (d 0) m'.store 3 with
-          | none => simp [hf, ha, hq, ht] at hc
-          | some T =>
-            exact ⟨A, Q, T, he, hm, schurProgram_instructionCount_le R he, rfl, rfl, rfl, rfl,
-              checkFactors_sound (by simpa [hf, ha, hq, ht] using hc)⟩
-    · simp [hf, hz] at hc
+  obtain ⟨A, Q, T, valid⟩ := checkOutput_sound hc
+  exact ⟨A, Q, T, he, hm, schurProgram_instructionCount_le R he, valid⟩
+
+/-- Every returned bounded execution of native subdivision fits its resident-plus-scratch
+memory and instruction budgets, including a run that takes the fallback. Unit work is
+bounded by the program's static instruction count. No printed source. -/
+theorem schurProgram_resources_of_execBounded {K : Type} [Inhabited K]
+    {F : KernelMachine DenseOp (CmpTst ⊕ IdxTst) K}
+    {R : ResourceModel DenseOp (CmpTst ⊕ IdxTst)} {L : KernelLimits}
+    {τ : Tape K} {d : Fin 3 → ℕ} {x : (problem (K := K)).Input d} {out}
+    (hr : schurProgram.execBounded F R (problem (K := K)).formats L τ d
+      ((problem (K := K)).initial d x) = .ok out) :
+    (problem (K := K)).initialBytes d x + out.peak ≤ L.payloadBytes ∧
+      out.log.length ≤ L.instructions ∧
+      (Dense.resources (fun _ _ => 1) (fun _ _ => 0)).work out.toSt.cost ≤ operationCount d := by
+  obtain ⟨he, hm, hi⟩ := Program.execution_of_execBounded hr
+  refine ⟨?_, hi, schurProgram_instructionCount_le R ((Reference.execution_iff_exec ..).mp he)⟩
+  simpa [Program.residentBytes, Problem.initialBytes, Problem.initial, Store.len] using hm
 
 /-- **Checked Schur factors within finite launch limits.** If the bounded Schur program returns
 and the rational checker accepts its output, the
@@ -193,15 +225,7 @@ theorem checkedRunBounded_sound {K : Type} [Inhabited K] (decode : K → Option 
       specNorm (checkScalarHom.mapMatrix A - checkScalarHom.mapMatrix Q *
         checkScalarHom.mapMatrix T * (checkScalarHom.mapMatrix Q)ᴴ) ≤ (δ : ℝ) ∧
       specNorm ((checkScalarHom.mapMatrix Q)ᴴ * checkScalarHom.mapMatrix Q - 1) ≤ (δ : ℝ) := by
-  obtain ⟨h, hm, hi⟩ := Program.execution_of_execBounded hr
-  have he := (Reference.execution_iff_exec ..).mp h
-  have accepted : checkedRun decode δ (F.interp L.indexValues) R τ d x = some out.mem := by
-    refine Option.filter_eq_some_iff.mpr ⟨?_, hc⟩
-    rw [Program.run, ← exec_mem, he]
-    rfl
-  obtain ⟨st, A, Q, T, hs, -, hwork, hcheck⟩ := checkedRun_sound decode accepted
-  obtain rfl := Option.some.inj (hs.symm.trans he)
-  refine ⟨?_, hi, hwork, A, Q, T, hcheck⟩
-  simpa [Program.residentBytes, Problem.initialBytes, Problem.initial, Store.len] using hm
+  obtain ⟨hm, hi, hw⟩ := schurProgram_resources_of_execBounded hr
+  exact ⟨hm, hi, hw, checkOutput_sound hc⟩
 
 end NLAlib.SpectralSubdivision

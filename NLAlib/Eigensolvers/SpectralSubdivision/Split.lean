@@ -37,16 +37,9 @@ def inverseStep : Tree := ops% [m] (Y, bad) → (X) {
   let R ← alloc (2 * m * m);
   let U ← alloc (2 * m * m);
   let H ← alloc (2 * m * m);
-  let v ← alloc (2 * m);
-  let acc ← alloc 2;
-  let scratch ← alloc 4;
   call (Has.inj MatrixOp.qr) [m, m] (Y) → (Q, R);
   run PairMatrix.identityRoutine [m] (U);
-  for i < m {
-    for j < m { run PairMatrix.copyRoutine [1, 1] (U[2 * (j * m + i)], v[2 * j]) };
-    run ShiftedQR.substitutionLoop [m] (R, v, acc, scratch, bad, v, bad);
-    for j < m { run PairMatrix.copyRoutine [1, 1] (v[2 * j], U[2 * (j * m + i)]) }
-  };
+  call (Has.inj MatrixOp.trsm) [m, m] (R, U) → (U, bad);
   if (Has.inj CmpTst.isZero) [] (bad) {
     run PairMatrix.conjTranspose [m, m] (Q, H);
     call (Has.inj MatrixOp.mul) [m, m, m] (U, H) → (X)

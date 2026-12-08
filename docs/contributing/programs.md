@@ -50,6 +50,17 @@ operators, or matrix multiplication and QR. Standard collections live under
 its own explicit operand signatures, input admission and contracts, together with a joint
 realization. A primitive contract describes that primitive, not the result of a whole algorithm.
 
+The [preferred profiles and dense kernel contracts](../ops-models.toml) give the reusable
+names. For dense kernels the registry lists the packed call contract and the separate optional
+numerical hypothesis. Cite the contract the result actually requires, together with any work
+prices and workspace. A certificate can name the model directly as `Algorithm M S`. For a
+conditional execution theorem, give its signature and success or acceptance hypotheses.
+
+A restriction or composition of existing contracts keeps their established meanings. To claim
+a custom result under a preferred model, provide the implementation or proof relating their
+contracts, with the resource bounds claimed. When extending the preferred dense list, specify
+the new primitive's interface, numerical assumptions and resource convention.
+
 An exact functional model identifies word operations with mathematical functions. A rounded
 model additionally relates decoded outputs to exact arithmetic with explicit relative/absolute
 errors and safe ranges. Exact functional contracts alone imply no numerical accuracy theorem.

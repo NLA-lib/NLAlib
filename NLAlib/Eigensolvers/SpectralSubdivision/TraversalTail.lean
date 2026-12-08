@@ -16,7 +16,7 @@ partition is a singleton partition.
 
 ## Main results
 
-* `NLAlib.SpectralSubdivision.measureReal_bad_traversal_le` bounds failure of the entire
+* `NLAlib.SpectralSubdivision.measureReal_not_traversal_le` bounds failure of the entire
   perturbation-to-completion traversal by its initialization exception and its sketch budget.
 -/
 
@@ -52,7 +52,7 @@ private theorem finished_of_singletons {K : Type} {M : Machine K} {dec : K → �
 /-- From the actual initialization and its root failure bound, all guarded levels and
 the final completion branch together cost at most one additional `N/s^6` per level.
 The original input is unrestricted apart from normalization. -/
-theorem measureReal_bad_traversal_le {K W Ωs : Type} [Inhabited K] [Countable W]
+theorem measureReal_not_traversal_le {K W Ωs : Type} [Inhabited K] [Countable W]
     [MeasurableSpace Ωs] [MeasurableSpace W] [MeasurableSingletonClass W]
     {μ : Measure Ωs} {law : ℕ → Measure ℝ} {ξ : Ωs → Tape ℝ} (ht : IsTapeLaw law μ ξ)
     (gauss : law Stream.gauss = gaussianReal 0 1) (round : ℝ → W) (decode : W → K)
@@ -89,7 +89,7 @@ theorem measureReal_bad_traversal_le {K W Ωs : Type} [Inhabited K] [Countable W
   have skip {j} {x : Mem K} (complete : FinishedSchur M dec A δ x) (ω : Ωs) :=
     native_completed_guards cmp (τ ω) N L (110*b) j hm.zero
       (by rw [one]; norm_num) complete.2.1 complete.2.2
-  have rounds := measureReal_bad_rounds_le F calls ρ m subdivisionInit subdivisionRound L valid
+  have rounds := measureReal_not_rounds_le F calls ρ m subdivisionInit subdivisionRound L valid
     round decode hr ht α (N * (1/s^6)) (by positivity) start
   apply (measureReal_mono ?_).trans (rounds ?_)
   · intro ω fail

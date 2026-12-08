@@ -107,7 +107,7 @@ private theorem copy_basis_columns {K : Type} [Inhabited K] {M : Machine K}
 
 /-- The block visit installs its computed basis, its occupied child slots and their
 translated centers. Its frame isolates all other parents and all off-block words. -/
-def StoresVisit {K : Type} [Inhabited K] (I : Interp DenseOp (CmpTst ⊕ IdxTst) K)
+def StoresVisit {K : Type} (I : Interp DenseOp (CmpTst ⊕ IdxTst) K)
     (M : Machine K) (τ : Tape K) (m : Mem K) (n lo k c r draws basis : ℕ) (ax : Fin 2)
     (v : Fin 2 → K) (w : K) (Z : Matrix (Fin k) (Fin k) (K × K)) : Prop :=
   let R := Store.inBlock 5 (lo + r) 1 ⊔ Store.inBlock 6 (2 * (lo + r)) 2

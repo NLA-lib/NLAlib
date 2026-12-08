@@ -16,7 +16,7 @@ The invariant may contain existential spectral data and may include early comple
 
 ## Main results
 
-* `NLAlib.SpectralSubdivision.measureReal_bad_rounds_le` adds one conditional charge per
+* `NLAlib.SpectralSubdivision.measureReal_not_rounds_le` adds one conditional charge per
   round to the initialization failure probability.
 -/
 
@@ -29,7 +29,7 @@ open Ops MeasureTheory ProbabilityTheory
 each native loop body preserves the next invariant except on relative mass `ε`,
 the final failure probability is at most `α + L ε`. Only the random word encoding
 must be countable, even when the kernel maps use real or complex arithmetic. -/
-theorem measureReal_bad_rounds_le {K W Ω Op Tst : Type} [Inhabited K] [Countable W]
+theorem measureReal_not_rounds_le {K W Ω Op Tst : Type} [Inhabited K] [Countable W]
     [MeasurableSpace Ω] [MeasurableSpace W] [MeasurableSingletonClass W]
     {I : Interp Op Tst K} (F : Op → BlockFn K) (calls : I.call = (Interp.ofFns (Tst := Tst) F).call)
     (ρ : Env) (m : Mem K) (init body : Stmt Op Tst) (L : ℕ) (valid : ℕ → Mem K → Prop)
@@ -60,7 +60,7 @@ theorem measureReal_bad_rounds_le {K W Ω Op Tst : Type} [Inhabited K] [Countabl
     let bad := fun x => {ω | ¬∃ y, eval I (τ ω) body (ρ.pushIdx j) x = some y ∧ valid (j+1) y}
     let lost := {ω | ∃ x, eval I (τ ω) (priorRounds j) ρ m = some x ∧ valid j x ∧ ω ∈ bad x}
     have localBound : μ.real lost ≤ ε :=
-      measureReal_bad_at_rounded_level_le F calls (priorRounds j) ρ m round decode hr ht
+      measureReal_exists_bad_at_rounded_level_le F calls (priorRounds j) ρ m round decode hr ht
         (valid j) bad hε (step j (by omega))
     have cover : fails (j+1) ⊆ fails j ∪ lost := by
       intro ω fail

@@ -19,8 +19,8 @@ conservative schedule. This avoids relying on the scale chosen by tail inversion
 
 ## Main results
 
-* `NLAlib.SpectralSubdivision.measureReal_bad_ideal_root_le` gives simultaneous
-  conditioning and gap bounds before rounding.
+* `NLAlib.SpectralSubdivision.measureReal_not_ideal_root_le_of_hasLaw_complexGaussianMatrix` gives
+  simultaneous conditioning and gap bounds before rounding.
 -/
 
 @[expose] public section
@@ -59,7 +59,8 @@ private theorem root_log_factor {s x : ℝ} (hs : 256 ≤ s) (hx : x ≤ 1) {k :
 /-- For every normalized matrix, perturbation amplitude $s^{-4}$ gives a root gap of
 at least $s^{-100}$ and eigenbasis condition at most $s^{30}$ before word rounding,
 with total exception probability at most $2s^{-40}$. [Colbrook2026, Section 4]. -/
-theorem measureReal_bad_ideal_root_le {Ω : Type} [MeasurableSpace Ω] {μ : Measure Ω}
+theorem measureReal_not_ideal_root_le_of_hasLaw_complexGaussianMatrix
+    {Ω : Type} [MeasurableSpace Ω] {μ : Measure Ω}
     {n : ℕ} (hn : 0 < n) {s : ℝ} (hs : 256 ≤ s) (hnS : (n : ℝ) ≤ s)
     {G : Ω → Matrix (Fin n) (Fin n) ℂ} (hG : HasLaw G (complexGaussianMatrix (Fin n) (Fin n)) μ)
     (A : Matrix (Fin n) (Fin n) ℂ) (hA : specNorm A ≤ 1) :
@@ -211,7 +212,7 @@ within $\delta/4$ of its stored normalized input. With probability at least
 $1-p/8-2s^{-40}$ it has eigenbasis condition at most $s^{31}$ and gap at least
 $s^{-101}$. The event includes successful execution and the exact next tape position.
 [Colbrook2026, Section 4]. -/
-theorem measureReal_bad_conservative_root_execution_le
+theorem measureReal_not_conservative_root_execution_le
     {Ω : Type} [MeasurableSpace Ω] {ν : Measure Ω} {law : ℕ → Measure ℝ} {ξ : Ω → Ops.Tape ℝ}
     (htape : Ops.IsTapeLaw law ν ξ) {n sG : ℕ} (hlaw : law sG = gaussianReal 0 1)
     {δ p : ℚ} (hδ : 0 < δ) (hδ' : δ < 1 / 2) (hp : 0 < p) (hp' : p < 1 / 2)
@@ -249,7 +250,7 @@ theorem measureReal_bad_conservative_root_execution_le
       simpa using pow_le_pow_right₀ hs1 (by decide : 1 ≤ 2500))))
   have bud := root_roundoff_budget hs hNr hnS hu huS
   have hG := Computation.hasLaw_complexGaussianMatrix_windowFn htape hlaw m.pos N
-  have raw := measureReal_bad_ideal_root_le hn hs hnS hG A hA
+  have raw := measureReal_not_ideal_root_le_of_hasLaw_complexGaussianMatrix hn hs hnS hG A hA
   have hsmall : 2 * (N : ℝ) * u ≤ 1 := by
     calc
       _ ≤ s * s * (1/s^2500) := by gcongr; linarith
@@ -259,7 +260,7 @@ theorem measureReal_bad_conservative_root_execution_le
     have h := specNorm_add_le (B - A) A
     rw [sub_add_cancel] at h
     linarith only [h,hBA,hsmall,hA]
-  have hroot := measureReal_bad_rounded_input_root_of_ideal htape hlaw A B hBn hBA M hM hu hu1
+  have hroot := measureReal_not_rounded_input_root_of_ideal htape hlaw A B hBn hBA M hM hu hu1
     round hr
     (pos := m.pos) (γ := 1 / s ^ 4) (g := 1 / s ^ 100) (K := s ^ 30) (t := s / 4)
     (by positivity) (by positivity) (by positivity) (by positivity) raw bud.1
@@ -333,7 +334,7 @@ theorem measureReal_close_grid_of_perturbWords {Ω W : Type} [MeasurableSpace Ω
 root invariant: successful completion, closeness to the input, a conditioned separated
 eigenbasis and separation of those same eigenvalues from every ideal cut line.
 [Colbrook2026, Sections 4–5]. -/
-theorem measureReal_bad_conservative_root_and_grid_le
+theorem measureReal_not_conservative_root_and_grid_le
     {Ω W : Type} [MeasurableSpace Ω] [Countable W] [MeasurableSpace W] [MeasurableSingletonClass W]
     {ν : Measure Ω} {law : ℕ → Measure ℝ} {ξ : Ω → Ops.Tape ℝ} (ht : Ops.IsTapeLaw law ν ξ)
     {n gs us : ℕ} (hg : law gs = gaussianReal 0 1) (hunif : law us = volume.restrict (Set.Ioc 0 1))
@@ -364,7 +365,7 @@ theorem measureReal_bad_conservative_root_and_grid_le
             2 / s ^ 105 < |h * (ξ ω (pos + 1) us - k) - (d i).im|) m} ≤
       (2 / s ^ 40 + (p : ℝ) / 8) + N / s ^ 3 := by
   intro N s h pos huS hscale
-  have hroot := measureReal_bad_conservative_root_execution_le ht hg hδ hδ' hp hp' A hA B M hM hu
+  have hroot := measureReal_not_conservative_root_execution_le ht hg hδ hδ' hp hp' A hA B M hM hu
     (fun y => dec (round y)) herr hscalar hcast hsample m hlive hinput hBA huS hscale
   have hs0 : 0 < s := by dsimp [s]; positivity
   have hgrid := measureReal_close_grid_of_perturbWords ht hunif (pos := m.pos) (gstream := gs) M B

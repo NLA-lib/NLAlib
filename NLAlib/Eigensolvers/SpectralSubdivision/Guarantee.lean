@@ -123,7 +123,7 @@ theorem conservativeSchur_failure {W Ωs : Type} [Countable W] [MeasurableSpace 
     Store.get_of_readBlock par (j := 1) (by decide) 0
   have := ht.isProbabilityMeasure
   by_cases big : 1 < N
-  · have bound := measureReal_bad_subdivide_le ht hg unif round decode hr M mm qr solve hm one half
+  · have bound := measureReal_not_subdivide_le ht hg unif round decode hr M mm qr solve hm one half
       hu err hmul hqr htr big exactN hδ hδ' hp hp' A B normA hB m len mat flag Q idQ eye
       prec prices range gamma spacing
     refine (measureReal_mono ?_).trans bound

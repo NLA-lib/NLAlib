@@ -92,7 +92,7 @@ noncomputable def assembledBasis {n : ℕ} {rs : List (ℕ × ℕ)} (hp : IsRang
 /-- Once the native visits have installed each local basis, the complete packed operand
 used by the three full products decodes to their block direct sum. The cross-parent
 words come from the zero entries of the initial identity and the visit footprints. -/
-theorem readBlock_assembledBasis_of_entries {K : Type} [Inhabited K] {s : Ops.Store K} {buf n : ℕ}
+theorem readBlock_assembledBasis_of_entries {K : Type} {s : Ops.Store K} {buf n : ℕ}
     {rs : List (ℕ × ℕ)} (hp : IsRangePartition n rs) (dec : K → ℝ) (zero : K)
     (hz : dec zero = 0) (Z : ∀ a : ↥rs.toFinset, Matrix (Fin a.val.2) (Fin a.val.2) (K × K))
     (held : ∀ a (i j : Fin a.val.2) (z : Fin 2),

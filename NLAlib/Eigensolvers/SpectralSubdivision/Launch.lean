@@ -15,7 +15,7 @@ the deterministic entry. Both accurate factors survive their release.
 
 ## Main results
 
-* `NLAlib.SpectralSubdivision.measureReal_bad_subdivide_le` gives original-input accuracy
+* `NLAlib.SpectralSubdivision.measureReal_not_subdivide_le` gives original-input accuracy
   for the entire native subdivision call, including both root and traversal exceptions.
 -/
 
@@ -50,7 +50,7 @@ private theorem eval_allocated_subdivide {K : Type} (I : Interp DenseOp (CmpTst 
 /-- At the conservative schedule the complete native subdivision call succeeds to the
 requested original-input accuracy except on probability at most `p`. Its caller supplies
 the initialized basis, scales and status; all private buffers and every draw are internal. -/
-theorem measureReal_bad_subdivide_le {W Ωs : Type} [Countable W] [MeasurableSpace Ωs]
+theorem measureReal_not_subdivide_le {W Ωs : Type} [Countable W] [MeasurableSpace Ωs]
     [MeasurableSpace W] [MeasurableSingletonClass W] {μ : Measure Ωs} {law : ℕ → Measure ℝ}
     {ξ : Ωs → Tape ℝ} (ht : IsTapeLaw law μ ξ) (hg : law Stream.gauss = gaussianReal 0 1)
     (unif : law Stream.unif = volume.restrict (Set.Ioc 0 1))
@@ -99,14 +99,14 @@ theorem measureReal_bad_subdivide_le {W Ωs : Type} [Countable W] [MeasurableSpa
     (.index .copy) AnyOperands
   have tr : IsMatrixTrsm (EntryCodec.pair ℝ) solve I := Interp.ofFns_isFn
     (Tst := CmpTst ⊕ IdxTst) F .total (.matrix .trsm) AnyOperands
-  have init := measureReal_bad_subdivisionInit_le ht hg unif M hm hu round hr decode err
+  have init := measureReal_not_subdivisionInit_le ht hg unif M hm hu round hr decode err
     scalar lit cast sample big hδ hδ' hp hp' A B normA input x (by omega)
     ((cap 0 (by decide)).ge) ((cap 1 (by decide)).ge) ((cap 2 (by decide)).ge)
     (show 0 < x.store.len 8 from (cap 3 (by decide)).ge)
     (readB.of_below below (by decide)) (((below 4 (by decide)).2 0).trans flag) Q eye
     ((below.readBlock (by decide : 2 < 5) _ _).trans readQ)
     prec (((below 1 (by decide)).2 0).trans gamma) (((below 1 (by decide)).2 1).trans spacing)
-  have bound := measureReal_bad_traversal_le ht hg round decode hr F (I := I) rfl hm one half
+  have bound := measureReal_not_traversal_le ht hg round decode hr F (I := I) rfl hm one half
     scalar cmp lit copy cast nat sample mul qrOp tr hmul hqr htr hδ hδ' hp hp' normA x exactN
     hu (fun y => by rw [abs_sub_comm]; exact err y) _ prec priceBound range init
   have := ht.isProbabilityMeasure

@@ -18,7 +18,7 @@ measurability of the numerical eigenbasis selection is required.
 
 ## Main results
 
-* `NLAlib.SpectralSubdivision.measureReal_bad_history_visits_le` composes
+* `NLAlib.SpectralSubdivision.measureReal_exists_bad_history_visit_le` composes
   conditional failure bounds at the positions selected by the adaptive scan.
 -/
 
@@ -115,7 +115,7 @@ theorem measurableSet_visitHistory {Ω W : Type} [MeasurableSpace Ω] [Countable
 /-- A uniform bound on the probability of a bad visit, conditional on any event
 known before its first fresh draw, costs at most `J * ε` over `J` adaptive visits.
 The reached events and their disjointness are proved from the history recursion. -/
-theorem measureReal_bad_history_visits_le {Ω W : Type} [MeasurableSpace Ω] [Countable W]
+theorem measureReal_exists_bad_history_visit_le {Ω W : Type} [MeasurableSpace Ω] [Countable W]
     [MeasurableSpace W] [MeasurableSingletonClass W] {μ : Measure Ω} {law : ℕ → Measure ℝ}
     {ξ : Ω → Tape ℝ} (ht : IsTapeLaw law μ ξ) (round : ℝ → W) (hr : Measurable round)
     (start J : ℕ) (draws : ℕ → DrawHistory W → ℕ) (bad : Fin J → DrawHistory W → Set Ω)

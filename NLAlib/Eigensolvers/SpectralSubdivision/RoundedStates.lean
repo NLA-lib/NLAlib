@@ -101,7 +101,7 @@ theorem countable_rounded_states {K W Op Tst : Type} [Inhabited K] [Countable W]
 /-- For each returned memory, its preimage on rounded samples is measurable
 strictly before its final cursor. No measurability of the dense kernel maps is required. -/
 theorem measurableSet_rounded_state {K W Op Tst Ω : Type} [Inhabited K] [Countable W]
-    [MeasurableSpace Ω] [MeasurableSpace W] [MeasurableSingletonClass W]
+    [MeasurableSpace W] [MeasurableSingletonClass W]
     {I : Interp Op Tst K} (F : Op → BlockFn K) (calls : I.call = (Interp.ofFns (Tst := Tst) F).call)
     (prog : Stmt Op Tst) (ρ : Env) (m x : Mem K) (round : ℝ → W) (hr : Measurable round)
     (decode : W → K) (ξ : Ω → Tape ℝ) :

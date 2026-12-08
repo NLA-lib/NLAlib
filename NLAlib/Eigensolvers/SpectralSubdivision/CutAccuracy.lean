@@ -28,7 +28,7 @@ open Ops
 
 /-- The cut returns, clears the status, writes the rank and packed basis, and advances
 past precisely the words of its sketch. -/
-def StoresSplitBasis {K : Type} [Inhabited K] (I : Interp DenseOp (CmpTst ⊕ IdxTst) K)
+def StoresSplitBasis {K : Type} (I : Interp DenseOp (CmpTst ⊕ IdxTst) K)
     (M : Machine K) (τ : Tape K) (m : Mem K) (n lo k axis c r draws : ℕ)
     (s center bad z rank : ℕ × ℕ) (Z : Matrix (Fin k) (Fin k) (K × K)) : Prop :=
   Writes .total I τ splitBlock (Env.frame [n, lo, k, axis, c] [s, center, bad, z, rank])

@@ -18,7 +18,7 @@ words. The first level therefore starts with a valid state except on the root an
 
 ## Main results
 
-* `NLAlib.SpectralSubdivision.measureReal_bad_subdivisionInit_le` bounds failure to establish
+* `NLAlib.SpectralSubdivision.measureReal_not_subdivisionInit_le` bounds failure to establish
   the full traversal invariant at the actual initialized memory.
 -/
 
@@ -93,7 +93,7 @@ private theorem reads_root {n : ℕ} {A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ
 /-- The actual initialization prefix, starting at the allocated memory, establishes a valid
 round from an arbitrary rounded normalized input. All randomness here is in the three
 root exceptions. -/
-theorem measureReal_bad_subdivisionInit_le {Ω W : Type} [MeasurableSpace Ω] [MeasurableSpace W]
+theorem measureReal_not_subdivisionInit_le {Ω W : Type} [MeasurableSpace Ω] [MeasurableSpace W]
     [Countable W] [MeasurableSingletonClass W] {μ : Measure Ω} {law : ℕ → Measure ℝ}
     {ξ : Ω → Tape ℝ} (ht : IsTapeLaw law μ ξ) (hg : law Stream.gauss = gaussianReal 0 1)
     (unif : law Stream.unif = volume.restrict (Set.Ioc 0 1))
@@ -123,7 +123,7 @@ theorem measureReal_bad_subdivisionInit_le {Ω W : Type} [MeasurableSpace Ω] [M
   have hs := (conservativeSchedule_scale_bounds (Nat.succ_pos n) hδ hδ' hp hp').1
   change 256 ≤ s at hs
   let pos := m.pos + 2 * (N*N)
-  have rb := measureReal_bad_conservative_root_and_grid_le ht hg unif hδ hδ' hp hp' A normA B M
+  have rb := measureReal_not_conservative_root_and_grid_le ht hg unif hδ hδ' hp hp' A normA B M
     hm hu round hr decode err scalar cast sample m (a := (3,0)) (q := (1,0)) (by room)
     readB input prec gamma
   refine le_trans (ENNReal.toReal_mono (measure_ne_top _ _) (measure_mono_ae ?_)) rb

@@ -19,7 +19,7 @@ arithmetic errors before transferring its spectral separation to the stored root
 
 ## Main results
 
-* `NLAlib.SpectralSubdivision.measureReal_bad_regularized_root_le` bounds the probability
+* `NLAlib.SpectralSubdivision.measureReal_not_regularized_root_le` bounds the probability
   that the stored root misses its perturbation, eigenbasis condition or gap budget.
 -/
 
@@ -59,7 +59,7 @@ private theorem rounded_gaussian_matrix_error (x round : ℕ → ℝ) (N : ℕ) 
 /-- The rounded perturbation inherits any gap and conditioning estimate for the ideal
 Gaussian perturbation on the same tape. Explicit thresholds and inverted tail bounds
 can therefore use the same perturbation and arithmetic proof. -/
-theorem measureReal_bad_rounded_input_root_of_ideal {Ω : Type} [MeasurableSpace Ω] {ν : Measure Ω}
+theorem measureReal_not_rounded_input_root_of_ideal {Ω : Type} [MeasurableSpace Ω] {ν : Measure Ω}
     {law : ℕ → Measure ℝ} {ξ : Ω → Ops.Tape ℝ} (htape : Ops.IsTapeLaw law ν ξ)
     {sG pos n : ℕ} (hlaw : law sG = gaussianReal 0 1) (A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ)
     (B : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ) {a e₀ : ℝ}
@@ -144,7 +144,7 @@ theorem measureReal_bad_rounded_input_root_of_ideal {Ω : Type} [MeasurableSpace
 /-- The rounded perturbation inherits any gap and conditioning estimate for the ideal
 Gaussian perturbation on the same tape. Explicit thresholds and inverted tail bounds
 can therefore use the same perturbation and arithmetic proof. -/
-theorem measureReal_bad_regularized_root_of_ideal {Ω : Type} [MeasurableSpace Ω] {ν : Measure Ω}
+theorem measureReal_not_regularized_root_of_ideal {Ω : Type} [MeasurableSpace Ω] {ν : Measure Ω}
     {law : ℕ → Measure ℝ} {ξ : Ω → Ops.Tape ℝ} (htape : Ops.IsTapeLaw law ν ξ)
     {sG pos n : ℕ} (hlaw : law sG = gaussianReal 0 1) (A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ)
     (hA : specNorm A ≤ 1) (M : Ops.Machine ℝ) {u : ℝ} (hM : Ops.StdModel u id M)
@@ -165,7 +165,7 @@ theorem measureReal_bad_regularized_root_of_ideal {Ω : Type} [MeasurableSpace �
         ∃ (V : Matrix (Fin N) (Fin N) ℂ) (d : Fin N → ℂ), IsUnit V ∧
           root ω * V = V * Matrix.diagonal d ∧ pseudoConditionNumber V ≤ 2 * K ∧
           ∀ i j, i ≠ j → g / 2 ≤ ‖d i - d j‖)} ≤ φ + 2 * Real.exp (-t ^ 2 / 2) := by
-  simpa only [add_zero] using measureReal_bad_rounded_input_root_of_ideal htape hlaw A A
+  simpa only [add_zero] using measureReal_not_rounded_input_root_of_ideal htape hlaw A A
     hA (show specNorm (A - A) ≤ 0 by simp) M hM hu hu1 round hr hγ hg hK ht
 
 /-- **Gaussian regularization on stored words.** For an input of order $N=n+1$ and norm at
@@ -175,7 +175,7 @@ at most $v=2u\sqrt N C$ and the total error relative to the ideal perturbation i
 $e$. The output is near the original input and has a bounded eigenbasis condition number and
 a positive eigenvalue gap simultaneously. The threshold functions depend only on $N,γ,φ$.
 [Colbrook2026, Section 4], using the library's Ginibre tail bounds. -/
-theorem measureReal_bad_regularized_root_le {Ω : Type} [MeasurableSpace Ω] {ν : Measure Ω}
+theorem measureReal_not_regularized_root_le {Ω : Type} [MeasurableSpace Ω] {ν : Measure Ω}
     {law : ℕ → Measure ℝ} {ξ : Ω → Ops.Tape ℝ} (htape : Ops.IsTapeLaw law ν ξ)
     {sG pos n : ℕ} (hlaw : law sG = gaussianReal 0 1) (A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ)
     (hA : specNorm A ≤ 1) (M : Ops.Machine ℝ) {u : ℝ} (hM : Ops.StdModel u id M)
@@ -220,14 +220,14 @@ theorem measureReal_bad_regularized_root_le {Ω : Type} [MeasurableSpace Ω] {ν
       have hc₁ : 0 ≤ ginibreGapTail.normalize.c := le_max_right _ _
       have hc₂ : 0 ≤ ginibreConditionTail.normalize.c := le_max_right _ _
       gcongr
-  exact measureReal_bad_regularized_root_of_ideal htape hlaw A hA M hM hu hu1 round hr
+  exact measureReal_not_regularized_root_of_ideal htape hlaw A hA M hM hu hu1 round hr
     hγ hg hK ht (hclass.trans_eq (by ring)) hsmall
 
 /-- The two-parameter perturbation call at the start of subdivision writes a nearby,
 separated root with the stated probability and advances past exactly its Gaussian draws.
 The machine executes on the rounded tape. A missing return counts as failure.
 [Colbrook2026, Section 4]. -/
-theorem measureReal_bad_ginibrePerturb_execution_le {Ω : Type} [MeasurableSpace Ω] {ν : Measure Ω}
+theorem measureReal_not_ginibrePerturb_execution_le {Ω : Type} [MeasurableSpace Ω] {ν : Measure Ω}
     {law : ℕ → Measure ℝ} {ξ : Ω → Ops.Tape ℝ} (htape : Ops.IsTapeLaw law ν ξ)
     {sG n : ℕ} (hlaw : law sG = gaussianReal 0 1) (A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ)
     (hA : specNorm A ≤ 1) (M : Ops.Machine ℝ) {u : ℝ} (hM : Ops.StdModel u id M)
@@ -255,7 +255,7 @@ theorem measureReal_bad_ginibrePerturb_execution_le {Ω : Type} [MeasurableSpace
             ∀ i j, i ≠ j → g / 2 ≤ ‖d i - d j‖) m} ≤ 2 * φ + 2 * Real.exp (-t ^ 2 / 2) := by
   intro N β C v e g K hsmall
   have := htape.isProbabilityMeasure
-  apply le_trans (measureReal_mono ?_) (measureReal_bad_regularized_root_le htape
+  apply le_trans (measureReal_mono ?_) (measureReal_not_regularized_root_le htape
     (pos := m.pos) hlaw A hA M hM hu hu1 round hr hγ hφ hφ1 ht hsmall)
   intro ω hf hgood
   apply hf

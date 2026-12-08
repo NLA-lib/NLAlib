@@ -16,7 +16,7 @@ conditional level bound over all actually reached states.
 
 ## Main results
 
-* `NLAlib.SpectralSubdivision.measureReal_bad_at_reached_level_le` bounds a bad
+* `NLAlib.SpectralSubdivision.measureReal_exists_bad_at_reached_level_le` bounds a bad
   next level at the random memory and position reached by the preceding Ops program.
 -/
 
@@ -47,7 +47,7 @@ private theorem obs_injective {K : Type} [Inhabited K] : Function.Injective (Mem
     exact inj reads
   cases m; cases t; congr
 
-private theorem reached_measurable {K Ω : Type} [Inhabited K] [MeasurableSpace Ω]
+private theorem reached_measurable {K Ω : Type} [Inhabited K]
     [MeasurableSpace K] [MeasurableSingletonClass K] {Op Tst : Type}
     {I : Interp Op Tst K} (hm : I.IsMeasurable) {win : Op → List ℕ → ℕ}
     (hloc : ∀ op, I.TapeLocal op (win op)) (prog : Stmt Op Tst) (ρ : Env)
@@ -92,7 +92,7 @@ private theorem reached_measurable {K Ω : Type} [Inhabited K] [MeasurableSpace 
   exact ((meas.1.comp hargs) (measurableSet_singleton true)).inter
     ((Mem.measurable_obs.comp (meas.2.comp hargs)) (measurableSet_singleton (Mem.obs x)))
 
-private theorem bad_at_countable_states {K Ω : Type} [Inhabited K]
+private theorem bad_at_countable_states {K Ω : Type}
     [MeasurableSpace Ω] {Op Tst : Type}
     {I : Interp Op Tst K} (prog : Stmt Op Tst) (ρ : Env) (m : Mem K)
     (round : ℝ → K) {ξ : Ω → Tape ℝ}
@@ -140,7 +140,7 @@ private theorem bad_at_countable_states {K Ω : Type} [Inhabited K]
 /-- A conditional failure probability that is uniform over admissible incoming states
 also bounds failure at the random state returned by the actual program. The event of
 reaching that state and the measurability before its next draw are proved internally. -/
-theorem measureReal_bad_at_reached_level_le {K Ω : Type} [Inhabited K] [Countable K]
+theorem measureReal_exists_bad_at_reached_level_le {K Ω : Type} [Inhabited K] [Countable K]
     [MeasurableSpace Ω] [MeasurableSpace K] [MeasurableSingletonClass K] {Op Tst : Type}
     {I : Interp Op Tst K} (hm : I.IsMeasurable) {win : Op → List ℕ → ℕ}
     (hloc : ∀ op, I.TapeLocal op (win op)) (prog : Stmt Op Tst) (ρ : Env) (m : Mem K)
@@ -162,7 +162,7 @@ theorem measureReal_bad_at_reached_level_le {K Ω : Type} [Inhabited K] [Countab
 
 /-- Condition on the actual returned memory even when arithmetic and dense kernels use
 real representatives of words. Only the random samples need a countable encoding. -/
-theorem measureReal_bad_at_rounded_level_le {K W Ω : Type} [Inhabited K] [Countable W]
+theorem measureReal_exists_bad_at_rounded_level_le {K W Ω : Type} [Inhabited K] [Countable W]
     [MeasurableSpace Ω] [MeasurableSpace W] [MeasurableSingletonClass W] {Op Tst : Type}
     {I : Interp Op Tst K} (F : Op → BlockFn K)
     (calls : I.call = (Interp.ofFns (Tst := Tst) F).call) (prog : Stmt Op Tst) (ρ : Env) (m : Mem K)

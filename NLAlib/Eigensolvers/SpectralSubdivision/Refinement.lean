@@ -67,7 +67,7 @@ private theorem LevelRefinement.stored_reads {K : Type} {n : ℕ} {rs : List (�
       fun h z => (agree 6 _ (show 4 ≤ 6 ∧ 6 ≤ (7:ℕ) by decide)).trans ((ce a).2 h z)⟩⟩
 
 /-- The physical scan data determine a partition and the packed full basis simultaneously. -/
-theorem StoresLevel.refinement {K : Type} [Inhabited K] {n buf : ℕ} {rs : List (ℕ × ℕ)}
+theorem StoresLevel.refinement {K : Type} {n buf : ℕ} {rs : List (ℕ × ℕ)}
     {hp : IsRangePartition n rs} {s : Store K} {M : Machine K} {dec : K → ℝ}
     (hz : dec (M.lit 0) = 0)
     {d : (a : ↥rs.toFinset) → ParentResult K a.val.2}

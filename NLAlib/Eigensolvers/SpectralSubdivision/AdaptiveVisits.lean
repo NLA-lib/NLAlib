@@ -44,7 +44,7 @@ def visitHistory {W : Type} (round : ℝ → W) (τ : Tape ℝ) (start : ℕ)
   | j + 1 => let prev := visitHistory round τ start draws j
              roundedTapePrefix round τ (prev.1 + draws j prev)
 
-private theorem measurableSet_prefix_eq {Ω W : Type} [MeasurableSpace Ω]
+private theorem measurableSet_prefix_eq {Ω W : Type}
     [MeasurableSpace W] [MeasurableSingletonClass W] (round : ℝ → W) (hr : Measurable round)
     (ξ : Ω → Tape ℝ) (q : ℕ) (w : DrawHistory W) :
     MeasurableSet[Tape.past ξ w.1] {ω | roundedTapePrefix round (ξ ω) q = w} := by
@@ -72,7 +72,7 @@ private theorem measurableSet_prefix_eq {Ω W : Type} [MeasurableSpace Ω]
 
 /-- The event of reaching a particular history at visit `j` is determined before
 that history's next unused tape position, even if earlier visits used no samples. -/
-theorem measurableSet_visitHistory {Ω W : Type} [MeasurableSpace Ω] [Countable W]
+theorem measurableSet_visitHistory {Ω W : Type} [Countable W]
     [MeasurableSpace W] [MeasurableSingletonClass W] (round : ℝ → W) (hr : Measurable round)
     (ξ : Ω → Tape ℝ) (start : ℕ) (draws : ℕ → DrawHistory W → ℕ) (j : ℕ) (w : DrawHistory W) :
     MeasurableSet[Tape.past ξ w.1] {ω | visitHistory round (ξ ω) start draws j = w} := by

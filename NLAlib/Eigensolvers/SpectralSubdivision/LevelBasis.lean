@@ -138,7 +138,7 @@ theorem StoresPartitionBasis.install {K : Type} [Inhabited K] {n buf : ℕ} {rs 
 
 /-- The block basis invariant supplies the complete packed operand of the native
 matrix products. -/
-theorem StoresPartitionBasis.readBlock {K : Type} [Inhabited K] {n buf : ℕ}
+theorem StoresPartitionBasis.readBlock {K : Type} {n buf : ℕ}
     {rs : List (ℕ × ℕ)} {hp : IsRangePartition n rs} {s : Store K} {zero : K}
     {Z : ∀ a : ↥rs.toFinset, Matrix (Fin a.val.2) (Fin a.val.2) (K × K)}
     (h : StoresPartitionBasis hp s buf zero Z) (dec : K → ℝ) (hz : dec zero = 0) :

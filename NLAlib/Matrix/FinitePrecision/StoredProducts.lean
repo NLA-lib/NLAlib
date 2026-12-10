@@ -833,13 +833,13 @@ theorem matMul_growth_le {u : ℝ} {p : ℕ} (hu0 : 0 ≤ u) (hu : 32 * ((p : �
 /-- **The error of a stored product with its growth factor** ([Higham2002, §3.5], complex): under
 the standard model at $0 \le \boldsymbol{u} \le 1/8$, with $a = 6\boldsymbol{u} +
 5\boldsymbol{u}^2$ and $p$ the inner dimension,
-$\|\mathrm{fl}(\mathbf{X}\mathbf{Y}) - \mathbf{X}\mathbf{Y}\|_2 \le
+$\|\mathrm{fl}(\mathbf{X}\mathbf{Y}) - \mathbf{X}\mathbf{Y}\|_{\mathsf F} \le
 (1 + a)^p(5\boldsymbol{u} + pa)\|\mathbf{X}\|_{\mathsf F}\|\mathbf{Y}\|_{\mathsf F}$. No
 condition ties $p$ to $\boldsymbol{u}$. -/
-theorem Ops.StdModel.specNorm_matMulWord_sub_le_growth {M : Machine ℝ} {u : ℝ}
+theorem Ops.StdModel.frobNorm_matMulWord_sub_le_growth {M : Machine ℝ} {u : ℝ}
     (hM : Ops.StdModel u id M) (hu0 : 0 ≤ u) (hu8 : u ≤ 1 / 8) {m p q : ℕ}
     (X : Matrix (Fin m) (Fin p) ℂ) (Y : Matrix (Fin p) (Fin q) ℂ) :
-    specNorm (matMulWord M X Y - X * Y) ≤
+    frobNorm (matMulWord M X Y - X * Y) ≤
       (1 + (6 * u + 5 * u ^ 2)) ^ p * (5 * u + p * (6 * u + 5 * u ^ 2)) *
         (frobNorm X * frobNorm Y) := by
   set c := (1 + (6 * u + 5 * u ^ 2)) ^ p * (5 * u + p * (6 * u + 5 * u ^ 2)) with hc
@@ -874,9 +874,23 @@ theorem Ops.StdModel.specNorm_matMulWord_sub_le_growth {M : Machine ℝ} {u : �
     refine hF.trans (le_of_eq ?_)
     rw [hc]
     ring
-  refine (specNorm_le_frobNorm _).trans ((frobNorm_le_of_norm_apply_le hent).trans ?_)
+  refine (frobNorm_le_of_norm_apply_le hent).trans ?_
   rw [frobNorm_smul, Complex.norm_real, Real.norm_of_nonneg hc0]
   exact mul_le_mul_of_nonneg_left ((frobNorm_mul_le Xa Ya).trans (by rw [hXa, hYa])) hc0
+
+/-- **The error of a stored product with its growth factor** ([Higham2002, §3.5], complex): under
+the standard model at $0 \le \boldsymbol{u} \le 1/8$, with $a = 6\boldsymbol{u} +
+5\boldsymbol{u}^2$ and $p$ the inner dimension,
+$\|\mathrm{fl}(\mathbf{X}\mathbf{Y}) - \mathbf{X}\mathbf{Y}\|_2 \le
+(1 + a)^p(5\boldsymbol{u} + pa)\|\mathbf{X}\|_{\mathsf F}\|\mathbf{Y}\|_{\mathsf F}$. No
+condition ties $p$ to $\boldsymbol{u}$. -/
+theorem Ops.StdModel.specNorm_matMulWord_sub_le_growth {M : Machine ℝ} {u : ℝ}
+    (hM : Ops.StdModel u id M) (hu0 : 0 ≤ u) (hu8 : u ≤ 1 / 8) {m p q : ℕ}
+    (X : Matrix (Fin m) (Fin p) ℂ) (Y : Matrix (Fin p) (Fin q) ℂ) :
+    specNorm (matMulWord M X Y - X * Y) ≤
+      (1 + (6 * u + 5 * u ^ 2)) ^ p * (5 * u + p * (6 * u + 5 * u ^ 2)) *
+        (frobNorm X * frobNorm Y) :=
+  (specNorm_le_frobNorm _).trans (hM.frobNorm_matMulWord_sub_le_growth hu0 hu8 X Y)
 
 /-- **The error of a stored product** ([Higham2002, §3.5], complex, with the accumulation from a
 rounded zero and a rounded unit): under the standard model at $\boldsymbol{u}$ with

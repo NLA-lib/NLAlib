@@ -100,8 +100,10 @@ private theorem maxAbsPrefix_return {dec : K → ℝ} {xs : List K} {N stride : 
 
 /-- Exact negation and literal zero suffice for the entire scalar maximum loop. No model of
 multiplication, division, rounded literals, or dimension-to-word conversion is assumed. -/
-theorem maxAbsValue_meets {M : Machine K} {I : Interp Op Tst K} {dec : K → ℝ}
-    (hI : IsScalar M I) (hcmp : IsCmp dec I)
+theorem maxAbsValue_meets_of_primitives {M : Machine K} {I : Interp Op Tst K} {dec : K → ℝ}
+    (lit : I.IsFn .total (Has.inj (ScalarOp.lit 0)) (M.fn (.lit 0)) AnyOperands)
+    (copy : I.IsFn .total (Has.inj ScalarOp.copy) (M.fn .copy) AnyOperands)
+    (neg : I.IsFn .total (Has.inj ScalarOp.neg) (M.fn .neg) AnyOperands) (hcmp : IsCmp dec I)
     (hneg : ∀ a, dec (M.neg a) = -dec a) (hzero : dec (M.lit 0) = 0) :
     (maxAbsValue (Op := Op) (Tst := Tst)).Meets I (maxAbsValueSpec dec) := by
   routine_intro [n, stride] (x, v) reads (xs)
@@ -113,7 +115,7 @@ theorem maxAbsValue_meets {M : Machine K} {I : Interp Op Tst K} {dec : K → ℝ
   have hxc : x.1 ≠ candidate := by change x.1 ≠ m.store.length + 0; omega
   have hvc : v.1 ≠ candidate := by change v.1 ≠ m.store.length + 0; omega
   have hxs₀ := Store.Below.readView_of hbelow_candidate hl.1 hxs
-  step (hI (.lit 0)) as m₁ hfr₁ ⟨hpos₁, w, hw, rfl⟩
+  step lit as m₁ hfr₁ ⟨hpos₁, w, hw, rfl⟩
   have hxs₁ := hfr₁.keep (Store.readsOnly_readView _ _ _ _) hdis hxs₀
   have hstart : IsMaxAbsPrefix dec xs n 0 v m₁.store := by
     refine ⟨M.lit 0, hw, by rw [hzero], fun i hi => (Nat.not_lt_zero i.val hi).elim, Or.inl hzero⟩
@@ -133,7 +135,8 @@ theorem maxAbsValue_meets {M : Machine K} {I : Interp Op Tst K} {dec : K → ℝ
     have hcap : 1 ≤ m₂.store.len candidate := by
       rw [hfr.len_eq, hfr₁.len_eq]
       exact hcandidate.ge
-    call (absolute_meets hI hcmp) [] ((x.1, x.2 + stride * i), (candidate, 0))
+    call (absolute_meets_of_copy_neg (M := M) copy neg hcmp) []
+      ((x.1, x.2 + stride * i), (candidate, 0))
       as m₃ hfr₃ hpos₃ (cs) hc
     case' hlive =>
       simp only [Mem.live_cons, Mem.live_nil, and_true]
@@ -145,7 +148,7 @@ theorem maxAbsValue_meets {M : Machine K} {I : Interp Op Tst K} {dec : K → ℝ
     refine writes_ite rfl rfl (hcmp.test_lt hb₃ hcget) ?_
     by_cases hlt : dec b < dec c
     · simp only [hlt, decide_true, ite_true]
-      step (hI .copy) as m₄ hfr₄ ⟨hpos₄, w, hw, rfl⟩
+      step copy as m₄ hfr₄ ⟨hpos₄, w, hw, rfl⟩
       refine ⟨hpos₄.trans (hpos₃.trans hp), ?_⟩
       apply maxAbsPrefix_next ⟨i, hi⟩ hb0 hdom hatt hw
       rw [← hcd, max_eq_right hlt.le]
@@ -157,5 +160,12 @@ theorem maxAbsValue_meets {M : Machine K} {I : Interp Op Tst K} {dec : K → ℝ
   case exit =>
     rintro m₂ _ ⟨hp, hstate⟩ s₂ hs₂ hbelow
     exact maxAbsPrefix_return (stride := stride) hstate hbelow hl.2 hp (τ.shift m.pos)
+
+/-- The complete scalar model supplies the three instructions used in the maximum scan. -/
+theorem maxAbsValue_meets {M : Machine K} {I : Interp Op Tst K} {dec : K → ℝ}
+    (hI : IsScalar M I) (hcmp : IsCmp dec I)
+    (hneg : ∀ a, dec (M.neg a) = -dec a) (hzero : dec (M.lit 0) = 0) :
+    (maxAbsValue (Op := Op) (Tst := Tst)).Meets I (maxAbsValueSpec dec) :=
+  maxAbsValue_meets_of_primitives (M := M) (hI (.lit 0)) (hI .copy) (hI .neg) hcmp hneg hzero
 
 end NLAlib.Ops

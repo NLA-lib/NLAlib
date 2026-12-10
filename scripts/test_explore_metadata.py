@@ -57,6 +57,16 @@ accuracy = "NLAlib.bound"
         registry.write_text(text)
         result = enrich(self.data, self.root)["operationModels"]
         self.assertEqual(result["members"][signature], ["mul", "qr"])
+        current = 'schema_version = 2\nprofile_groups = [{title = "Dense kernels", profiles = ["dense"]}]\n' + text
+        registry.write_text(current.replace('profiles = ["dense"]', 'profiles = ["dense", "dense"]'))
+        with self.assertRaisesRegex(ValueError, "exactly once"):
+            enrich(self.data, self.root)
+        registry.write_text(current)
+        with self.assertRaisesRegex(ValueError, "profile dense needs a cost accounting convention"):
+            enrich(self.data, self.root)
+        registry.write_text(current.replace("[profiles.dense]", '[profiles.dense]\naccounting = "Price actual shapes."'))
+        self.assertEqual(enrich(self.data, self.root)["operationModels"]["profiles"]["dense"]["accounting"],
+                         "Price actual shapes.")
         registry.write_text(text.replace("kernels.qr", "kernels.svd"))
         with self.assertRaisesRegex(ValueError, "preferred dense kernels differ"):
             enrich(self.data, self.root)

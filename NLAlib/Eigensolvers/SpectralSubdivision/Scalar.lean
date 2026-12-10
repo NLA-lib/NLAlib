@@ -6,8 +6,7 @@ Authors: NLAlib contributors
 module
 
 public import NLAlib.Eigensolvers.SpectralSubdivision.OutputCheck
-public import NLAlib.Matrix.FinitePrecision.GivensPrograms
-public import NLAlib.Matrix.FinitePrecision.GivensCoefficients
+public import NLAlib.Matrix.Factorizations.GivensQR.Routine
 public import NLAlib.Matrix.FinitePrecision.StoredProducts
 public import NLAlib.Ops.Profiles.ScalarInteger
 public import NLAlib.Ops.Link
@@ -46,33 +45,11 @@ def packedMultiply : Stmt O Q :=
   run PairMatrix.copyRoutine [m, n] (T, C)
 }
 
-/-- Eliminate the lower of two adjacent entries and accumulate the adjoint in the full basis. -/
-def eliminatePair [Has CmpTst Q] : Stmt O Q := ops% [m, n, j, k] (T, U, C, S, W) → () {
-  run coefficientsWithScratch []
-    (T[2 * (j * m + k)], T[2 * (j * m + k + 1)], W, C, S);
-  run rotateRowsOn [m, k, j, n - j] (T, C, S, W, T);
-  call (Has.inj (ScalarOp.lit 0)) [] () → (T[2 * (j * m + k + 1)]);
-  call (Has.inj (ScalarOp.lit 0)) [] () → (T[2 * (j * m + k + 1) + 1]);
-  run rotateColumnsOn [m, k, 0, m] (U, C, S, W, U)
-}
+/-- The adjacent Givens elimination used by the scalar subdivision kernels. -/
+abbrev eliminatePair [Has CmpTst Q] : Stmt O Q := GivensQR.eliminatePair
 
-/-- Full QR of a packed rectangular matrix using adjacent complex Givens rotations.
-The full square basis is accumulated even at zero pivots; a zero coefficient pair gives
-the identity rotation. [GolubVanLoan2013, §5.2]. -/
-def fullGivensQR [Has CmpTst Q] : Stmt O Q := ops% [m, n] (A) → (U, R) {
-  let T ← alloc (2 * m * n);
-  let C ← alloc 2;
-  let S ← alloc 2;
-  let W ← alloc 10;
-  run PairMatrix.copyRoutine [m, n] (A, T);
-  run PairMatrix.identityRoutine [m] (U);
-  for j < n {
-    for t < m - (j + 1) {
-      run eliminatePair [m, n, j, m - (t + 2)] (T, U, C, S, W)
-    }
-  };
-  run PairMatrix.copyRoutine [m, n] (T, R)
-}
+/-- The library's full Givens QR routine, linked by the scalar subdivision table. -/
+abbrev fullGivensQR [Has CmpTst Q] : Stmt O Q := GivensQR.program
 
 /-- Solve $XR=B$ for a packed $r$ by $n$ right-hand side and an upper triangular
 factor of order $n$. Stage all rows before writing the output, including when it aliases

@@ -104,8 +104,8 @@ machine `M`, as the scalar row rotation computes them: row $i$ is the computed
 $c\mathbf{H}_{i\cdot} + s\mathbf{H}_{j\cdot}$, row $j$ the computed
 $-\bar s\mathbf{H}_{i\cdot} + \bar c\mathbf{H}_{j\cdot}$ (`NLAlib.linearComplex`,
 conjugation by negation of the words), the other rows are kept. -/
-def machineRowRotation {n : ℕ} (M : Machine ℝ) (i j : Fin n) (c s : ℂ)
-    (H : Matrix (Fin n) (Fin n) ℂ) : Matrix (Fin n) (Fin n) ℂ :=
+def machineRowRotation {n cols : ℕ} (M : Machine ℝ) (i j : Fin n) (c s : ℂ)
+    (H : Matrix (Fin n) (Fin cols) ℂ) : Matrix (Fin n) (Fin cols) ℂ :=
   Matrix.of fun r t => if r = i then linearComplex M c s (H i t) (H j t)
     else if r = j then linearComplex M ⟨M.neg s.re, s.im⟩ ⟨c.re, M.neg c.im⟩ (H i t) (H j t)
     else H r t
@@ -126,18 +126,20 @@ section MachineRotation
 variable {n : ℕ} {M : Machine ℝ} {i j : Fin n} {c s : ℂ} {H : Matrix (Fin n) (Fin n) ℂ}
 
 /-- Row $i$ of the machine row rotation. -/
-theorem machineRowRotation_apply_left (t : Fin n) :
+theorem machineRowRotation_apply_left {cols : ℕ} {H : Matrix (Fin n) (Fin cols) ℂ} (t : Fin cols) :
     machineRowRotation M i j c s H i t = linearComplex M c s (H i t) (H j t) := by
   simp [machineRowRotation]
 
 /-- Row $j$ of the machine row rotation. -/
-theorem machineRowRotation_apply_right (hij : i ≠ j) (t : Fin n) :
+theorem machineRowRotation_apply_right {cols : ℕ} {H : Matrix (Fin n) (Fin cols) ℂ}
+    (hij : i ≠ j) (t : Fin cols) :
     machineRowRotation M i j c s H j t =
       linearComplex M ⟨M.neg s.re, s.im⟩ ⟨c.re, M.neg c.im⟩ (H i t) (H j t) := by
   simp [machineRowRotation, Ne.symm hij]
 
 /-- The machine row rotation keeps the rows other than $i, j$. -/
-theorem machineRowRotation_apply_of_ne {r : Fin n} (hri : r ≠ i) (hrj : r ≠ j) (t : Fin n) :
+theorem machineRowRotation_apply_of_ne {cols : ℕ} {H : Matrix (Fin n) (Fin cols) ℂ}
+    {r : Fin n} (hri : r ≠ i) (hrj : r ≠ j) (t : Fin cols) :
     machineRowRotation M i j c s H r t = H r t := by
   simp [machineRowRotation, hri, hrj]
 
@@ -179,19 +181,20 @@ theorem machineRowRotation_eq (hM : ExactModel id M) (hij : i ≠ j) :
 end MachineRotation
 
 /-- The view of one complex matrix entry in the shared interleaved layout. -/
-def rotationEntry (a : ℕ × ℕ) (n : ℕ) (p : Fin n × Fin n) : ℕ × ℕ :=
+def rotationEntry {cols : ℕ} (a : ℕ × ℕ) (n : ℕ) (p : Fin n × Fin cols) : ℕ × ℕ :=
   (a.1, a.2 + 2 * (p.2 * n + p.1))
 
 /-- The two words belonging to an entry lie inside the full matrix footprint. -/
-private theorem rotationEntry_le (a : ℕ × ℕ) (n : ℕ) (p : Fin n × Fin n) :
+private theorem rotationEntry_le {cols : ℕ} (a : ℕ × ℕ) (n : ℕ) (p : Fin n × Fin cols) :
     Store.inBlock (rotationEntry a n p).1 (rotationEntry a n p).2 2 ≤
-      Store.inBlock a.1 a.2 (2 * (n * n)) := by
+      Store.inBlock a.1 a.2 (2 * (n * cols)) := by
   have h := Idx.add_lt_mul p.2.isLt p.1.isLt
+  rw [Nat.mul_comm cols n] at h
   rintro b j ⟨rfl, hlo, hhi⟩
   refine ⟨rfl, ?_, ?_⟩ <;> dsimp [rotationEntry] at * <;> omega
 
 /-- Different mathematical matrix entries have disjoint stored component pairs. -/
-private theorem rotationEntry_disj {a : ℕ × ℕ} {n : ℕ} {p q : Fin n × Fin n}
+private theorem rotationEntry_disj {a : ℕ × ℕ} {n cols : ℕ} {p q : Fin n × Fin cols}
     (hpq : p ≠ q) :
     Fp.Disj (Store.inBlock (rotationEntry a n p).1 (rotationEntry a n p).2 2)
       (Store.inBlock (rotationEntry a n q).1 (rotationEntry a n q).2 2) := by
@@ -207,16 +210,16 @@ private theorem rotationEntry_get {a : ℕ × ℕ} {z : ℂ} {s : Store ℝ}
   · simpa using Store.get_of_readBlock h (j := 1) (by omega) (0 : ℝ)
 
 /-- The two matrix entries updated by one rotation round. -/
-private def rotationPairRegion {n k : ℕ} (a : ℕ × ℕ)
-    (p q : Fin k → Fin n × Fin n) (j : ℕ) : Fp := if hj : j < k then
+private def rotationPairRegion {n cols k : ℕ} (a : ℕ × ℕ)
+    (p q : Fin k → Fin n × Fin cols) (j : ℕ) : Fp := if hj : j < k then
   Store.inBlock (rotationEntry a n (p ⟨j, hj⟩)).1 (rotationEntry a n (p ⟨j, hj⟩)).2 2 ⊔
   Store.inBlock (rotationEntry a n (q ⟨j, hj⟩)).1 (rotationEntry a n (q ⟨j, hj⟩)).2 2 else ⊥
 
 /-- A prefix of pair updates remains inside the original matrix block. -/
-private theorem rotationPrefix_le {n k : ℕ} (a : ℕ × ℕ)
-    (p q : Fin k → Fin n × Fin n) (i : ℕ) :
+private theorem rotationPrefix_le {n cols k : ℕ} (a : ℕ × ℕ)
+    (p q : Fin k → Fin n × Fin cols) (i : ℕ) :
     Fp.loopPrefix (rotationPairRegion a p q) i ≤
-      Store.inBlock a.1 a.2 (2 * (n * n)) := by
+      Store.inBlock a.1 a.2 (2 * (n * cols)) := by
   rintro b j ⟨l, _, hl⟩
   by_cases hln : l < k
   · simp only [rotationPairRegion, dif_pos hln] at hl
@@ -225,12 +228,12 @@ private theorem rotationPrefix_le {n k : ℕ} (a : ℕ × ℕ)
     exact hl.elim
 
 /-- Earlier pair updates and separate scratch preserve an untouched matrix entry. -/
-private theorem rotationPrefix_read {n k : ℕ} {a : ℕ × ℕ}
-    {p q : Fin k → Fin n × Fin n} {i : ℕ} {scratch : Fp} {s s' : Store ℝ}
-    {H : Matrix (Fin n) (Fin n) ℂ} (hH : HoldsMatrix a H s)
+private theorem rotationPrefix_read {n cols k : ℕ} {a : ℕ × ℕ}
+    {p q : Fin k → Fin n × Fin cols} {i : ℕ} {scratch : Fp} {s s' : Store ℝ}
+    {H : Matrix (Fin n) (Fin cols) ℂ} (hH : HoldsMatrix a H s)
     (hfr : s.EqOff (Fp.loopPrefix (rotationPairRegion a p q) i ⊔ scratch) s')
-    (hs : Fp.Disj scratch (Store.inBlock a.1 a.2 (2 * (n * n))))
-    (r : Fin n × Fin n)
+    (hs : Fp.Disj scratch (Store.inBlock a.1 a.2 (2 * (n * cols))))
+    (r : Fin n × Fin cols)
     (hr : ∀ j : Fin k, j < i → r ≠ p j ∧ r ≠ q j) :
     s'.readBlock (rotationEntry a n r).1 (rotationEntry a n r).2 2 =
       some [(H r.1 r.2).re, (H r.1 r.2).im] := by
@@ -246,10 +249,10 @@ private theorem rotationPrefix_read {n k : ℕ} {a : ℕ × ℕ}
     exact hx.elim
 
 /-- Matrix and scratch separation preserves a coefficient pair throughout the loop. -/
-private theorem rotationPrefix_coefficient {n k : ℕ} {a c : ℕ × ℕ}
-    {p q : Fin k → Fin n × Fin n} {i : ℕ} {scratch : Fp} {s s' : Store ℝ} {z : ℂ}
+private theorem rotationPrefix_coefficient {n cols k : ℕ} {a c : ℕ × ℕ}
+    {p q : Fin k → Fin n × Fin cols} {i : ℕ} {scratch : Fp} {s s' : Store ℝ} {z : ℂ}
     (hfr : s.EqOff (Fp.loopPrefix (rotationPairRegion a p q) i ⊔ scratch) s')
-    (hc : Fp.Disj (Store.inBlock a.1 a.2 (2 * (n * n))) (Store.inBlock c.1 c.2 2))
+    (hc : Fp.Disj (Store.inBlock a.1 a.2 (2 * (n * cols))) (Store.inBlock c.1 c.2 2))
     (hs : Fp.Disj scratch (Store.inBlock c.1 c.2 2))
     (hr : s.readBlock c.1 c.2 2 = some [z.re, z.im]) :
     s'.readBlock c.1 c.2 2 = some [z.re, z.im] :=
@@ -271,14 +274,14 @@ private theorem rotationPair_reads {m : Mem ℝ} {x y : ℕ × ℕ} {u v : ℂ}
   exact ⟨hx, hz⟩
 
 /-- The matrix, coefficients and capacities needed by one pair kernel survive its prefix. -/
-private theorem rotationLoop_inputs {n k : ℕ} {a c s t : ℕ × ℕ}
-    {p q : Fin k → Fin n × Fin n} {i : Fin k} {m m' : Mem ℝ}
-    {H : Matrix (Fin n) (Fin n) ℂ} {cv sv : ℂ}
+private theorem rotationLoop_inputs {n cols k : ℕ} {a c s t : ℕ × ℕ}
+    {p q : Fin k → Fin n × Fin cols} {i : Fin k} {m m' : Mem ℝ}
+    {H : Matrix (Fin n) (Fin cols) ℂ} {cv sv : ℂ}
     (hH : HoldsMatrix a H m.store)
     (hc : m.store.readBlock c.1 c.2 2 = some [cv.re, cv.im])
     (hs : m.store.readBlock s.1 s.2 2 = some [sv.re, sv.im])
-    (hca : Fp.Disj (Store.inBlock a.1 a.2 (2 * (n * n))) (Store.inBlock c.1 c.2 2))
-    (hsa : Fp.Disj (Store.inBlock a.1 a.2 (2 * (n * n))) (Store.inBlock s.1 s.2 2))
+    (hca : Fp.Disj (Store.inBlock a.1 a.2 (2 * (n * cols))) (Store.inBlock c.1 c.2 2))
+    (hsa : Fp.Disj (Store.inBlock a.1 a.2 (2 * (n * cols))) (Store.inBlock s.1 s.2 2))
     (hta : t.1 ≠ a.1) (htc : t.1 ≠ c.1) (hts : t.1 ≠ s.1)
     (ht : t.2 + 10 ≤ m.store.len t.1)
     (hd : ∀ j : Fin k, j < i →
@@ -299,7 +302,7 @@ private theorem rotationLoop_inputs {n k : ℕ} {a c s t : ℕ × ℕ}
   have hts' := Fp.disj_inBlock_of_ne (o := t.2) (n := 10)
     (o' := s.2) (n' := 2) hts
   have hta' := Fp.disj_inBlock_of_ne (o := t.2) (n := 10)
-    (o' := a.2) (n' := 2 * (n * n)) hta
+    (o' := a.2) (n' := 2 * (n * cols)) hta
   have hx := rotationPrefix_read hH hfr hta' (p i) (fun j hj =>
     ⟨(hd j hj).1, (hd j hj).2.1⟩)
   have hy := rotationPrefix_read hH hfr hta' (q i) (fun j hj =>
@@ -335,12 +338,12 @@ actual prefix frame, while unchanged entries are retained by that same frame.
 A step in the proof of `rotateRowsWithScratch_writes_word`,
 `rotateColumnsWithScratch_writes_word`. -/
 private theorem rotationLoop_writes {I : Interp Op Tst ℝ} {τ : Tape ℝ} {m : Mem ℝ}
-    {ρ : Env} {bound : IExp} {body : Stmt Op Tst} {n k : ℕ} {a : ℕ × ℕ}
-    {H G : Matrix (Fin n) (Fin n) ℂ} (p q : Fin k → Fin n × Fin n)
+    {ρ : Env} {bound : IExp} {body : Stmt Op Tst} {n cols k : ℕ} {a : ℕ × ℕ}
+    {H G : Matrix (Fin n) (Fin cols) ℂ} (p q : Fin k → Fin n × Fin cols)
     (scratch : Fp) (hH : HoldsMatrix a H m.store)
     (hn : bound.eval ρ.idx = some k)
     (hd : ∀ i j, i ≠ j → p i ≠ p j ∧ p i ≠ q j ∧ q i ≠ p j ∧ q i ≠ q j)
-    (hs : Fp.Disj scratch (Store.inBlock a.1 a.2 (2 * (n * n))))
+    (hs : Fp.Disj scratch (Store.inBlock a.1 a.2 (2 * (n * cols))))
     (hkeep : ∀ r c, (∀ i, (r, c) ≠ p i ∧ (r, c) ≠ q i) → G r c = H r c)
     (hstep : ∀ (i : Fin k) (m' : Mem ℝ),
       m.store.EqOff (Fp.loopPrefix (rotationPairRegion a p q) i ⊔ scratch) m'.store →
@@ -353,7 +356,7 @@ private theorem rotationLoop_writes {I : Interp Op Tst ℝ} {τ : Tape ℝ} {m :
           m''.store.readBlock (rotationEntry a n (q i)).1 (rotationEntry a n (q i)).2 2 =
             some [(G (q i).1 (q i).2).re, (G (q i).1 (q i).2).im]) m') :
     Writes .total I τ (.loop bound body) ρ
-      (Store.inBlock a.1 a.2 (2 * (n * n)) ⊔ scratch)
+      (Store.inBlock a.1 a.2 (2 * (n * cols)) ⊔ scratch)
       (fun m' => m'.pos = m.pos ∧ HoldsMatrix a G m'.store) m := by
   classical
   let region := rotationPairRegion a p q
@@ -363,7 +366,7 @@ private theorem rotationLoop_writes {I : Interp Op Tst ℝ} {τ : Tape ℝ} {m :
     s.readBlock (rotationEntry a n (q ⟨j, hj⟩)).1 (rotationEntry a n (q ⟨j, hj⟩)).2 2 =
       some [(G (q ⟨j, hj⟩).1 (q ⟨j, hj⟩).2).re, (G (q ⟨j, hj⟩).1 (q ⟨j, hj⟩).2).im]
     else True
-  have hsub (j : ℕ) (hj : j < k) : region j ≤ Store.inBlock a.1 a.2 (2 * (n * n)) := by
+  have hsub (j : ℕ) (hj : j < k) : region j ≤ Store.inBlock a.1 a.2 (2 * (n * cols)) := by
     simp only [region, rotationPairRegion, dif_pos hj]
     exact sup_le (rotationEntry_le a n _) (rotationEntry_le a n _)
   have hloop := writes_loop_disjoint_prefix_scratch (I := I) (τ := τ) (m := m)
@@ -375,7 +378,7 @@ private theorem rotationLoop_writes {I : Interp Op Tst ℝ} {τ : Tape ℝ} {m :
   · refine hloop.mono (sup_le ?_ le_sup_right) fun m' hfr ⟨hp, hr⟩ => ⟨hp, ?_⟩
     · rintro b x ⟨i, hi, hx⟩
       exact Or.inl (hsub i hi b x hx)
-    have hentry (r c : Fin n) :
+    have hentry (r : Fin n) (c : Fin cols) :
         m'.store.readBlock (rotationEntry a n (r, c)).1
           (rotationEntry a n (r, c)).2 2 = some [(G r c).re, (G r c).im] := by
       by_cases he : ∃ i, (r, c) = p i ∨ (r, c) = q i
@@ -413,7 +416,7 @@ private theorem rotationLoop_writes {I : Interp Op Tst ℝ} {τ : Tape ℝ} {m :
   · simpa only [region, rotationPairRegion, result, dif_pos hi] using hstep ⟨i, hi⟩ m' hfr
 
 /-- All row rounds touch different pairs because their column coordinates differ. -/
-private theorem rotationRows_disjoint {n : ℕ} (r t : Fin n) (i j : Fin n) (hij : i ≠ j) :
+private theorem rotationRows_disjoint {n cols : ℕ} (r t : Fin n) (i j : Fin cols) (hij : i ≠ j) :
     (r, i) ≠ (r, j) ∧ (r, i) ≠ (t, j) ∧ (t, i) ≠ (r, j) ∧ (t, i) ≠ (t, j) :=
   ⟨fun h => hij (congrArg Prod.snd h), fun h => hij (congrArg Prod.snd h),
     fun h => hij (congrArg Prod.snd h), fun h => hij (congrArg Prod.snd h)⟩
@@ -618,8 +621,8 @@ theorem rotateColumnsWithScratch_writes {M : Machine ℝ} {I : Interp Op Tst ℝ
 
 /-- The machine row rotation (`NLAlib.machineRowRotation`) on the columns
 $j_0, \dots, j_0 + n_c - 1$ only; the other columns are kept. -/
-def machineRowRotationOn {n : ℕ} (M : Machine ℝ) (i j : Fin n) (c s : ℂ) (j0 nc : ℕ)
-    (H : Matrix (Fin n) (Fin n) ℂ) : Matrix (Fin n) (Fin n) ℂ :=
+def machineRowRotationOn {n cols : ℕ} (M : Machine ℝ) (i j : Fin n) (c s : ℂ) (j0 nc : ℕ)
+    (H : Matrix (Fin n) (Fin cols) ℂ) : Matrix (Fin n) (Fin cols) ℂ :=
   Matrix.of fun r t => if j0 ≤ (t : ℕ) ∧ (t : ℕ) < j0 + nc then machineRowRotation M i j c s H r t
     else H r t
 
@@ -636,22 +639,22 @@ store `NLAlib.machineRowRotationOn`, on any machine; the conditions are those of
 Shared by the trees of `NLAlib.givensReplayWith`, `NLAlib.givensReplayRows`. -/
 theorem rotateRowsOn_writes_word {M : Machine ℝ} {I : Interp Op Tst ℝ}
     (hS : IsScalar M I) {τ : Tape ℝ} {m : Mem ℝ}
-    {n k j0 nc : ℕ} {a c s t : ℕ × ℕ} {H : Matrix (Fin n) (Fin n) ℂ} {cv sv : ℂ}
-    (hk : k + 1 < n) (hj : j0 + nc ≤ n) (hH : HoldsMatrix a H m.store)
+    {n cols k j0 nc : ℕ} {a c s t : ℕ × ℕ} {H : Matrix (Fin n) (Fin cols) ℂ} {cv sv : ℂ}
+    (hk : k + 1 < n) (hj : j0 + nc ≤ cols) (hH : HoldsMatrix a H m.store)
     (hc : m.store.readBlock c.1 c.2 2 = some [cv.re, cv.im])
     (hs : m.store.readBlock s.1 s.2 2 = some [sv.re, sv.im])
-    (hca : Fp.Disj (Store.inBlock a.1 a.2 (2 * (n * n))) (Store.inBlock c.1 c.2 2))
-    (hsa : Fp.Disj (Store.inBlock a.1 a.2 (2 * (n * n))) (Store.inBlock s.1 s.2 2))
+    (hca : Fp.Disj (Store.inBlock a.1 a.2 (2 * (n * cols))) (Store.inBlock c.1 c.2 2))
+    (hsa : Fp.Disj (Store.inBlock a.1 a.2 (2 * (n * cols))) (Store.inBlock s.1 s.2 2))
     (hta : t.1 ≠ a.1) (htc : t.1 ≠ c.1) (hts : t.1 ≠ s.1)
     (ht : t.2 + 10 ≤ m.store.len t.1) :
     Writes .total I τ rotateRowsOn (Env.frame [n, k, j0, nc] [a, c, s, t, a])
-      (Store.inBlock a.1 a.2 (2 * (n * n)) ⊔ Store.inBlock t.1 t.2 10)
+      (Store.inBlock a.1 a.2 (2 * (n * cols)) ⊔ Store.inBlock t.1 t.2 10)
       (fun m' => m'.pos = m.pos ∧ HoldsMatrix a
         (machineRowRotationOn M (⟨k, by omega⟩ : Fin n) ⟨k + 1, hk⟩ cv sv j0 nc H) m'.store) m := by
   let r : Fin n := ⟨k, by omega⟩
   let r' : Fin n := ⟨k + 1, hk⟩
   have hrr : r ≠ r' := by intro h; have := congrArg Fin.val h; dsimp [r, r'] at this; omega
-  let col : Fin nc → Fin n := fun j => ⟨j0 + j, by omega⟩
+  let col : Fin nc → Fin cols := fun j => ⟨j0 + j, by omega⟩
   have hcol : ∀ i j : Fin nc, i ≠ j → col i ≠ col j := fun i j hij h =>
     hij (Fin.ext (by have := congrArg Fin.val h; simp [col] at this; omega))
   change Writes .total I τ (.loop _ _) _ _ _ m
@@ -688,7 +691,7 @@ theorem rotateRowsOn_writes_word {M : Machine ℝ} {I : Interp Op Tst ℝ}
       exact le_rfl
     · intro m'' _ hp
       refine ⟨hp.1, ?_⟩
-      have hin : j0 ≤ ((col j : Fin n) : ℕ) ∧ ((col j : Fin n) : ℕ) < j0 + nc := by
+      have hin : j0 ≤ ((col j : Fin cols) : ℕ) ∧ ((col j : Fin cols) : ℕ) < j0 + nc := by
         simp [col]
       dsimp only [r, r'] at hp hrr ⊢
       simpa only [machineRowRotationOn, Matrix.of_apply, if_pos hin,

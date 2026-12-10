@@ -435,12 +435,30 @@ def IsRoundedColRotation (η : ℝ) (i j : Fin n) (c s : ℂ) (A A' : Matrix m (
     ∀ r, Real.sqrt (‖A' r i - (A * (givens i j c s)ᴴ) r i‖ ^ 2 +
       ‖A' r j - (A * (givens i j c s)ᴴ) r j‖ ^ 2) ≤ η * Real.sqrt (‖A r i‖ ^ 2 + ‖A r j‖ ^ 2)
 
+/-- Writing an exact zero at the eliminated pivot preserves the row rotation error bound.
+The exact reference rotation annihilates that pivot, including the zero-pivot case. -/
+theorem IsRoundedRowRotation.zero_eliminated [DecidableEq m] {η : ℝ} {i j : Fin n}
+    {c s : ℂ} {A A' : Matrix (Fin n) m ℂ} (h : IsRoundedRowRotation η i j c s A A')
+    (col : m) (hij : i ≠ j) (hz : (givens i j c s * A) j col = 0) :
+    IsRoundedRowRotation η i j c s A
+      (Matrix.of fun r k => if r = j ∧ k = col then 0 else A' r k) := by
+  constructor
+  · intro r k hri hrj
+    simpa [hrj] using h.1 r k hri hrj
+  · intro k
+    by_cases hk : k = col
+    · subst k
+      apply le_trans _ (h.2 col)
+      apply Real.sqrt_le_sqrt
+      simp [hij, hz]
+    · simpa [hij, hk] using h.2 k
+
 /-- **A rotation of two rows computed pairwise has Frobenius-norm error
 $2\eta\|\mathbf{A}\|_2$**: the error is supported on two rows, its Frobenius norm is at most
 $\eta$ times the Frobenius norm of those rows, which is at most $\sqrt 2\,\|\mathbf{A}\|_2$.
 [Higham2002, Lemma 19.8]. -/
-theorem IsRoundedRowRotation.frobNorm_sub_le {η : ℝ} {i j : Fin n} {c s : ℂ}
-    {A A' : Matrix (Fin n) (Fin n) ℂ} (h : IsRoundedRowRotation η i j c s A A') (hη : 0 ≤ η) :
+theorem IsRoundedRowRotation.frobNorm_sub_le [Fintype m] {η : ℝ} {i j : Fin n} {c s : ℂ}
+    {A A' : Matrix (Fin n) m ℂ} (h : IsRoundedRowRotation η i j c s A A') (hη : 0 ≤ η) :
     frobNorm (A' - givens i j c s * A) ≤ 2 * η * specNorm A := by
   obtain ⟨hout, hcol⟩ := h
   have hrow : ∀ r : Fin n, ∑ k, ‖A r k‖ ^ 2 ≤ specNorm A ^ 2 := by
@@ -488,15 +506,15 @@ theorem IsRoundedRowRotation.frobNorm_sub_le {η : ℝ} {i j : Fin n} {c s : ℂ
 
 /-- **A rotation of two rows computed pairwise has spectral-norm error $2\eta\|\mathbf{A}\|_2$**
 (`NLAlib.IsRoundedRowRotation.frobNorm_sub_le`). [Higham2002, Lemma 19.8]. -/
-theorem IsRoundedRowRotation.specNorm_sub_le {η : ℝ} {i j : Fin n} {c s : ℂ}
-    {A A' : Matrix (Fin n) (Fin n) ℂ} (h : IsRoundedRowRotation η i j c s A A') (hη : 0 ≤ η) :
+theorem IsRoundedRowRotation.specNorm_sub_le [Fintype m] {η : ℝ} {i j : Fin n} {c s : ℂ}
+    {A A' : Matrix (Fin n) m ℂ} (h : IsRoundedRowRotation η i j c s A A') (hη : 0 ≤ η) :
     specNorm (A' - givens i j c s * A) ≤ 2 * η * specNorm A :=
   (specNorm_le_frobNorm _).trans (h.frobNorm_sub_le hη)
 
 /-- **A rotation of two columns computed pairwise has spectral-norm error
 $2\eta\|\mathbf{A}\|_2$.** [Higham2002, Lemma 19.8]. -/
-theorem IsRoundedColRotation.specNorm_sub_le {η : ℝ} {i j : Fin n} {c s : ℂ}
-    {A A' : Matrix (Fin n) (Fin n) ℂ} (h : IsRoundedColRotation η i j c s A A') (hη : 0 ≤ η) :
+theorem IsRoundedColRotation.specNorm_sub_le [Fintype m] {η : ℝ} {i j : Fin n} {c s : ℂ}
+    {A A' : Matrix m (Fin n) ℂ} (h : IsRoundedColRotation η i j c s A A') (hη : 0 ≤ η) :
     specNorm (A' - A * (givens i j c s)ᴴ) ≤ 2 * η * specNorm A := by
   have hG : ∀ r k, (givens i j c s * Aᴴ) r k = star ((A * (givens i j c s)ᴴ) k r) := by
     intro r k

@@ -65,7 +65,7 @@ $0 \le \boldsymbol{u} \le 1/100$, rotating the rows $i \ne j$ of $\mathbf{Z}$ by
 computed from $(p, q)$ is within $12\boldsymbol{u}$, per column pair, of the exact Givens rotation
 of $(p, q)$. [Higham2002, Lemma 19.8]. -/
 theorem isRoundedRowRotation_machineRowRotation (hM : StdModel u id M) (hu : 0 ≤ u)
-    (hu' : u ≤ 1 / 100) (hij : i ≠ j) (p q : ℂ) (Z : Matrix (Fin n) (Fin n) ℂ) :
+    (hu' : u ≤ 1 / 100) (hij : i ≠ j) (p q : ℂ) {cols : ℕ} (Z : Matrix (Fin n) (Fin cols) ℂ) :
     IsRoundedRowRotation (12 * u) i j (givensCoeffs p q).1 (givensCoeffs p q).2 Z
       (machineRowRotation M i j (roundedGivensCoeffs M p q).1 (roundedGivensCoeffs M p q).2 Z) := by
   obtain ⟨h1, h2⟩ := hM.norm_roundedGivensCoeffs_sub_le hu hu' p q

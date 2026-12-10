@@ -148,7 +148,8 @@ private theorem sum_caps (n k p : ℕ) :
     change (_ + r ^ (p + 2)) * (k + 1 + 1) * (k + 1) ≤ _
     nlinarith only [Nat.mul_le_mul_right (k + 2) ih, hstep, hc]
 
-private theorem sum_caps_le (n p : ℕ) :
+/-- The sum of powers of the ranked block caps is bounded independently of the number of cuts. -/
+theorem sum_rank_caps_le (n p : ℕ) :
     (∑ i ∈ Finset.range n, (n / (i + 1)) ^ (p + 2)) ≤ 2 * n ^ (p + 2) := by
   apply Nat.le_of_mul_le_mul_right (c := n + 1) _ (by omega)
   exact (sum_caps n n p).trans (Nat.mul_le_mul_left _ (by omega))
@@ -192,7 +193,7 @@ private theorem level_cost_aux (v : Tree) (n a c x y z u f b : ℕ)
   simp only [W, w, q, unitModel, Dense.resources] at hs
   have hlin : (∑ i ∈ Finset.range n, n / (i + 1)) ≤ n * n := by
     simpa using (Finset.sum_le_sum (s := Finset.range n) fun i _ => Nat.div_le_self n (i + 1))
-  have hsq := sum_caps_le n 0
+  have hsq := sum_rank_caps_le n 0
   norm_num only at hsq
   grw [hs, hlin, hsq]
   unfold levelBound

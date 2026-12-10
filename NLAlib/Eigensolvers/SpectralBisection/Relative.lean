@@ -75,7 +75,8 @@ noncomputable def relativeBisection (d : Fin 3 → ℕ) (I : Interp DenseOp (Cmp
     (fun C => bisectionWithRadius d I resources τ C 1 (bisectionTolerance (d 0) δ) β)
     (fun α out => (out.1,fun i => α * out.2 i))
 
-private theorem load_hermitian {N : ℕ} {A : Matrix (Fin N) (Fin N) ℂ} (hA : A.IsHermitian)
+/-- An odd componentwise rounding map preserves Hermitian symmetry. -/
+theorem load_hermitian {N : ℕ} {A : Matrix (Fin N) (Fin N) ℂ} (hA : A.IsHermitian)
     {round : ℝ → ℝ} (odd : ∀ x, round (-x) = -round x) : (load round A).IsHermitian := by
   apply Matrix.IsHermitian.ext
   intro i j
@@ -202,12 +203,12 @@ theorem relativeBisection_success
     (hGaussianRange : (Set.range roundGaussian).Countable)
     (hMuM : Monotone muM) (hMuQ : Monotone muQ)
     (hMuM0 : 0 ≤ muM 0) (hMuQ0 : 0 ≤ muQ 0) (hCN : 0 ≤ cN)
-    (round : ℝ → ℝ) (odd : ∀ y, round (-y) = -round y)
+    (round : ℝ → ℝ)
     (hm : StdModel u id M) (hu : 0 ≤ u) (err : ∀ y, |round y - y| ≤ u * |y|)
     (A : Matrix (Fin (d 0)) (Fin (d 0)) ℂ) (hA : A.IsHermitian)
     {δ : ℚ} (hδ : 0 < δ) (small : δ ≤ 1)
     (normPrec : (2 * (d 0 : ℝ) ^ 2 + 2) * u ≤ 1 / 2)
-    (loadPrec : 2 * d 0 * u ≤ (δ : ℝ) / 2)
+    (input : load round A = A ∨ ((∀ y, round (-y) = -round y) ∧ 2 * d 0 * u ≤ (δ : ℝ) / 2))
     {p β : ℝ} (hp : 0 < p) (hpMax : p ≤ 1)
     (hDepth : bisectionDepth (bisectionTolerance (d 0) δ) ≤ d 1) (hBeta : 0 < β)
     (hBetaMax : β ≤ ((d 1 : ℝ) - 1) ^ 2 * (bisectionTolerance (d 0) δ) * √p /
@@ -250,7 +251,11 @@ theorem relativeBisection_success
   have ed : ε ≤ (δ : ℝ) := et.trans (by exact_mod_cast tolerance_le N hδ.le)
   have scalar := (Dense.laws_functionalModel M id (EntryCodec.pair ℝ) mm qr resources d
     (unitRadiusInput d A ε β) I (hI _)).1
-  obtain ⟨α,sc,zero,low,budget⟩ := prepare A round hm scalar hu err hδ small normPrec loadPrec
+  have hB : B.IsHermitian := input.elim
+    (fun fixed => by simpa only [B, fixed] using hA)
+    (fun h => load_hermitian hA h.1)
+  obtain ⟨α,sc,zero,low,budget⟩ := prepare A round hm scalar hu err hδ small normPrec
+    (input.imp_right And.right)
   have := hTape.isProbabilityMeasure
   by_cases z : α = 0
   · apply le_trans (b := P.real Set.univ) ?_ (measureReal_mono fun ω _ => ?_)
@@ -263,7 +268,7 @@ theorem relativeBisection_success
     let C := normalized α B
     have good := bisectionWithRadius_success M mm qr matrixWork matrixWorkspace T d hLit hN
       hT hadd hMatrix roundUnif roundGaussian hAcc hUnif hGaussian hUnifRange hGaussianRange
-      hMuM hMuQ hMuM0 hMuQ0 hCN C (normalized_hermitian (load_hermitian hA odd) α)
+      hMuM hMuQ hMuM0 hMuQ0 hCN C (normalized_hermitian hB α)
       1 (by norm_num) (normalized_le_one ha B low) ep (min_le_right _ _) hp hpMax hDepth hBeta
       hBetaMax hSteps hSign hStop hDeflate hFuel hFloorNonneg (by simpa using hFloor)
       (by simpa using hBound) I (hI _) hTape hStream

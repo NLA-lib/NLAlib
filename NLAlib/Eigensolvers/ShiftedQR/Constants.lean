@@ -6,7 +6,7 @@ Authors: NLAlib contributors
 module
 
 public import NLAlib.Eigensolvers.ShiftedQR.StorageNorm
-public import NLAlib.Ops.Blas.Power
+public import NLAlib.Ops.Scalar.Power
 public import NLAlib.Ops.Blas.MapCorrect
 public import NLAlib.Ops.Logic.ScalarOutput
 public import NLAlib.Ops.Logic.SpatialScalar

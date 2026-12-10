@@ -7,6 +7,7 @@ module
 
 public import NLAlib.Eigensolvers.SpectralSubdivision.Guarantee
 public import NLAlib.Eigensolvers.FrobeniusScaling
+public import NLAlib.Matrix.FinitePrecision.DenseRelative
 
 /-!
 # Relative backward error for spectral subdivision
@@ -151,9 +152,9 @@ theorem schurWithRadius_success {W Ωs : Type} [Countable W] [MeasurableSpace Ω
     (mm : MatMulMap (ℝ × ℝ)) (qr : QRMap (ℝ × ℝ)) (solve : RightUpperSolve ℝ (ℝ × ℝ))
     {u Ω : ℝ} {price : ℕ → ℝ} (hm : StdModel u id M) (one : M.lit 1 = 1)
     (half : M.lit (1 / 2) = 1 / 2) (hu : 0 ≤ u) (err : ∀ y, |decode (round y) - y| ≤ u * |y|)
-    (hmul : IsMatMulErr (decodeComplex id) u 0 Ω price mm)
-    (hqr : IsQRErr (decodeComplex id) u 0 Ω price qr)
-    (htr : IsTrsmErr (decodeComplex id) (fun f => f = 0) u 0 Ω price solve)
+    (hmul : DenseRelative.mul (decodeComplex id) u Ω price mm)
+    (hqr : DenseRelative.qr (decodeComplex id) u Ω price qr)
+    (htr : DenseRelative.trsm (decodeComplex id) (fun f => f = 0) u Ω price solve)
     (work workspace : MatrixOp → List ℕ → ℕ) {n : ℕ} (exactN : IsExactNatLit id M (n + 1))
     (A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ)
     (R : ℝ) (hR : 0 < R) (radius : specNorm A ≤ R)
@@ -214,9 +215,9 @@ theorem relativeSchur_success {W Ωs : Type} [Countable W] [MeasurableSpace Ωs]
     (mm : MatMulMap (ℝ × ℝ)) (qr : QRMap (ℝ × ℝ)) (solve : RightUpperSolve ℝ (ℝ × ℝ))
     {u Ω : ℝ} {price : ℕ → ℝ} (hm : StdModel u id M) (one : M.lit 1 = 1)
     (half : M.lit (1 / 2) = 1 / 2) (hu : 0 ≤ u) (err : ∀ y, |decode (round y) - y| ≤ u * |y|)
-    (hmul : IsMatMulErr (decodeComplex id) u 0 Ω price mm)
-    (hqr : IsQRErr (decodeComplex id) u 0 Ω price qr)
-    (htr : IsTrsmErr (decodeComplex id) (fun f => f = 0) u 0 Ω price solve)
+    (hmul : DenseRelative.mul (decodeComplex id) u Ω price mm)
+    (hqr : DenseRelative.qr (decodeComplex id) u Ω price qr)
+    (htr : DenseRelative.trsm (decodeComplex id) (fun f => f = 0) u Ω price solve)
     (work workspace : MatrixOp → List ℕ → ℕ) {n : ℕ} (exactN : IsExactNatLit id M (n + 1))
     (A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ)
     {δ p : ℚ} (hδ : 0 < δ) (hδ' : δ < 1 / 2) (hp : 0 < p) (hp' : p < 1 / 2) :
@@ -239,7 +240,7 @@ theorem relativeSchur_success {W Ωs : Type} [Countable W] [MeasurableSpace Ωs]
     (show (ε : ℝ) ≤ δ by exact_mod_cast ed) prec hu
   obtain ⟨α,sc,zero,low,budget⟩ := prepare A (decode ∘ round) hm
     (denseInterp_contracts M id (EntryCodec.pair ℝ) mm qr solve).1 hu err hδ (by linarith)
-    normPrec loadPrec
+    normPrec (Or.inr loadPrec)
   change scale I (load (decode ∘ round) A) = some α at sc
   have := ht.isProbabilityMeasure
   by_cases z : α = 0

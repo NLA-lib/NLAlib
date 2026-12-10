@@ -1,3 +1,4 @@
+import NLAlibTools.BinaryBisectionSmoke
 import NLAlibTools.Blas.GemmAccuracy
 import NLAlibTools.Blas.GemmBound
 import NLAlibTools.Blas.GemmExecution

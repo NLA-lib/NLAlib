@@ -1,48 +1,192 @@
 # Preferred, reusable contracts for Ops theorems. A registry entry does not add a
 # hypothesis to a theorem. Each source names a declaration in this library snapshot.
-schema_version = 1
+schema_version = 4
 
-[profiles.scalar-index]
+# Display groups describe the primitive interface. A theorem supplies the actual
+# access, arithmetic and resource hypotheses for its program.
+[[profile_groups]]
+title = "Real arithmetic"
+profiles = ["exact-real", "rounded-real"]
+
+[[profile_groups]]
+title = "Dense operations and factorizations"
+profiles = ["dense-level-two", "dense-products", "dense-factorizations", "dense-spectral-oracles"]
+
+[[profile_groups]]
+title = "Optional elementary operations"
+profiles = ["real-log", "real-exp"]
+
+[[profile_groups]]
+title = "Dense matrix kernels"
+profiles = ["dense-exact", "dense-relative"]
+
+[[profile_groups]]
+title = "Vector and matrix–vector operations"
+profiles = ["exact-blas", "blas", "pairwise-blas", "exact-matvec-oracle", "matvec-oracle", "stored-matvec"]
+
+[[profile_groups]]
+title = "Scalar instructions"
+profiles = ["scalar-index-exact", "scalar-index-relative", "scalar-only"]
+
+[profiles.exact-real]
+title = "Exact real arithmetic"
+summary = "Cells store real numbers. Arithmetic returns the exact result."
+meaning = "Cells store real numbers. Each arithmetic call returns the exact mathematical result on its stated domain."
+accuracy_parameters = "Cells store real numbers. Each arithmetic call returns the exact mathematical result on its stated domain."
+imports = []
+contracts = { "NLAlib.Ops.ScalarOp" = "exact-standard", "NLAlib.Ops.CmpTst" = "compare" }
+prices = { "NLAlib.Ops.ScalarOp" = "unit", "NLAlib.Ops.CmpTst" = "unit" }
+operations = ["NLAlib.Ops.ScalarOp"]
+queries = ["NLAlib.Ops.CmpTst"]
+sources = ["NLAlib.Ops.RoundedScalarBlas.model", "NLAlib.Ops.exactMachine", "NLAlib.Ops.exactModel_exactMachine"]
+accounting = "One op per scalar operation, comparison or bookkeeping instruction."
+
+[profiles.rounded-real]
+title = "Adversarial relative real arithmetic"
+summary = "Cells store real numbers. Each arithmetic call satisfies a relative-error bound."
+meaning = "Cells store real numbers. For an exact scalar target $t$, the stored result $z$ satisfies $|z-t|\\le u|t|$, where $u\\ge0$ is unit roundoff. The machine supplies the operation functions."
+accuracy_parameters = "Cells store real numbers. For an exact scalar target $t$, the stored result $z$ satisfies $|z-t|\\le u|t|$, where $u\\ge0$ is unit roundoff. The machine supplies the operation functions."
+imports = []
+contracts = { "NLAlib.Ops.ScalarOp" = "standard", "NLAlib.Ops.CmpTst" = "compare" }
+prices = { "NLAlib.Ops.ScalarOp" = "unit", "NLAlib.Ops.CmpTst" = "unit" }
+operations = ["NLAlib.Ops.ScalarOp"]
+queries = ["NLAlib.Ops.CmpTst"]
+sources = ["NLAlib.Ops.RoundedScalarBlas.model", "NLAlib.Ops.StdModel"]
+accounting = "One op per scalar operation, comparison or bookkeeping instruction."
+
+[profiles.scalar-index-exact]
+prices = { "NLAlib.Ops.ScalarOp" = "unit", "NLAlib.Ops.IndexOp" = "unit", "NLAlib.Ops.CmpTst" = "unit", "NLAlib.Ops.IdxTst" = "unit" }
+contracts = { "NLAlib.Ops.ScalarOp" = "exact-standard", "NLAlib.Ops.IndexOp" = "machine-index", "NLAlib.Ops.CmpTst" = "compare", "NLAlib.Ops.IdxTst" = "index-query" }
+imports = ["exact-real"]
+summary = "Exact scalar arithmetic with stored indices and bounded index queries."
+accuracy_parameters = "Exact scalar arithmetic with stored indices and bounded index queries. Take the exact real machine."
+accounting = "One op per scalar operation, stored index operation, query or bookkeeping instruction. Linked routines contribute their executed instructions."
 operations = ["NLAlib.Ops.ScalarOp", "NLAlib.Ops.IndexOp"]
 queries = ["NLAlib.Ops.CmpTst", "NLAlib.Ops.IdxTst"]
 title = "Scalar arithmetic with indices"
-meaning = "Scalar word arithmetic, comparisons, stored index operations and bounded index queries. The theorem specifies the numerical machine and its rounding laws."
-sources = ["NLAlib.Ops.ScalarIndex.model", "NLAlib.Ops.ScalarIndex.Operation", "NLAlib.Ops.ScalarInteger.Profile"]
-
+meaning = "Exact scalar arithmetic with stored indices and bounded index queries."
+sources = ["NLAlib.Ops.exactMachine", "NLAlib.Ops.ScalarIndex.model", "NLAlib.Ops.ScalarIndex.resources", "NLAlib.Ops.ScalarIndex.Operation", "NLAlib.Ops.ScalarInteger.Profile"]
+[profiles.scalar-index-relative]
+prices = { "NLAlib.Ops.ScalarOp" = "unit", "NLAlib.Ops.IndexOp" = "unit", "NLAlib.Ops.CmpTst" = "unit", "NLAlib.Ops.IdxTst" = "unit" }
+contracts = { "NLAlib.Ops.ScalarOp" = "standard", "NLAlib.Ops.IndexOp" = "machine-index", "NLAlib.Ops.CmpTst" = "compare", "NLAlib.Ops.IdxTst" = "index-query" }
+imports = ["rounded-real"]
+summary = "Scalar arithmetic with adversarial relative error, stored indices and bounded index queries."
+accuracy_parameters = "Scalar arithmetic with adversarial relative error, stored indices and bounded index queries. The supplied machine must satisfy the standard relative-error law with parameter $u$."
+accounting = "One op per scalar operation, stored index operation, query or bookkeeping instruction. Linked routines contribute their executed instructions."
+operations = ["NLAlib.Ops.ScalarOp", "NLAlib.Ops.IndexOp"]
+queries = ["NLAlib.Ops.CmpTst", "NLAlib.Ops.IdxTst"]
+title = "Scalar arithmetic with indices"
+meaning = "Scalar arithmetic with adversarial relative error, stored indices and bounded index queries."
+sources = ["NLAlib.Ops.StdModel", "NLAlib.Ops.ScalarIndex.model", "NLAlib.Ops.ScalarIndex.resources", "NLAlib.Ops.ScalarIndex.Operation", "NLAlib.Ops.ScalarInteger.Profile"]
 [profiles.scalar-only]
+prices = { "NLAlib.Ops.ScalarOp" = "supplied", "NLAlib.Ops.StarOp" = "supplied", "NLAlib.Ops.SampleOp" = "supplied", "NLAlib.Ops.IndexOp" = "supplied", "NLAlib.Ops.CmpTst" = "unit" }
+contracts = { "NLAlib.Ops.ScalarOp" = "exact-standard", "NLAlib.Ops.StarOp" = "real-star", "NLAlib.Ops.SampleOp" = "samples", "NLAlib.Ops.IndexOp" = "exact-index", "NLAlib.Ops.CmpTst" = "compare" }
+imports = []
+summary = "Exact real arithmetic with sampling, stored indices and conjugation (the identity on real inputs)."
+accuracy_parameters = "Cells store real numbers. Each arithmetic call returns the exact mathematical result on its stated domain. Comparisons use the stored real values."
+accounting = "For primitive $o$ and dimension list $\\mathbf d$, the caller specifies $T_o(\\mathbf d)\\in\\mathbb N$ ops for one call. Comparisons and bookkeeping cost one op each."
 operations = ["NLAlib.Ops.ScalarOp", "NLAlib.Ops.StarOp", "NLAlib.Ops.SampleOp", "NLAlib.Ops.IndexOp"]
 queries = ["NLAlib.Ops.CmpTst"]
 title = "Scalar arithmetic with conjugation and sampling"
 meaning = "Real or complex scalar words, conjugation, tape draws and index operations. Vector and matrix routines can be implemented over these primitives."
 sources = ["NLAlib.Ops.ScalarOnly.model", "NLAlib.Ops.ScalarOnly.Operation"]
-
-[profiles.blas]
+[profiles.exact-blas]
+prices = { "NLAlib.Ops.ScalarOp" = "unit", "NLAlib.Ops.Blas1Op" = "vector", "NLAlib.Ops.CmpTst" = "unit" }
+contracts = { "NLAlib.Ops.ScalarOp" = "exact-standard", "NLAlib.Ops.Blas1Op" = "exact-real-vector", "NLAlib.Ops.CmpTst" = "compare" }
+imports = ["exact-real"]
+summary = "Exact real scalar arithmetic with six level-one vector operations."
+accuracy_parameters = "Cells store real numbers. Each arithmetic call returns the exact mathematical result on its stated domain."
+accounting = "One op per scalar call, comparison and bookkeeping instruction. Unit pricing charges one op per vector call. Under length-weighted pricing, for length n the prices in ops are sum n+1, dot 2n+1, axpy 2n, norm 2n+2, scale and copy n."
 operations = ["NLAlib.Ops.ScalarOp", "NLAlib.Ops.Blas1Op"]
 queries = ["NLAlib.Ops.CmpTst"]
-title = "Scalar and level-one vector operations"
-meaning = "Scalar arithmetic and the library’s sum, dot, axpy, norm, scale and copy contracts. The exact profile and the rounded sequential profile use the same operation names. Vector lengths and the selected arithmetic matter to the guarantee."
-sources = ["NLAlib.Ops.ExactBlas.model", "NLAlib.Ops.RoundedBlas.model", "NLAlib.Ops.RCLikeBlas.Operation", "NLAlib.Ops.Blas1Op", "NLAlib.Ops.Standard.Scheme"]
-
-[profiles.matvec-oracle]
-operations = ["NLAlib.Ops.ScalarOp", "NLAlib.Ops.Blas1Op", "NLAlib.Ops.OperatorOp"]
+title = "Exact scalar and vector arithmetic"
+meaning = "Cells store real numbers. Each arithmetic call returns the exact mathematical result on its stated domain."
+sources = ["NLAlib.Ops.ExactBlas.model", "NLAlib.Ops.RCLikeBlas.Operation"]
+[profiles.blas]
+prices = { "NLAlib.Ops.ScalarOp" = "unit", "NLAlib.Ops.Blas1Op" = "vector", "NLAlib.Ops.CmpTst" = "unit" }
+contracts = { "NLAlib.Ops.ScalarOp" = "standard", "NLAlib.Ops.Blas1Op" = "blas-vector", "NLAlib.Ops.CmpTst" = "compare" }
+imports = ["rounded-real"]
+summary = "Real-valued scalar and vector operations with a relative-error law and sequential reductions."
+accuracy_parameters = "Cells contain real numbers. The supplied machine may return a perturbed real result on each arithmetic call. For an exact scalar target $t$, $|z-t|\\le u|t|$, where $u$ is unit roundoff. Sequential summation uses $s_n=(1+u)^{\\max(n-1,0)}-1$. The dot-product coefficient is $d_n=(1+u)(1+s_n)-1$."
+accounting = "One op per scalar call, comparison and bookkeeping instruction. Unit pricing charges one op per vector call. Under length-weighted pricing, for length n the prices in ops are sum n+1, dot 2n+1, axpy 2n, norm 2n+2, scale and copy n."
+operations = ["NLAlib.Ops.ScalarOp", "NLAlib.Ops.Blas1Op"]
 queries = ["NLAlib.Ops.CmpTst"]
-title = "Matrix–vector oracle"
-meaning = "The standard Krylov model adds one matrix–vector product to its scalar and vector primitives. An oracle certificate identifies the unstored operator that the product may read. Access to its adjoint, inverse or entries requires its own contract."
-sources = ["NLAlib.Ops.Standard.Model.access", "NLAlib.Ops.Standard.Model.ReadsOperator", "NLAlib.Ops.Standard.Model.oracles"]
-
+title = "Rounded scalar and vector arithmetic (sequential)"
+meaning = "Cells contain real numbers. The supplied machine may return a perturbed real result on each arithmetic call. For an exact scalar target $t$, $|z-t|\\le u|t|$, where $u$ is unit roundoff. Sequential summation uses $s_n=(1+u)^{\\max(n-1,0)}-1$. The dot-product coefficient is $d_n=(1+u)(1+s_n)-1$."
+sources = ["NLAlib.Ops.RoundedBlas.model", "NLAlib.Ops.RoundedBlas.laws"]
+[profiles.exact-matvec-oracle]
+prices = { "NLAlib.Ops.OperatorOp" = "matvec", "NLAlib.Ops.CmpTst" = "unit" }
+contracts = { "NLAlib.Ops.OperatorOp" = "exact-oracle", "NLAlib.Ops.CmpTst" = "compare" }
+imports = []
+summary = "Applies a supplied linear operator exactly to a real vector."
+accuracy_parameters = "The supplied action is exactly multiplication by the fixed matrix $A$."
+accounting = "Each application of an operator of shape $m\\times n$ costs $T_{\\rm mv}(m,n)$ ops. Choosing $T_{\\rm mv}=1$ counts oracle calls. Comparisons and bookkeeping cost one op each."
+operations = ["NLAlib.Ops.OperatorOp"]
+queries = ["NLAlib.Ops.CmpTst"]
+title = "Exact matrix–vector oracle"
+meaning = "Applies a supplied linear operator exactly to a real vector."
+sources = ["NLAlib.Ops.RealKernels.matvecOracle", "NLAlib.Ops.RealKernels.matvecOracle_error"]
+[profiles.matvec-oracle]
+prices = { "NLAlib.Ops.OperatorOp" = "matvec", "NLAlib.Ops.CmpTst" = "unit" }
+contracts = { "NLAlib.Ops.OperatorOp" = "oracle", "NLAlib.Ops.CmpTst" = "compare" }
+imports = []
+summary = "Applies a supplied matrix–vector action with a normwise error bound."
+accuracy_parameters = "The supplied $η≥0$ bounds the Euclidean output error per unit input norm for every input vector."
+accounting = "Each application of an operator of shape $m\\times n$ costs $T_{\\rm mv}(m,n)$ ops. Choosing $T_{\\rm mv}=1$ counts oracle calls. Comparisons and bookkeeping cost one op each."
+operations = ["NLAlib.Ops.OperatorOp"]
+queries = ["NLAlib.Ops.CmpTst"]
+title = "Matrix–vector oracle with normwise error"
+meaning = "Applies a supplied matrix–vector action with a normwise error bound."
+sources = ["NLAlib.Ops.RealKernels.matvecOracle", "NLAlib.Ops.RealKernels.matvecOracle_error"]
+[profiles.pairwise-blas]
+prices = { "NLAlib.Ops.ScalarOp" = "unit", "NLAlib.Ops.Blas1Op" = "vector", "NLAlib.Ops.CmpTst" = "unit" }
+contracts = { "NLAlib.Ops.ScalarOp" = "standard", "NLAlib.Ops.Blas1Op" = "blas-vector", "NLAlib.Ops.CmpTst" = "compare" }
+imports = ["rounded-real"]
+summary = "Real-valued scalar and vector operations with a relative-error law and pairwise reductions."
+accuracy_parameters = "Cells store real numbers. For scalar target $t$, $|z-t|\\le u|t|$. With recursion depth $h$, the model admits $\\lceil\\log_2 n\\rceil<h$ for positive lengths. It uses $s_n=(1+u)^{\\lceil\\log_2 n\\rceil}-1$ and $d_n=(1+u)(1+s_n)-1$."
+accounting = "One op per scalar call, comparison and bookkeeping instruction. Unit pricing charges one op per vector call. Under length-weighted pricing, for length n the prices in ops are sum n+1, dot 2n+1, axpy 2n, norm 2n+2, scale and copy n."
+operations = ["NLAlib.Ops.ScalarOp", "NLAlib.Ops.Blas1Op"]
+queries = ["NLAlib.Ops.CmpTst"]
+title = "Rounded scalar and vector arithmetic (pairwise)"
+meaning = "Pairwise reductions are admitted at lengths within the selected recursion depth."
+sources = ["NLAlib.Ops.RoundedBlas.reductionModel", "NLAlib.Ops.Blas.pairwise_certifies"]
 [profiles.stored-matvec]
+prices = { "NLAlib.Ops.ScalarOp" = "supplied", "NLAlib.Ops.Blas1Op" = "supplied", "NLAlib.Ops.StoredOperatorOp" = "supplied", "NLAlib.Ops.SampleOp" = "supplied", "NLAlib.Ops.IndexOp" = "supplied", "NLAlib.Ops.CmpTst" = "unit" }
+contracts = { "NLAlib.Ops.ScalarOp" = "exact-standard", "NLAlib.Ops.Blas1Op" = "exact-real-vector", "NLAlib.Ops.StoredOperatorOp" = "stored", "NLAlib.Ops.SampleOp" = "samples", "NLAlib.Ops.IndexOp" = "exact-index", "NLAlib.Ops.CmpTst" = "compare" }
+imports = []
+summary = "Applies a matrix–vector product to explicit matrix data, alongside scalar, vector, sampling and index operations."
+accuracy_parameters = "Cells store real numbers. Each arithmetic call returns the exact mathematical result on its stated domain."
+accounting = "For primitive $o$ and dimension list $\\mathbf d$, the caller specifies $T_o(\\mathbf d)\\in\\mathbb N$ ops for one call. Comparisons and bookkeeping cost one op each."
 operations = ["NLAlib.Ops.ScalarOp", "NLAlib.Ops.Blas1Op", "NLAlib.Ops.StoredOperatorOp", "NLAlib.Ops.SampleOp", "NLAlib.Ops.IndexOp"]
 queries = ["NLAlib.Ops.CmpTst"]
 title = "Stored matrix–vector product"
 meaning = "The product takes an explicit matrix data block. Its representation and capacity belong to the inputs. For a scalar implementation, the library provides column-major dense and coordinate sparse routines."
 sources = ["NLAlib.Ops.ExactLinear.model", "NLAlib.Ops.StoredOperatorOp", "NLAlib.Ops.StoredDense.impl", "NLAlib.Ops.StoredCOO.matvecRoutine"]
-
-[profiles.dense-kernels]
+[profiles.dense-exact]
+prices = { "NLAlib.Ops.ScalarOp" = "unit", "NLAlib.Ops.IndexOp" = "unit", "NLAlib.Ops.SampleOp" = "unit", "NLAlib.Ops.MatrixOp" = "dense", "NLAlib.Ops.CmpTst" = "unit", "NLAlib.Ops.IdxTst" = "unit" }
+contracts = { "NLAlib.Ops.ScalarOp" = "exact-standard", "NLAlib.Ops.IndexOp" = "machine-index", "NLAlib.Ops.SampleOp" = "samples", "NLAlib.Ops.MatrixOp" = "dense-exact", "NLAlib.Ops.CmpTst" = "compare", "NLAlib.Ops.IdxTst" = "index-query" }
+imports = ["scalar-index-exact"]
+summary = "Exact multiplication, full QR and checked right triangular solve on real matrices."
+accuracy_parameters = "All three supplied matrix kernels must satisfy the exact identities below for real inputs. These are the zero-error kernel laws at every input magnitude. Scalar arithmetic is exact."
+accounting = "The caller chooses a work function for each matrix kernel. For QR, $T_{\\rm QR}(m,n)$ is the number of ops charged for one factorization of an $m\\times n$ matrix. Calls on different shapes contribute $\\sum_j T_{\\rm QR}(m_j,n_j)$ ops. Every other nonkernel instruction costs one op."
 operations = ["NLAlib.Ops.ScalarOp", "NLAlib.Ops.IndexOp", "NLAlib.Ops.SampleOp", "NLAlib.Ops.MatrixOp"]
 queries = ["NLAlib.Ops.CmpTst", "NLAlib.Ops.IdxTst"]
-title = "Dense matrix kernels"
+title = "Dense matrix kernels · exact"
 meaning = "DenseOp admits the matrix kernels listed below, plus word arithmetic, indices, sampling and queries. Its functional model accepts supplied kernel implementations. Numerical accuracy, work prices and workspace are separate assumptions."
-sources = ["NLAlib.Ops.DenseOp", "NLAlib.Ops.Dense.functionalModel", "NLAlib.Ops.Dense.resources"]
+sources = ["NLAlib.Ops.DenseOp", "NLAlib.Ops.Dense.functionalModel", "NLAlib.Ops.Dense.resources", "NLAlib.DenseRelative.mul", "NLAlib.DenseRelative.qr", "NLAlib.DenseRelative.qr_iff_exists_perturbation", "NLAlib.DenseRelative.trsm"]
+
+[profiles.dense-relative]
+prices = { "NLAlib.Ops.ScalarOp" = "unit", "NLAlib.Ops.IndexOp" = "unit", "NLAlib.Ops.SampleOp" = "unit", "NLAlib.Ops.MatrixOp" = "dense", "NLAlib.Ops.CmpTst" = "unit", "NLAlib.Ops.IdxTst" = "unit" }
+contracts = { "NLAlib.Ops.ScalarOp" = "standard", "NLAlib.Ops.IndexOp" = "machine-index", "NLAlib.Ops.SampleOp" = "samples", "NLAlib.Ops.MatrixOp" = "dense", "NLAlib.Ops.CmpTst" = "compare", "NLAlib.Ops.IdxTst" = "index-query" }
+imports = ["scalar-index-relative"]
+summary = "Normwise relative-error contracts for supplied matrix kernels on real inputs."
+accuracy_parameters = "Norms are spectral. For each supplied matrix kernel, let $a=\\mu(d)u$, where $u$ is unit roundoff, $d$ is the largest call dimension and $\\mu$ is that kernel’s dimension factor. The bounds hold in the stated range $\\Omega$. Scalar arithmetic has adversarial relative error at most $u$."
+accounting = "The caller chooses a work function for each matrix kernel. For QR, $T_{\\rm QR}(m,n)$ is the number of ops charged for one factorization of an $m\\times n$ matrix. Calls on different shapes contribute $\\sum_j T_{\\rm QR}(m_j,n_j)$ ops. Every other nonkernel instruction costs one op."
+operations = ["NLAlib.Ops.ScalarOp", "NLAlib.Ops.IndexOp", "NLAlib.Ops.SampleOp", "NLAlib.Ops.MatrixOp"]
+queries = ["NLAlib.Ops.CmpTst", "NLAlib.Ops.IdxTst"]
+title = "Dense matrix kernels · relative error"
+meaning = "DenseOp admits the matrix kernels listed below, plus word arithmetic, indices, sampling and queries. Its functional model accepts supplied kernel implementations. Numerical accuracy, work prices and workspace are separate assumptions."
+sources = ["NLAlib.Ops.DenseOp", "NLAlib.Ops.Dense.functionalModel", "NLAlib.Ops.Dense.resources", "NLAlib.DenseRelative.mul", "NLAlib.DenseRelative.qr", "NLAlib.DenseRelative.qr_iff_exists_perturbation", "NLAlib.DenseRelative.trsm"]
 
 [dense]
 signature = "NLAlib.Ops.MatrixOp"
@@ -53,19 +197,308 @@ cost_example = "NLAlib.SpectralSubdivision.schurProgram_work_le_of_schedule"
 title = "Rectangular matrix multiplication"
 interface = "An l × m and an m × n matrix produce one l × n matrix. The function reads both packed inputs before writing the result."
 functional = "NLAlib.Ops.IsMatrixMul"
-accuracy = "NLAlib.IsMatMulErr"
-accuracy_meaning = "Optional normwise forward error on decoded inputs in range, plus exact Hermitian symmetry for a product with the decoded adjoint. The theorem supplies unit roundoff, the dimension factor, the underflow floor and the range."
+accuracy = "NLAlib.DenseRelative.mul"
+accuracy_meaning = "Optional normwise forward error on decoded inputs in range, plus exact Hermitian symmetry for a product with the decoded adjoint. The theorem supplies unit roundoff, the dimension factor and the range."
 
 [dense.kernels.qr]
 title = "Full rectangular QR"
 interface = "An m × n matrix produces an explicit m × m basis and an m × n factor. The full basis includes the orthogonal complement for a tall input."
 functional = "NLAlib.Ops.IsMatrixQR"
-accuracy = "NLAlib.IsQRErr"
+accuracy = "NLAlib.DenseRelative.qr"
 accuracy_meaning = "Optional backward error on decoded inputs in range. The factor is upper trapezoidal, the computed basis is close to a unitary basis and the factorization with that basis reconstructs the input to the stated tolerance."
 
 [dense.kernels.trsm]
 title = "Checked right upper triangular solve"
 interface = "An upper triangular n × n factor R and r × n right-hand side B produce X and a status word. The system is X R = B. A detected zero pivot sets the failure status."
 functional = "NLAlib.Ops.IsMatrixTrsm"
-accuracy = "NLAlib.IsTrsmErr"
+accuracy = "NLAlib.DenseRelative.trsm"
 accuracy_meaning = "For an in-range invertible triangular factor satisfying the conditioning budget, the routine returns success and a normwise residual bound. The same contract bounds forward error through the inverse norm of R."
+
+[operation_contracts.machine]
+lit = { name = "Scalar literal", guarantee = "$z=M_{\\mathrm{lit}}(q)$" }
+add = { name = "Addition", guarantee = "$z=M_{\\mathrm{add}}(x,y)$" }
+sub = { name = "Subtraction", guarantee = "$z=M_{\\mathrm{sub}}(x,y)$" }
+mul = { name = "Multiplication", guarantee = "$z=M_{\\mathrm{mul}}(x,y)$" }
+div = { name = "Division", guarantee = "$z=M_{\\mathrm{div}}(x,y)$" }
+sqrt = { name = "Square root", guarantee = "$z=M_{\\mathrm{sqrt}}(x)$" }
+neg = { name = "Negation", guarantee = "$z=M_{\\mathrm{neg}}(x)$" }
+copy = { name = "Scalar copy", guarantee = "Copies the stored word exactly." }
+
+[operation_contracts.exact]
+lit = { name = "Scalar literal", guarantee = "$z=q$" }
+add = { name = "Addition", guarantee = "$z=x+y$" }
+sub = { name = "Subtraction", guarantee = "$z=x-y$" }
+mul = { name = "Multiplication", guarantee = "$z=xy$" }
+div = { name = "Division", guarantee = "$z=x/y$" }
+sqrt = { name = "Square root", guarantee = "$z=\\sqrt{\\operatorname{Re}x}$" }
+neg = { name = "Negation", guarantee = "$z=-x$" }
+copy = { name = "Scalar copy", guarantee = "Copies the stored word exactly." }
+
+[operation_contracts.standard]
+lit = { name = "Scalar literal", guarantee = "$|z-t|\\le u|t|,\\quad t=q$" }
+add = { name = "Addition", guarantee = "$|z-t|\\le u|t|,\\quad t=x+y$" }
+sub = { name = "Subtraction", guarantee = "$|z-t|\\le u|t|,\\quad t=x-y$" }
+mul = { name = "Multiplication", guarantee = "$|z-t|\\le u|t|,\\quad t=xy$" }
+div = { name = "Division", guarantee = "$|z-t|\\le u|t|,\\quad t=x/y$ for $y\\ne0$." }
+sqrt = { name = "Square root", guarantee = "$|z-t|\\le u|t|,\\quad t=\\sqrt{x}$ for $x\\ge0$." }
+neg = { name = "Negation", guarantee = "$z=-x$" }
+copy = { name = "Scalar copy", guarantee = "Copies the stored word exactly." }
+
+[operation_contracts.compare]
+lt = { name = "Less than", guarantee = "Returns true exactly when $x<y$." }
+le = { name = "Less than or equal", guarantee = "Returns true exactly when $x\\le y$." }
+eq = { name = "Equality", guarantee = "Returns true exactly when $x=y$." }
+isZero = { name = "Zero test", guarantee = "Returns true exactly when $x=0$." }
+isPos = { name = "Positive test", guarantee = "Returns true exactly when $x>0$." }
+
+[operation_contracts.real-compare]
+lt = { name = "Less than", guarantee = "Returns true exactly when $\\operatorname{Re}x<\\operatorname{Re}y$." }
+le = { name = "Less than or equal", guarantee = "Returns true exactly when $\\operatorname{Re}x\\le \\operatorname{Re}y$." }
+eq = { name = "Equality", guarantee = "Returns true exactly when $\\operatorname{Re}x=\\operatorname{Re}y$." }
+isZero = { name = "Zero test", guarantee = "Returns true exactly when $\\operatorname{Re}x=0$." }
+isPos = { name = "Positive test", guarantee = "Returns true exactly when $\\operatorname{Re}x>0$." }
+
+[operation_contracts.machine-index]
+lit = { name = "Index literal", guarantee = "For dimension $n$, $z=M_{\\mathrm{lit}}(n)$." }
+toScalar = { name = "Dimension to scalar", guarantee = "For dimension $n$, $z=M_{\\mathrm{lit}}(n)$." }
+copy = { name = "Index copy", guarantee = "Copies the stored index word unchanged." }
+
+[operation_contracts.exact-index]
+lit = { name = "Index literal", guarantee = "For dimension $n$, $z=n$." }
+toScalar = { name = "Dimension to scalar", guarantee = "For dimension $n$, $z=n$." }
+copy = { name = "Index copy", guarantee = "Copies the stored index word unchanged." }
+
+[operation_contracts.index-query]
+toNat = { name = "Index to natural number", guarantee = "$j=\\lfloor x\\rfloor$ for $x\\ge0$. A negative input fails." }
+scalarFloor = { name = "Scalar to index", guarantee = "$j=\\lfloor x\\rfloor$ for $x\\ge0$. A negative input fails." }
+
+[operation_contracts.samples]
+draw = { name = "Sample draw", guarantee = "Reads the next word from the named tape stream. Its distribution is a separate hypothesis." }
+
+[operation_contracts.conjugate]
+conj = { name = "Conjugation", guarantee = "$z=\\overline{x}$." }
+
+[operation_contracts.exact-vector]
+sum = { name = "Vector sum", guarantee = "$z=\\sum_i x_i$" }
+dot = { name = "Dot product", guarantee = "$z=\\sum_i\\overline{x_i}y_i$" }
+axpy = { name = "Scaled addition (AXPY)", guarantee = "$z_i=y_i+\\alpha x_i$" }
+scal = { name = "Componentwise division", guarantee = "$z_i=x_i/\\alpha$" }
+nrm2 = { name = "Euclidean norm", guarantee = "$z=\\|\\mathbf{x}\\|_2$" }
+copy = { name = "Vector copy", guarantee = "Copies each input word unchanged." }
+
+[operation_contracts.blas-vector]
+sum = { name = "Vector sum", guarantee = "$|z-\\sum_i x_i|\\le s_n\\sum_i|x_i|$" }
+dot = { name = "Dot product", guarantee = "$|z-\\sum_i x_iy_i|\\le d_n\\sum_i|x_iy_i|$" }
+axpy = { name = "Scaled addition (AXPY)", guarantee = "$|z_i-(y_i+\\alpha x_i)|\\le ((1+u)^2-1)(|y_i|+|\\alpha x_i|)$" }
+scal = { name = "Componentwise division", guarantee = "$|z_i-x_i/\\alpha|\\le u|x_i/\\alpha|,\\quad \\alpha\\ne0$" }
+nrm2 = { name = "Euclidean norm", guarantee = "$|\\sigma-\\sum_i x_i^2|\\le d_n\\sum_i x_i^2,\\quad |z-\\sqrt{\\sigma}|\\le u\\sqrt{\\sigma}\\ (\\sigma\\ge0)$" }
+copy = { name = "Vector copy", guarantee = "Copies each input word unchanged." }
+
+[operation_contracts.oracle]
+matvec = { name = "Oracle matrix–vector product", guarantee = "$\\|\\widehat{\\mathbf y}-\\mathbf A\\mathbf v\\|_2\\le\\eta\\|\\mathbf v\\|_2$." }
+
+[operation_contracts.stored]
+matvec = { name = "Stored matrix–vector product", guarantee = "$\\mathbf y=\\mathbf A\\mathbf v$, with $\\mathbf A$ decoded from the supplied data block." }
+
+[operation_contracts.dense]
+mul = { name = "Rectangular matrix multiplication", guarantee = "Inputs $\\mathbf A\\in\\mathbb R^{\\ell\\times m}$ and $\\mathbf B\\in\\mathbb R^{m\\times n}$ produce $\\widehat{\\mathbf C}\\in\\mathbb R^{\\ell\\times n}$.\n\nWith the multiplication accuracy law, $s=\\|\\mathbf A\\|\\,\\|\\mathbf B\\|\\le\\Omega$ gives $\\|\\widehat{\\mathbf C}-\\mathbf A\\mathbf B\\|\\le a s$. If $\\mathbf B=\\mathbf A^{\\mathsf T}$, the output is symmetric." }
+qr = { name = "Full rectangular QR", guarantee = "Input $\\mathbf A\\in\\mathbb R^{m\\times n}$ produces $\\widehat{\\mathbf Q}\\in\\mathbb R^{m\\times m}$ and $\\widehat{\\mathbf R}\\in\\mathbb R^{m\\times n}$. Let $a=\\mu_{\\rm QR}(\\max(m,n))u$.\n\nWhen the relative QR law is assumed and $\\|\\mathbf A\\|_2\\le\\Omega$, $\\widehat{\\mathbf R}$ is upper trapezoidal. There are an orthogonal $\\mathbf U$ and a perturbation $\\Delta\\mathbf A$ such that\n\n$$\\mathbf A+\\Delta\\mathbf A=\\mathbf U\\widehat{\\mathbf R},\\qquad \\|\\Delta\\mathbf A\\|_2\\le a\\|\\mathbf A\\|_2,\\qquad \\|\\widehat{\\mathbf Q}-\\mathbf U\\|_2\\le a.$$" }
+trsm = { name = "Checked right upper triangular solve", guarantee = "For upper triangular $\\mathbf R\\in\\mathbb R^{n\\times n}$ and $\\mathbf B\\in\\mathbb R^{r\\times n}$, the supplied solver returns a status and an $r\\times n$ solution estimate on success.\n\nWith the solve accuracy law, invertible $\\mathbf R$, $a\\kappa_2(\\mathbf R)\\le 1/2$ and $\\max(\\|\\mathbf R\\|,\\|\\mathbf B\\|,\\|\\mathbf B\\|\\|\\mathbf R^{-1}\\|)\\le\\Omega$, the call succeeds and\n\n$$\\|\\widehat{\\mathbf X}\\mathbf R-\\mathbf B\\|\\le a(\\|\\widehat{\\mathbf X}\\|\\,\\|\\mathbf R\\|+\\|\\mathbf B\\|).$$" }
+
+[call_prices.unit]
+default = "1 op"
+[call_prices.supplied]
+default = "$T_{o}(\\mathbf d)$ ops"
+[call_prices.vector]
+sum = "$1$ or $n+1$ ops"
+dot = "$1$ or $2n+1$ ops"
+axpy = "$1$ or $2n$ ops"
+nrm2 = "$1$ or $2n+2$ ops"
+scal = "$1$ or $n$ ops"
+copy = "$1$ or $n$ ops"
+
+[call_prices.matvec]
+matvec = "$T_{\\rm mv}(m,n)$ ops"
+
+[call_prices.dense]
+mul = "$T_{\\rm MM}(\\ell,m,n)$ ops"
+qr = "$T_{\\rm QR}(m,n)$ ops"
+trsm = "$T_{\\rm TRSM}(r,n)$ ops"
+
+[operation_contracts.exact-oracle]
+matvec = { name = "Oracle matrix–vector product", guarantee = "$\\mathbf y=\\mathbf A\\mathbf v$ on decoded real values." }
+
+[operation_contracts.exact-standard]
+lit = { name = "Scalar literal", guarantee = "$z=q$" }
+add = { name = "Addition", guarantee = "$z=x+y$" }
+sub = { name = "Subtraction", guarantee = "$z=x-y$" }
+mul = { name = "Multiplication", guarantee = "$z=xy$" }
+div = { name = "Division", guarantee = "$z=x/y$ for $y\\ne0$." }
+sqrt = { name = "Square root", guarantee = "$z=\\sqrt{x}$ for $x\\ge0$." }
+neg = { name = "Negation", guarantee = "$z=-x$" }
+copy = { name = "Scalar copy", guarantee = "Copies the stored word exactly." }
+
+[operation_contracts.exact-real-vector]
+sum = { name = "Vector sum", guarantee = "$z=\\sum_i x_i$" }
+dot = { name = "Dot product", guarantee = "$z=\\sum_ix_iy_i$" }
+axpy = { name = "Scaled addition (AXPY)", guarantee = "$z_i=y_i+\\alpha x_i$" }
+scal = { name = "Componentwise division", guarantee = "$z_i=x_i/\\alpha$" }
+nrm2 = { name = "Euclidean norm", guarantee = "$z=\\|\\mathbf{x}\\|_2$" }
+copy = { name = "Vector copy", guarantee = "Copies each input word unchanged." }
+
+[operation_contracts.real-star]
+conj = { name = "Conjugation", guarantee = "$z=x$ for real $x$." }
+
+[interfaces.real-scalar]
+title = "Real scalar arithmetic"
+summary = "Scalar literals, arithmetic, square root, copies and comparisons on real values."
+guarantees = { exact-real = "Exact", rounded-real = "Adversarial relative" }
+
+[interfaces.scalar-index]
+title = "Scalar arithmetic with indices"
+summary = "Scalar arithmetic, stored indices and bounded index queries."
+guarantees = { scalar-index-exact = "Exact", scalar-index-relative = "Adversarial relative" }
+
+[interfaces.level-one-blas]
+title = "Level-one BLAS"
+summary = "Scalar arithmetic and six vector operations, including dot products, norms and scaled additions."
+guarantees = { exact-blas = "Exact", blas = "Adversarial relative · sequential reductions", pairwise-blas = "Adversarial relative · pairwise reductions" }
+
+[interfaces.matrix-vector-oracle]
+title = "Matrix–vector oracle"
+summary = "Access to an implicit matrix through a supplied matrix–vector product."
+guarantees = { exact-matvec-oracle = "Exact", matvec-oracle = "Adversarial relative · normwise" }
+
+[operation_contracts.dense-exact]
+mul = { name = "Rectangular matrix multiplication", guarantee = "For $\\mathbf A\\in\\mathbb R^{\\ell\\times m}$ and $\\mathbf B\\in\\mathbb R^{m\\times n}$, the output is $\\mathbf C=\\mathbf A\\mathbf B\\in\\mathbb R^{\\ell\\times n}$." }
+qr = { name = "Full rectangular QR", guarantee = "For $\\mathbf A\\in\\mathbb R^{m\\times n}$, return $\\mathbf Q\\in\\mathbb R^{m\\times m}$ and upper trapezoidal $\\mathbf R\\in\\mathbb R^{m\\times n}$ satisfying $\\mathbf Q^{\\mathsf T}\\mathbf Q=\\mathbf I_m$ and $\\mathbf Q\\mathbf R=\\mathbf A$." }
+trsm = { name = "Checked right upper triangular solve", guarantee = "For invertible upper triangular $\\mathbf R\\in\\mathbb R^{n\\times n}$ and $\\mathbf B\\in\\mathbb R^{r\\times n}$, return success and the unique $\\mathbf X\\in\\mathbb R^{r\\times n}$ satisfying $\\mathbf X\\mathbf R=\\mathbf B$." }
+
+[interfaces.dense-kernels]
+title = "Dense matrix kernels"
+summary = "Rectangular multiplication, full QR and checked triangular solve, with scalar arithmetic, indices and sampling."
+guarantees = { dense-exact = "Exact", dense-relative = "Adversarial relative" }
+
+[operation_contracts.real-products]
+mul = { name = "Matrix multiplication", guarantee = "$\\mathbf C=\\mathbf A\\mathbf B$ for $\\mathbf A\\in\\mathbb R^{\\ell\\times m}$ and $\\mathbf B\\in\\mathbb R^{m\\times n}$." }
+trsm = { name = "Right triangular solve", guarantee = "For invertible upper triangular $\\mathbf R$ of order $n$ and $r$ right-hand sides (rows of $\\mathbf B$), return success and $\\mathbf X=\\mathbf B\\mathbf R^{-1}$." }
+
+[call_prices.real-products]
+mul = "$T_{\\rm MM}(\\ell,m,n)$ ops"
+trsm = "$T_{\\rm TRSM}(r,n)$ ops"
+
+[operation_contracts.real-factors]
+qr = { name = "Full QR", guarantee = "For $\\mathbf A\\in\\mathbb R^{m\\times n}$ return orthogonal $\\mathbf Q\\in\\mathbb R^{m\\times m}$ and upper trapezoidal $\\mathbf R\\in\\mathbb R^{m\\times n}$ satisfying $\\mathbf A=\\mathbf Q\\mathbf R$." }
+lu = { name = "LU with partial pivoting", guarantee = "Return the row permutation $p$, unit lower triangular $\\mathbf L$ and upper triangular $\\mathbf U$ for a square matrix of order $n$. Their product equals the input with rows reordered by $p$." }
+cholesky = { name = "Cholesky", guarantee = "For real symmetric positive-definite $\\mathbf A$ of order $n$, return lower triangular $\\mathbf L$ with positive diagonal and $\\mathbf A=\\mathbf L\\mathbf L^{\\mathsf T}$." }
+
+[call_prices.real-factors]
+qr = "$T_{\\rm QR}(m,n)$ ops"
+lu = "$T_{\\rm LU}(n)$ ops"
+cholesky = "$T_{\\rm Chol}(n)$ ops"
+
+[operation_contracts.real-spectral]
+eigh = { name = "Symmetric eigendecomposition", guarantee = "For symmetric $\\mathbf A\\in\\mathbb R^{n\\times n}$ return orthogonal $\\mathbf Q$ and $n$ real eigenvalues $\\lambda_i$ satisfying $\\mathbf A=\\mathbf Q\\operatorname{diag}(\\lambda)\\mathbf Q^{\\mathsf T}$." }
+svd = { name = "Thin SVD", guarantee = "For $\\mathbf A\\in\\mathbb R^{m\\times n}$ put $r=\\min(m,n)$. Return $\\mathbf U\\in\\mathbb R^{m\\times r}$ and $\\mathbf V\\in\\mathbb R^{n\\times r}$ with orthonormal columns, and nonnegative singular values in descending order, satisfying $\\mathbf A=\\mathbf U\\operatorname{diag}(\\sigma)\\mathbf V^{\\mathsf T}$." }
+
+[call_prices.real-spectral]
+eigh = "$T_{\\rm eig}(n)$ ops"
+svd = "$T_{\\rm SVD}(m,n)$ ops"
+
+[operation_contracts.real-log]
+log = { name = "Natural logarithm", guarantee = "$z=\\log x$ for $x>0$. A nonpositive input fails." }
+
+[call_prices.real-log]
+log = "$w_{\\rm log}$ ops"
+
+[operation_contracts.real-exp]
+exp = { name = "Exponential", guarantee = "$z=e^x$." }
+
+[call_prices.real-exp]
+exp = "$w_{\\rm exp}$ ops"
+
+[operation_contracts.real-level-two]
+gemv = { name = "General matrix–vector product (GEMV)", guarantee = "For $\\mathbf A\\in\\mathbb R^{m\\times n}$, $\\mathbf x\\in\\mathbb R^n$ and $\\mathbf y\\in\\mathbb R^m$, return $\\alpha\\mathbf A\\mathbf x+\\beta\\mathbf y$." }
+ger = { name = "Rank-one update (GER)", guarantee = "For $\\mathbf A\\in\\mathbb R^{m\\times n}$, $\\mathbf x\\in\\mathbb R^m$ and $\\mathbf y\\in\\mathbb R^n$, return $\\mathbf A+\\alpha\\mathbf x\\mathbf y^{\\mathsf T}$." }
+
+[call_prices.real-level-two]
+gemv = "$T_{\\rm GEMV}(m,n)$ ops"
+ger = "$T_{\\rm GER}(m,n)$ ops"
+
+[profiles.dense-level-two]
+title = "Dense Level‑2 BLAS"
+imports = ["exact-blas"]
+summary = "Adds a matrix–vector product and a rank-one update on explicit real matrices."
+meaning = "Adds a matrix–vector product and a rank-one update on explicit real matrices."
+accuracy_parameters = "The kernel identities hold on the stated input domains."
+accounting = "The resource model supplies a price in ops and a workspace reservation for each operation at its actual dimensions."
+operations = ["NLAlib.Ops.ScalarOp", "NLAlib.Ops.Blas1Op", "NLAlib.Ops.RealKernels.LevelTwoOp"]
+queries = ["NLAlib.Ops.CmpTst"]
+contracts = { "NLAlib.Ops.ScalarOp" = "exact-standard", "NLAlib.Ops.Blas1Op" = "exact-real-vector", "NLAlib.Ops.RealKernels.LevelTwoOp" = "real-level-two", "NLAlib.Ops.CmpTst" = "compare" }
+prices = { "NLAlib.Ops.ScalarOp" = "unit", "NLAlib.Ops.Blas1Op" = "vector", "NLAlib.Ops.RealKernels.LevelTwoOp" = "real-level-two", "NLAlib.Ops.CmpTst" = "unit" }
+sources = ["NLAlib.Ops.RealKernels.denseLevelTwo", "NLAlib.Ops.RealKernels.Family.sum", "NLAlib.Ops.RealKernels.Family.model"]
+
+[profiles.dense-products]
+title = "Dense matrix operations"
+imports = ["dense-level-two"]
+summary = "Adds matrix multiplication and a checked right triangular solve to the dense vector and matrix–vector operations."
+meaning = "Adds matrix multiplication and a checked right triangular solve to the dense vector and matrix–vector operations."
+accuracy_parameters = "The kernel identities hold on the stated input domains."
+accounting = "The resource model supplies a price in ops and a workspace reservation for each operation at its actual dimensions."
+operations = ["NLAlib.Ops.ScalarOp", "NLAlib.Ops.Blas1Op", "NLAlib.Ops.RealKernels.LevelTwoOp", "NLAlib.Ops.RealKernels.ProductOp"]
+queries = ["NLAlib.Ops.CmpTst"]
+contracts = { "NLAlib.Ops.ScalarOp" = "exact-standard", "NLAlib.Ops.Blas1Op" = "exact-real-vector", "NLAlib.Ops.RealKernels.LevelTwoOp" = "real-level-two", "NLAlib.Ops.CmpTst" = "compare", "NLAlib.Ops.RealKernels.ProductOp" = "real-products" }
+prices = { "NLAlib.Ops.ScalarOp" = "unit", "NLAlib.Ops.Blas1Op" = "vector", "NLAlib.Ops.RealKernels.LevelTwoOp" = "real-level-two", "NLAlib.Ops.CmpTst" = "unit", "NLAlib.Ops.RealKernels.ProductOp" = "real-products" }
+sources = ["NLAlib.Ops.RealKernels.dense", "NLAlib.Ops.RealKernels.Family.sum", "NLAlib.Ops.RealKernels.Family.model"]
+
+[profiles.dense-factorizations]
+title = "Dense factorizations"
+imports = ["dense-products"]
+summary = "Adds LU with partial pivoting, full QR and Cholesky to dense matrix operations."
+meaning = "Adds LU with partial pivoting, full QR and Cholesky to dense matrix operations."
+accuracy_parameters = "Exact factorization on each kernel’s stated domain. The QR price includes the explicit full basis."
+accounting = "The resource model supplies a price in ops and a workspace reservation for each operation at its actual dimensions. For a recursive QR computation, let $c_{m,n}$ count calls on $m\\times n$ inputs. The QR contribution is $\\sum_{m,n}c_{m,n}T_{\\rm QR}(m,n)$ ops."
+operations = ["NLAlib.Ops.ScalarOp", "NLAlib.Ops.Blas1Op", "NLAlib.Ops.RealKernels.LevelTwoOp", "NLAlib.Ops.RealKernels.ProductOp", "NLAlib.Ops.RealKernels.FactorOp"]
+queries = ["NLAlib.Ops.CmpTst"]
+contracts = { "NLAlib.Ops.ScalarOp" = "exact-standard", "NLAlib.Ops.Blas1Op" = "exact-real-vector", "NLAlib.Ops.RealKernels.LevelTwoOp" = "real-level-two", "NLAlib.Ops.CmpTst" = "compare", "NLAlib.Ops.RealKernels.ProductOp" = "real-products", "NLAlib.Ops.RealKernels.FactorOp" = "real-factors" }
+prices = { "NLAlib.Ops.ScalarOp" = "unit", "NLAlib.Ops.Blas1Op" = "vector", "NLAlib.Ops.RealKernels.LevelTwoOp" = "real-level-two", "NLAlib.Ops.CmpTst" = "unit", "NLAlib.Ops.RealKernels.ProductOp" = "real-products", "NLAlib.Ops.RealKernels.FactorOp" = "real-factors" }
+sources = ["NLAlib.Ops.RealKernels.denseFactors", "NLAlib.Ops.RealKernels.Family.sum", "NLAlib.Ops.RealKernels.Family.model"]
+
+[profiles.dense-spectral-oracles]
+title = "Dense spectral oracles"
+imports = ["dense-products"]
+summary = "Adds exact symmetric eigendecomposition and thin SVD as oracle calls. Their arithmetic prices are assumptions of the selected model."
+meaning = "Adds exact symmetric eigendecomposition and thin SVD as oracle calls. Their arithmetic prices are assumptions of the selected model."
+accuracy_parameters = "The selected oracle returns exact factors. No stopping rule, working precision or requested tolerance is part of this interface."
+accounting = "The resource model supplies a price in ops and a workspace reservation for each operation at its actual dimensions. A theorem can assume $T_{\\rm eig}(n)=O(n^3)$ and $T_{\\rm SVD}(m,n)=O(mn\\min(m,n))$. These assumptions grant exact answers at those prices. A numerical implementation with a requested residual tolerance $\\varepsilon$ needs its own guarantee and cost bound."
+operations = ["NLAlib.Ops.ScalarOp", "NLAlib.Ops.Blas1Op", "NLAlib.Ops.RealKernels.LevelTwoOp", "NLAlib.Ops.RealKernels.ProductOp", "NLAlib.Ops.RealKernels.SpectralOp"]
+queries = ["NLAlib.Ops.CmpTst"]
+contracts = { "NLAlib.Ops.ScalarOp" = "exact-standard", "NLAlib.Ops.Blas1Op" = "exact-real-vector", "NLAlib.Ops.RealKernels.LevelTwoOp" = "real-level-two", "NLAlib.Ops.CmpTst" = "compare", "NLAlib.Ops.RealKernels.ProductOp" = "real-products", "NLAlib.Ops.RealKernels.SpectralOp" = "real-spectral" }
+prices = { "NLAlib.Ops.ScalarOp" = "unit", "NLAlib.Ops.Blas1Op" = "vector", "NLAlib.Ops.RealKernels.LevelTwoOp" = "real-level-two", "NLAlib.Ops.CmpTst" = "unit", "NLAlib.Ops.RealKernels.ProductOp" = "real-products", "NLAlib.Ops.RealKernels.SpectralOp" = "real-spectral" }
+sources = ["NLAlib.Ops.RealKernels.denseSpectral", "NLAlib.Ops.RealKernels.Family.sum", "NLAlib.Ops.RealKernels.Family.model"]
+
+[profiles.real-log]
+title = "Natural logarithm extension"
+imports = ["exact-real"]
+summary = "Imports one elementary function. It can also be composed with other real operation families independently."
+meaning = "Imports one elementary function. It can also be composed with other real operation families independently."
+accuracy_parameters = "The displayed extension uses exact real arithmetic. Its elementary result is exact on the stated domain."
+accounting = "The importing model supplies a positive integer price $w_{\\rm log}$ in ops per call."
+operations = ["NLAlib.Ops.ScalarOp", "NLAlib.Ops.RealKernels.LogOp"]
+queries = ["NLAlib.Ops.CmpTst"]
+contracts = { "NLAlib.Ops.ScalarOp" = "exact-standard", "NLAlib.Ops.CmpTst" = "compare", "NLAlib.Ops.RealKernels.LogOp" = "real-log" }
+prices = { "NLAlib.Ops.ScalarOp" = "unit", "NLAlib.Ops.CmpTst" = "unit", "NLAlib.Ops.RealKernels.LogOp" = "real-log" }
+sources = ["NLAlib.Ops.RealKernels.logarithm", "NLAlib.Ops.RealKernels.Family.sum", "NLAlib.Ops.RealKernels.Family.model"]
+
+[profiles.real-exp]
+title = "Exponential extension"
+imports = ["exact-real"]
+summary = "Imports one elementary function. It can also be composed with other real operation families independently."
+meaning = "Imports one elementary function. It can also be composed with other real operation families independently."
+accuracy_parameters = "The displayed extension uses exact real arithmetic. Its elementary result is exact on the stated domain."
+accounting = "The importing model supplies a positive integer price $w_{\\rm exp}$ in ops per call."
+operations = ["NLAlib.Ops.ScalarOp", "NLAlib.Ops.RealKernels.ExpOp"]
+queries = ["NLAlib.Ops.CmpTst"]
+contracts = { "NLAlib.Ops.ScalarOp" = "exact-standard", "NLAlib.Ops.CmpTst" = "compare", "NLAlib.Ops.RealKernels.ExpOp" = "real-exp" }
+prices = { "NLAlib.Ops.ScalarOp" = "unit", "NLAlib.Ops.CmpTst" = "unit", "NLAlib.Ops.RealKernels.ExpOp" = "real-exp" }
+sources = ["NLAlib.Ops.RealKernels.exponential", "NLAlib.Ops.RealKernels.Family.sum", "NLAlib.Ops.RealKernels.Family.model"]

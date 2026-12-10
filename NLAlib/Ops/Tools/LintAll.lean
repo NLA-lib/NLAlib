@@ -30,6 +30,8 @@ public import NLAlib.Ops.Logic.MatrixViewUpdate
 public import NLAlib.Ops.Logic.EntryDiagonal
 public import NLAlib.Ops.Logic.IndexLog
 public import NLAlib.Ops.Logic.ViewBlock
+public import NLAlib.Ops.Profiles.SampledBinary
+public import NLAlib.Ops.Profiles.ScalarArithmetic
 public import NLAlib.Ops.Profiles.ScalarIndex
 public import NLAlib.Ops.RoutineFramed
 public import NLAlib.Ops.Catalog.GuardedScalar
@@ -59,7 +61,8 @@ public import NLAlib.Ops.Blas.Matrix
 public import NLAlib.Ops.Blas.MatrixCorrect
 public import NLAlib.Ops.Blas.Mixed
 public import NLAlib.Ops.Blas.NormSq
-public import NLAlib.Ops.Blas.Power
+public import NLAlib.Ops.Scalar.LogTwo
+public import NLAlib.Ops.Scalar.Power
 public import NLAlib.Ops.Blas.Pair
 public import NLAlib.Ops.Blas.Sampling
 public import NLAlib.Ops.Catalog.Dense

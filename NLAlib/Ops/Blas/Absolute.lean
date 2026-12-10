@@ -48,12 +48,13 @@ def absoluteSpec (M : Machine K) (dec : K → ℝ) : Routine.Spec K :=
     (0 < dec x → y = x) ∧ (¬ 0 < dec x → y = M.neg x)
 
 /-- The scalar comparison-and-negation routine meets its word specification. -/
-theorem absolute_meets {M : Machine K} {I : Interp Op Tst K} {dec : K → ℝ}
-    (hI : IsScalar M I) (hcmp : IsCmp dec I) :
+theorem absolute_meets_of_copy_neg {M : Machine K} {I : Interp Op Tst K} {dec : K → ℝ}
+    (copy : I.IsFn .total (Has.inj ScalarOp.copy) (M.fn .copy) AnyOperands)
+    (neg : I.IsFn .total (Has.inj ScalarOp.neg) (M.fn .neg) AnyOperands) (hcmp : IsCmp dec I) :
     (absolute (Op := Op) (Tst := Tst)).Meets I (absoluteSpec M dec) := by
   routine_intro [] (x, y) reads (xs)
   obtain ⟨a, ha, rfl⟩ := Store.readBlock_one_eq_some.mp hxs
-  step (hI .copy) as m₁ hfr₁ ⟨hpos₁, v, hv, rfl⟩
+  step copy as m₁ hfr₁ ⟨hpos₁, v, hv, rfl⟩
   refine writes_ite rfl rfl (hcmp.test_isPos hv) ?_
   by_cases hp : 0 < dec a
   · simp only [hp, decide_true, ite_true]
@@ -63,9 +64,15 @@ theorem absolute_meets {M : Machine K} {I : Interp Op Tst K} {dec : K → ℝ}
       Mem.readBlocks_of_cons (Store.readBlock_one_of_get hv) rfl, ?_⟩
     exact ⟨fun _ => rfl, fun h => (h hp).elim⟩
   · simp only [hp, decide_false, Bool.false_eq_true, ite_false]
-    step (hI .neg) as m₂ hfr₂ ⟨hpos₂, v, hv, rfl⟩
+    step neg as m₂ hfr₂ ⟨hpos₂, v, hv, rfl⟩
     routine_exit
     exact ⟨fun h => (hp h).elim, fun _ => rfl⟩
+
+/-- The scalar catalog supplies the two word operations of the absolute-value routine. -/
+theorem absolute_meets {M : Machine K} {I : Interp Op Tst K} {dec : K → ℝ}
+    (hI : IsScalar M I) (hcmp : IsCmp dec I) :
+    (absolute (Op := Op) (Tst := Tst)).Meets I (absoluteSpec M dec) :=
+  absolute_meets_of_copy_neg (hI .copy) (hI .neg) hcmp
 
 /-- Exact negation alone turns the branch's actual word output into a decoded absolute
 value. No property of literals or other arithmetic operations is required. -/

@@ -37,13 +37,18 @@ def load {N : ℕ} (round : ℝ → ℝ) (A : Matrix (Fin N) (Fin N) ℂ) :=
 def normMemory {N : ℕ} (A : Matrix (Fin N) (Fin N) ℂ) : Mem ℝ :=
   ⟨[(matrixWords A).map some, [none]], 0⟩
 
+/-- The scale obtained from the rounded Frobenius norm word. A positive norm is rounded
+up to the next strictly larger power of two with an extra factor of two. -/
+noncomputable def normScale (x : ℝ) : ℝ :=
+  if x = 0 then 0 else (2 : ℝ) ^ (Int.log 2 x + 2)
+
 /-- Evaluate the rounded norm, then read the binary exponent of the returned word.
 Zero denotes the zero-matrix branch. -/
 noncomputable def scale {N : ℕ} (I : Interp DenseOp (CmpTst ⊕ IdxTst) ℝ)
     (A : Matrix (Fin N) (Fin N) ℂ) : Option ℝ := do
   let out ← eval I (fun _ _ => 0) Schur.frobNormStage (Env.frame [N] [(0,0),(1,0)]) (normMemory A)
   let x ← out.store.get 1 0
-  return if x = 0 then 0 else (2 : ℝ) ^ (Int.log 2 x + 2)
+  return normScale x
 
 /-- Every nonzero scale returned by the norm pass is an exact binary power. -/
 theorem exists_exponent_of_scale {N : ℕ} {I : Interp DenseOp (CmpTst ⊕ IdxTst) ℝ}
@@ -71,6 +76,29 @@ private theorem normMemory_holds {N : ℕ} (A : Matrix (Fin N) (Fin N) ℂ) :
     Nat.zero_add,List.getElem?_map]
   cases (matrixWords A)[j]? <;> rfl
 
+/-- If the stored norm is within a factor of two of the Frobenius norm, its chosen
+binary scale vanishes exactly for the zero matrix and bounds the spectral norm. -/
+theorem normScale_bounds {N : ℕ} {A : Matrix (Fin N) (Fin N) ℂ} {x : ℝ}
+    (low : 1 / 2 * frobNorm A ≤ x) (high : x ≤ 2 * frobNorm A) :
+    (normScale x = 0 ↔ A = 0) ∧ specNorm A ≤ normScale x ∧
+      normScale x ≤ 8 * frobNorm A := by
+  by_cases hx : x = 0
+  · have hz : specNorm A = 0 := le_antisymm ((specNorm_le_frobNorm A).trans (by linarith))
+      (specNorm_nonneg A)
+    have az := specNorm_eq_zero_iff.mp hz
+    exact ⟨by simp [normScale, hx, az], by simpa [normScale, hx] using hz.le,
+      by rw [normScale, if_pos hx]; exact mul_nonneg (by norm_num) (frobNorm_nonneg A)⟩
+  · have pos : 0 < x := lt_of_le_of_ne (by nlinarith [frobNorm_nonneg A]) (Ne.symm hx)
+    have lo : (2 : ℝ) ^ Int.log 2 x ≤ x := by exact_mod_cast Int.zpow_log_le_self one_lt_two pos
+    have hi : x < (2 : ℝ) ^ (Int.log 2 x + 1) := by
+      exact_mod_cast Int.lt_zpow_succ_log_self one_lt_two x
+    rw [zpow_add_one₀ two_ne_zero] at hi
+    have az : A ≠ 0 := by intro eq; simp [eq,frobNorm_zero] at high; linarith
+    refine ⟨?_,?_,?_⟩ <;> rw [normScale, if_neg hx, zpow_add₀ two_ne_zero]
+    · exact iff_of_false (ne_of_gt (by positivity)) az
+    · nlinarith [specNorm_le_frobNorm A]
+    · nlinarith
+
 /-- A successful norm pass on the stored matrix yields zero exactly for zero input.
 Its positive binary scale bounds the spectral norm and is at most eight Frobenius norms. -/
 theorem exists_scale {N : ℕ} (A : Matrix (Fin N) (Fin N) ℂ)
@@ -84,27 +112,13 @@ theorem exists_scale {N : ℕ} (A : Matrix (Fin N) (Fin N) ℂ)
     (by change (0 : ℕ) ≠ 1; norm_num)
   obtain ⟨out,run,_,x,read,low,high⟩ := wp_total_iff.mp estimate
   change out.store.get 1 0 = some x at read
-  have sc : scale I A = some (if x = 0 then 0 else (2 : ℝ) ^ (Int.log 2 x + 2)) := by
+  have sc : scale I A = some (normScale x) := by
     unfold scale
     rw [run]
     change (out.store.get 1 0).bind _ = _
     rw [read]
     rfl
-  by_cases hx : x = 0
-  · have hz : specNorm A = 0 := le_antisymm ((specNorm_le_frobNorm A).trans (by linarith))
-      (specNorm_nonneg A)
-    have az := specNorm_eq_zero_iff.mp hz
-    exact ⟨0,by simpa only [if_pos hx] using sc,iff_of_true rfl az,hz.le,by positivity⟩
-  · have pos : 0 < x := lt_of_le_of_ne (by nlinarith [frobNorm_nonneg A]) (Ne.symm hx)
-    have lo : (2 : ℝ) ^ Int.log 2 x ≤ x := by exact_mod_cast Int.zpow_log_le_self one_lt_two pos
-    have hi : x < (2 : ℝ) ^ (Int.log 2 x + 1) := by
-      exact_mod_cast Int.lt_zpow_succ_log_self one_lt_two x
-    rw [zpow_add_one₀ two_ne_zero] at hi
-    have az : A ≠ 0 := by intro eq; simp [eq,frobNorm_zero] at high; linarith
-    refine ⟨_,sc,?_,?_,?_⟩ <;> rw [if_neg hx,zpow_add₀ two_ne_zero]
-    · exact iff_of_false (ne_of_gt (by positivity)) az
-    · nlinarith [specNorm_le_frobNorm A]
-    · nlinarith
+  exact ⟨normScale x, sc, normScale_bounds low high⟩
 
 /-- Working in units of a positive power of two divides the matrix by that scale. -/
 noncomputable def normalized {N : ℕ} (α : ℝ) (A : Matrix (Fin N) (Fin N) ℂ) :=
@@ -169,18 +183,17 @@ theorem load_error {N : ℕ} (A : Matrix (Fin N) (Fin N) ℂ) (round : ℝ → �
     (fun x => by rw [max_eq_left (abs_nonneg x),abs_sub_comm]; exact err x) le_rfl le_rfl A
   simpa only [max_eq_left (specNorm_nonneg A),load] using h
 
-/-- Parameters for a relative residual on the original matrix. The norm run uses the
-rounded input, including when the original matrix is zero. -/
-theorem prepare {N : ℕ} (A : Matrix (Fin N) (Fin N) ℂ) (round : ℝ → ℝ)
-    {M : Machine ℝ} {I : Interp DenseOp (CmpTst ⊕ IdxTst) ℝ} {u : ℝ} {δ : ℚ}
-    (hm : StdModel u id M) (scalar : IsScalar M I) (hu : 0 ≤ u)
+/-- The loading and normalized solve fit the requested residual budget for any scale
+satisfying the Frobenius scale bounds. -/
+theorem prepare_of_scale_bounds {N : ℕ} (A : Matrix (Fin N) (Fin N) ℂ) (round : ℝ → ℝ)
+    {u α : ℝ} {δ : ℚ} (hu : 0 ≤ u)
     (err : ∀ y, |round y - y| ≤ u * |y|) (hδ : 0 < δ) (small : δ ≤ 1)
-    (prec : (2 * (N : ℝ) ^ 2 + 2) * u ≤ 1 / 2) (input : 2 * N * u ≤ (δ : ℝ) / 2) :
+    (input : 2 * N * u ≤ (δ : ℝ) / 2)
+    (zero : α = 0 ↔ load round A = 0) (high : α ≤ 8 * frobNorm (load round A)) :
     let B := load round A
-    ∃ α, scale I B = some α ∧ (α = 0 → A = 0) ∧ specNorm B ≤ α ∧
+    (α = 0 → A = 0) ∧
       specNorm (A-B) + α * (2 * (tolerance N δ : ℝ)) ≤ (δ : ℝ) * specNorm A := by
   intro B
-  obtain ⟨α,run,zero,low,high⟩ := exists_scale B hm scalar prec
   have dist := (load_error A round hu err).trans
     (mul_le_mul_of_nonneg_right input (specNorm_nonneg A))
   change specNorm (A-B) ≤ (δ:ℝ)/2 * specNorm A at dist
@@ -200,8 +213,8 @@ theorem prepare {N : ℕ} (A : Matrix (Fin N) (Fin N) ℂ) (round : ℝ → ℝ)
     _ = _ := by ring
   have t : (tolerance N δ : ℝ) = (δ : ℝ) / (64 * k) := by
     simp [tolerance,k]
-  refine ⟨α,run,fun z => ?_,low,?_⟩
-  · have bz := zero.mp z
+  refine ⟨fun z => ?_, ?_⟩
+  · have bz : B = 0 := zero.mp z
     rw [bz,sub_zero] at dist
     apply specNorm_eq_zero_iff.mp
     nlinarith [specNorm_nonneg A,mul_le_mul_of_nonneg_right hd (specNorm_nonneg A)]
@@ -212,6 +225,29 @@ theorem prepare {N : ℕ} (A : Matrix (Fin N) (Fin N) ℂ) (round : ℝ → ℝ)
       field_simp; ring
     rw [e] at h
     linarith
+
+/-- Parameters for a relative residual on the original matrix. The norm run uses the
+rounded input, including when the original matrix is zero. -/
+theorem prepare {N : ℕ} (A : Matrix (Fin N) (Fin N) ℂ) (round : ℝ → ℝ)
+    {M : Machine ℝ} {I : Interp DenseOp (CmpTst ⊕ IdxTst) ℝ} {u : ℝ} {δ : ℚ}
+    (hm : StdModel u id M) (scalar : IsScalar M I) (hu : 0 ≤ u)
+    (err : ∀ y, |round y - y| ≤ u * |y|) (hδ : 0 < δ) (small : δ ≤ 1)
+    (prec : (2 * (N : ℝ) ^ 2 + 2) * u ≤ 1 / 2)
+    (input : load round A = A ∨ 2 * N * u ≤ (δ : ℝ) / 2) :
+    let B := load round A
+    ∃ α, scale I B = some α ∧ (α = 0 → A = 0) ∧ specNorm B ≤ α ∧
+      specNorm (A-B) + α * (2 * (tolerance N δ : ℝ)) ≤ (δ : ℝ) * specNorm A := by
+  intro B
+  obtain ⟨α,run,zero,low,high⟩ := exists_scale B hm scalar prec
+  rcases input with fixed | input
+  · have hid : load id A = A := by ext i j; rfl
+    have zero' : α = 0 ↔ load id A = 0 := by simpa only [hid, B, fixed] using zero
+    have high' : α ≤ 8 * frobNorm (load id A) := by simpa only [hid, B, fixed] using high
+    obtain ⟨zeroA, budget⟩ := prepare_of_scale_bounds A id (u := 0) le_rfl
+      (fun x => by simp) hδ small (by rw [mul_zero]; positivity) zero' high'
+    exact ⟨α, run, zeroA, low, by simpa only [hid, B, fixed] using budget⟩
+  · obtain ⟨zeroA, budget⟩ := prepare_of_scale_bounds A round hu err hδ small input zero high
+    exact ⟨α, run, zeroA, low, budget⟩
 
 /-- Express a normalized reconstruction in physical units and include the original loading error. -/
 theorem residual {N : ℕ} {A B X : Matrix (Fin N) (Fin N) ℂ} {α η : ℝ} (ha : 0 < α)

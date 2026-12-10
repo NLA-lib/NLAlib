@@ -22,7 +22,8 @@ bound and its [transfer to the counted execution](../../NLAlib/Eigensolvers/Spec
 radius $R>0$ with $\|\mathbf A\|_2\le R$, an accuracy $0<\delta\le2^{-15}$ and a failure
 probability $0<p\le1$. Give bisection the parameter words $(R,\delta,\beta)$ and choose
 depth $L\ge\lceil\log_2(1/\delta)\rceil+5$, sign accuracy $\beta$ and iteration cap $c$
-as specified below. Under Shah's arithmetic, kernel and sampling assumptions, with probability
+as specified in [Cost and numerical conditions](#cost-and-numerical-conditions). With the scalar,
+multiplication and QR error contracts and independent uniform and Gaussian tape streams, with probability
 at least $1-p$ the run returns a basis $\mathbf Q$ and a real eigenvalue vector $\mathbf d$
 satisfying
 $$
@@ -49,7 +50,13 @@ $$
 with probability at least $1-p$. It computes a rounded Frobenius norm of the stored input.
 At zero it returns the identity and zero eigenvalues. Otherwise it runs bisection in scaled
 units and restores the eigenvalues to the original units. The residual includes input rounding.
-[Automatic-scaling corollary](../../NLAlib/Eigensolvers/SpectralBisection/Relative.lean) ·
+The scheduled entry point also chooses the depth $L=\operatorname{bisectionDepth}(\varepsilon)$,
+rounds three quarters of the theorem's upper sign-threshold bound to obtain $\beta$, and takes
+the ceiling of the Newton–Schulz budget for this stored value. Its external numerical requests
+are $\delta$ and $p$. The host schedule uses real logarithms, square roots and ceilings outside
+the native Ops count. The lower-level entry point accepts the caps and sign threshold directly.
+[Scheduled driver and accuracy theorem](../../NLAlib/Eigensolvers/SpectralBisection/Schedule.lean) ·
+[Automatic-scaling driver with exposed caps](../../NLAlib/Eigensolvers/SpectralBisection/Relative.lean) ·
 [Scale and input-rounding bounds](../../NLAlib/Eigensolvers/FrobeniusScaling.lean)
 
 ## Cost and numerical conditions
@@ -57,8 +64,7 @@ units and restores the eigenvalues to the original units. The residual includes 
 For a monotone superadditive price $T$ bounding multiplication and QR, native work and
 sequential span are each at most
 $$
-(L+1)c(362n^3+146n^2+222n)+L(1587n^3+760n^2+2429n+305)
-+1599n^3+818n^2+2509n+680+(L+1)(2c+11)T(n).
+10^6(L+1)(c+1)(n+1)^2+(L+1)(2c+11)T(n).
 $$
 Scratch uses at most $6n^2L+32n^2+4nL+7n+2L+24+W(n)$ cells, where $W(n)$ is the maximum
 kernel workspace through order $n$. The input and output buffers add $4n^2+n+3$ cells.
@@ -66,7 +72,8 @@ For automatic scaling evaluate this count at the schedule for $\varepsilon$. The
 depth becomes $5+\lceil\max\{15,\log_2(64(\lfloor\sqrt n\rfloor+1)/\delta)\}\rceil$.
 The extra Frobenius pass costs at most $120n^2$ instructions. The binary shifts and output
 decoding are outside the native count.
-[Counted work](../../NLAlib/Eigensolvers/SpectralBisection/OperationCount.lean) ·
+[Partition-sensitive cost certificate](../../NLAlib/Eigensolvers/SpectralBisection/PartitionCost.lean) ·
+[Joint accuracy and resource claim](../../NLAlib/Eigensolvers/SpectralBisection/PartitionClaim.lean) ·
 [Norm-stage count](../../NLAlib/Eigensolvers/Schur/NormEstimate.lean)
 
 **Numerical conditions.** With s = `newtonSchulzSteps(p/(12nL(L+1)), β/(16n))`, the cap must
@@ -87,12 +94,12 @@ range bound (`hFloor`, `hBound` in the Lean).
 
 - The execution and resource bounds hold on every tape. The counted theorem gives simultaneous
   success, cost and accuracy with probability at least $1-p$.
-- The polynomial terms of the cost count every instruction that is not a matrix operation,
-  each at unit cost, by an upper bound read off the fixed program. A loop over the blocks of a
-  level is charged as if every block had order n, so the n³ there overestimates the scalar
-  overhead. The last term is the matrix work and uses the actual block sizes.
-- T is supplied by the caller; the statement is a bound in terms of it. No fast matrix
-  multiplication exponent is asserted.
+- Direct operations include scalar arithmetic, sampling, indexing, control flow and
+  reconstruction. The occupied block orders $k_i$ at a depth satisfy $\sum_i k_i\le n$,
+  giving $\sum_i k_i^2\le n^2$. This also accounts for scanning empty slots.
+- $T(j)$ bounds the ops in one multiplication or full QR with dimensions at most $j$.
+  A two-child split makes two full QR calls at its own order. Summing over the actual
+  node orders and using superadditivity yields the root-size kernel term.
 - The inner program takes a radius R with ‖A‖₂ ≤ R. The relative driver supplies R = 1 after scaling.
 - "Accurate floating-point machine" is the hypothesis `FloatMachine.IsAccurate`. It is not IEEE
   arithmetic; a word holds a number of the abstract machine, and a cell is not 64 bits.
@@ -107,7 +114,7 @@ range bound (`hFloor`, `hBound` in the Lean).
 | R, δ, β | `inputRadius dec x`, `inputTolerance dec x`, `inputBeta dec x`: the three words of buffer 1, decoded | [`RunTheorem.lean`](../../NLAlib/Eigensolvers/SpectralBisection/RunTheorem.lean) |
 | probability at least 1 − p | `P.real {omega \| ¬ … } ≤ p`: the measure of the failure set is at most p | |
 | joint success, costs and accuracy | `Specification.Accepts`: the run returned a state, its scratch, count, work, span and memory are within the specification, and the postcondition holds | [`Ops/Probability.lean`](../../NLAlib/Ops/Probability.lean) |
-| the cost bound | the `work` and `span` fields of `countedSpecification` | [`OperationCount.lean`](../../NLAlib/Eigensolvers/SpectralBisection/OperationCount.lean) |
+| the cost bound | the `work` and `span` fields of `partitionedSpecification` | [`PartitionCost.lean`](../../NLAlib/Eigensolvers/SpectralBisection/PartitionCost.lean) |
 | the storage bounds | the `scratch` and `memory` fields of `workSpecification` | [`WorkSpecification.lean`](../../NLAlib/Eigensolvers/SpectralBisection/WorkSpecification.lean) |
 | output accuracy | `StoresApproxDiagonalization dec A (2δR) (δ/3) (2,0) (3,0) m`: buffers 2 and 3 hold the basis and eigenvalues with `IsApproxDiagonalization` | [`ProbabilityTransfer.lean`](../../NLAlib/Eigensolvers/SpectralBisection/ProbabilityTransfer.lean), [`SpectralBisection.lean`](../../NLAlib/Matrix/FinitePrecision/SpectralBisection.lean) |
 | the random tape | `roundTape roundUnif roundGaussian (ideal omega)` with `hTape : IsTapeLaw law P ideal` and `hStream`: the ideal tape has independent entries with the uniform and Gaussian laws on their streams, and the program reads their rounded words | [`TapeRounding.lean`](../../NLAlib/Eigensolvers/SpectralBisection/TapeRounding.lean), [`Ops/TapeLaw.lean`](../../NLAlib/Ops/TapeLaw.lean) |
@@ -115,13 +122,13 @@ range bound (`hFloor`, `hBound` in the Lean).
 | T dominates matrix costs | `hMatrix`, `hT`, `hadd` | |
 | the numerical conditions | `hDepth`, `hFuel`, `hSteps`, `hBetaMax`, `hSign`, `hStop`, `hDeflate`, `hFloor`, `hBound` | |
 
-The theorem joins three results:
-[`countedBisectionAlgorithm`](../../NLAlib/Eigensolvers/SpectralBisection/OperationCount.lean) (total
-execution with the explicit work), `measureReal_not_accepts_le_of_wordSpecification` (a
-reference failure bound controls the failure of the run) and
-`measureReal_not_isApproxDiagonalization_tapeMachine_le` (the failure bound of the rounded
-reference computation, the setting of Shah's Theorem 4.2). On every tape the stored output
-equals that reference computation; this is the postcondition of `countedBisectionAlgorithm` itself.
+The [counted accuracy claim](../../NLAlib/Eigensolvers/SpectralBisection/RunTheorem.lean)
+relates the stored execution to the rounded reference computation on the same tape. Shah’s
+failure bound controls the probability of the reference event.
+The [partition-sensitive claim](../../NLAlib/Eigensolvers/SpectralBisection/PartitionClaim.lean)
+uses the same event with the quadratic direct work bound. Both certificates execute the same
+fixed program, so they produce the same output on each tape.
+[Transfer across certificates](../../NLAlib/Ops/ClaimTransfer.lean)
 
 ## Algorithm and implementation
 
@@ -184,18 +191,18 @@ The certificate uses a monotone superadditive cost T that dominates each matrix 
 work at its largest dimension. Each nonleaf node of size k contributes at most
 `(2cap + 9)T(k)` matrix-kernel work; reconstruction contributes at most `2T(k)`.
 The actual nodes occupy disjoint slot intervals, so their costs sum to at most one root-size
-cost per level. The complete bound is
+cost per level. The partition-sensitive work and span certificate uses
 
 ```text
-work, sequential span ≤ H(n,L,cap) + (L + 1)(2cap + 11)T(n)
+work, sequential span ≤ 1,000,000 (L + 1)(cap + 1)(n + 1)² + (L + 1)(2cap + 11)T(n).
 ```
 
-Here H is the zero-matrix-work profile applied to `staticBudget`: it retains the conservative
-charges for scalar arithmetic, samples, literals, queries, addressing, control flow, frames
-and allocation. Matrix work is taken from the actual original-operation count of that same
-instrumented execution. The full instruction budget remains conservative. This is a complete
-certificate with a partition-sensitive matrix term; it does not assert an optimal total
-complexity for fast matrix multiplication.
+The direct term bounds instructions executed during the downward traversal, terminal scan,
+reverse assembly and solver setup. The constant is conservative. The original static
+instruction budget still controls finite-backend admission. Both certificates apply
+to the same program and tapes.
+[Execution count](../../NLAlib/Eigensolvers/SpectralBisection/SolverOperationCount.lean) ·
+[Transfer of the accuracy event](../../NLAlib/Eigensolvers/SpectralBisection/PartitionClaim.lean)
 
 The matrix-cost domination is global over dimension lists, including empty and all-zero
 lists. Superadditivity forces `T(0) = 0`, so matrix costs at those lists must vanish for this
@@ -236,3 +243,37 @@ bounded-exponent model must separately establish its primitive accuracy and rang
 The resource profile counts abstract scalar cells and operation units. A physical IEEE
 implementation additionally needs finite encodings, exceptional-value/comparison semantics
 and an interpretation/resource proof; this certificate makes no such hardware claim.
+
+## Automatic scaling and parameter selection
+
+The counted automatic program takes a Hermitian matrix of stored words, a relative accuracy, a failure
+probability, and a random tape. It computes the schedule, copies the input words,
+computes the Frobenius scale, and runs the supplied-radius bisection on the scaled
+matrix. The returned basis and rescaled eigenvalues are stored in the output buffers.
+The zero-scale branch writes the identity basis and zero eigenvalues.
+`AutomaticProfile.run_success` applies the relative-error and success-probability
+guarantee to this counted call, with residual measured against the decoded stored input. [Accuracy theorem](../../NLAlib/Eigensolvers/SpectralBisection/AutomaticAccuracy.lean)
+
+The operation model declares exponent limits for the two scalar inputs. If the
+accuracy is at least $2^{-a}$ and the failure request is at least $2^{-b}$, the
+computed depth is at most $n+a+20$ and the computed iteration cap is at most
+$8a+16n+4b+200$. These are bounds used by index queries. The program computes
+the actual depth and cap from the requests. The model also prices each elementary
+parameter operation, including logarithms, rounding, and exponent extraction.
+
+`AutomaticProfile.run_resources` bounds the full operation count, work, and peak
+resident storage of completed runs. Its work bound uses the static count of
+the full program with the model's primitive prices.
+For $H=n+a+20$, `AutomaticProfile.run_peak_le` bounds peak memory by
+$6n^2H+38n^2+4nH+8n+2H+33+W$ cells, where $W$ bounds the workspace of a
+single active primitive.
+[Program and resource bounds](../../NLAlib/Eigensolvers/SpectralBisection/AutomaticProgram.lean) ·
+[Peak memory certificate](../../NLAlib/Eigensolvers/SpectralBisection/AutomaticStorage.lean) ·
+[Schedule index bounds](../../NLAlib/Eigensolvers/SpectralBisection/ScheduleCapacity.lean)
+
+The scalar-linked version uses the packed classical product and full Givens QR from the
+existing dense link table. Its resource theorem bounds total work, rounded real flops, and
+peak memory on the expanded program. An addition, subtraction, multiplication, or division
+of rounded real words counts as one real flop. Square roots and exact parameter functions
+have their own instruction counts and prices. The accuracy transfer uses the error contracts
+of the linked kernels. [Scalar-linked program](../../NLAlib/Eigensolvers/SpectralBisection/AutomaticScalar.lean)

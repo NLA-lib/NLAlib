@@ -868,3 +868,12 @@ args = ["n", "L", "c"]
 latex = '#2 #3 (300 #1^3 + 978 #1^2 + 117 #1) + #2 (194 #1^3 + 708 #1^2 + 612 #1 + 230) + 166 #1^2 + 29 #1 + 243'
 lean_body = 'classicalWorkBound (n L c : ℕ) : ℕ := L * c * (300 * n ^ 3 + 978 * n ^ 2 + 117 * n) + L * (194 * n ^ 3 + 708 * n ^ 2 + 612 * n + 230) + 166 * n ^ 2 + 29 * n + 243'
 body_hash = "555a8945f7b727b2"
+
+[[constant]]
+name = "NLAlib.SpectralBisection.signThresholdBound"
+kind = "tolerance bound"
+file = "NLAlib/Eigensolvers/SpectralBisection/Schedule.lean"
+args = ["n", "L", "ε", "p"]
+latex = '(#2-1)^2#3\sqrt{#4}/(52#2^2(2#2-1)\sqrt{#1\min(#1,#2+1)\min(#1,\mathrm{e})}(2\sqrt{2}\sqrt{#1}+\sqrt{\log(96#1\min(#1,#2+1)/#4)}))'
+lean_body = 'signThresholdBound (n L : ℕ) (ε p : ℝ) : ℝ := ((L : ℝ) - 1) ^ 2 * ε * √p / (52 * (L : ℝ) ^ 2 * (2 * L - 1) * √(n * min (n : ℝ) (L + 1) * min (n : ℝ) (Real.exp 1)) * (2 * √2 * √(n : ℝ) + √(Real.log (96 * n * min (n : ℝ) (L + 1) / p))))'
+body_hash = "8cb57f507f662ceb"

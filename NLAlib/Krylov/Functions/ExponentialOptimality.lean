@@ -20,7 +20,6 @@ among positive-semidefinite-preserving real shifts of the input matrix.
 * `Matrix.IsHermitian.norm_exp_sub_lanczosFA_le_maxFree_sqrt_width`
 -/
 
-set_option maxHeartbeats 800000
 
 open Polynomial
 open scoped Matrix ComplexOrder MatrixOrder NNReal BigOperators

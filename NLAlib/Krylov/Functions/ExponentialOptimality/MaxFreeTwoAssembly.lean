@@ -19,7 +19,6 @@ Combine the Jacobi error estimates into a fixed-time polynomial comparison.
 * `sqrt_two_add_two_mul_le_two`
 -/
 
-set_option maxHeartbeats 400000
 
 open Polynomial
 open scoped Matrix ComplexOrder MatrixOrder NNReal

@@ -19,7 +19,6 @@ Transfer exponential curves and errors under scalar shifts.
 * `m355_dgkExpCurve_one_sub_smul_one`
 -/
 
-set_option maxHeartbeats 400000
 
 open Polynomial
 open scoped Matrix ComplexOrder MatrixOrder NNReal BigOperators

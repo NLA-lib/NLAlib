@@ -18,7 +18,6 @@ Bound the integral of a monotone function or its square by its terminal value.
 * `m355_integral_sq_le_of_monotoneOn`
 -/
 
-set_option maxHeartbeats 400000
 
 open Filter MeasureTheory
 open scoped Topology BigOperators

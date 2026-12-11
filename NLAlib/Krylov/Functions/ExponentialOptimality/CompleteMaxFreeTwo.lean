@@ -18,7 +18,6 @@ Transfer the constant-two Jacobi bound to a Hermitian matrix.
 * `Matrix.IsHermitian.norm_exp_sub_lanczosFA_le_maxFree_two`
 -/
 
-set_option maxHeartbeats 800000
 
 open Filter MeasureTheory NormedSpace Polynomial
 open scoped Topology Matrix ComplexOrder MatrixOrder NNReal BigOperators

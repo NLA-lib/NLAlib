@@ -21,7 +21,6 @@ Establish the comparison hypotheses for the real Jacobi matrix from a Lanczos ru
 * `lanczos_real_jacobi_m355`
 -/
 
-set_option maxHeartbeats 800000
 
 open Filter MeasureTheory NormedSpace Polynomial
 open scoped Topology Matrix ComplexOrder MatrixOrder NNReal BigOperators

@@ -18,7 +18,6 @@ Compare the error energy in the leading block with the full Jacobi evolution.
 * `dgkHeadLastFin`
 -/
 
-set_option maxHeartbeats 800000
 
 open Filter MeasureTheory NormedSpace Polynomial
 open scoped Topology Matrix MatrixOrder BigOperators

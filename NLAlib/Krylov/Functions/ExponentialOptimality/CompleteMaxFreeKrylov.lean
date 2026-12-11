@@ -20,7 +20,6 @@ constant-two DGK bound: the Lanczos exponential error is at most
 * `Matrix.IsHermitian.norm_exp_sub_lanczosFA_le_maxFree_sqrt`
 -/
 
-set_option maxHeartbeats 800000
 
 open Polynomial
 open scoped Matrix ComplexOrder MatrixOrder NNReal BigOperators

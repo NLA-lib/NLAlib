@@ -19,7 +19,6 @@ Track the effect of a scalar shift on both the exponential and polynomial defect
 * `polyDefectNat_exp_sub_smul_one`
 -/
 
-set_option maxHeartbeats 400000
 
 open Polynomial
 open scoped Matrix ComplexOrder MatrixOrder NNReal BigOperators

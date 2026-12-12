@@ -105,7 +105,7 @@ private theorem counted_decode {r b : ℕ} (F : WordFormat K) (hi : Function.Inj
 
 /-- Decode every initialized word from the actual scalar-linked automatic run. Its
 returned memory, including the output basis and eigenvalues, agrees with the decoded program. -/
-theorem run_decode [Inhabited K] (F : WordFormat K) (hi : Function.Injective F.decode)
+theorem run_decode (F : WordFormat K) (hi : Function.Injective F.decode)
     {n : ℕ} (A : Matrix (Fin n) (Fin n) (K × K)) (δ p : K) (τ : Tape K) :
     let k := SampledBinary.requestExponent F
     (run F A δ p τ).map (fun st => st.mem.mapWords F.decode) =

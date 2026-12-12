@@ -323,11 +323,12 @@ theorem specNorm_sub_sketch_le_of_entrywise {n : ℕ} {G B : Matrix (Fin n) (Fin
   apply (specNorm_le_frobNorm _).trans (hf.trans _)
   exact mul_le_mul_of_nonneg_left (by simpa using frobNorm_le_sqrt_card_mul_specNorm G) hη
 
+namespace FloatMachine.IsArithAccurate
+
 /-- Shah's sharp one-sketch deflation tail bound for an arbitrary coupled stored matrix.
 Only the ideal matrix has a Gaussian law. On the admitted magnitude range the whole
 stored perturbation must satisfy the spectral-norm budget. -/
-theorem
-    FloatMachine.IsArithAccurate.measureReal_not_exists_deflate_storedSketch_le_of_hasLaw_complexGaussianMatrix
+theorem measureReal_not_exists_deflate_storedSketch_le_of_hasLaw_complexGaussianMatrix
     {F : Type*} {M : FloatMachine F ℝ ℂ} {dec : F → ℝ} {u τ Ω cN β t x : ℝ} {μM μQ : ℕ → ℝ}
     (hM : M.IsArithAccurate dec u τ Ω μM) (hqr : IsQRErr (decodeComplex dec) u τ Ω μQ M.qr)
     {n r : ℕ} (hr : r ≤ n)
@@ -371,6 +372,8 @@ theorem
       hβ₁ ht hx hmβ hu hτ hΩ (herr ω) hcon.1 hcon.2)
   exact (measureReal_mono hsub).trans ((measureReal_union_le _ _).trans
     (add_le_add hE1 (measureReal_rank_deflate_le_min hr hV hG hx.le)))
+
+end FloatMachine.IsArithAccurate
 
 -- The declaration name and a docstring line exceed 100 characters.
 set_option linter.style.longLine false in

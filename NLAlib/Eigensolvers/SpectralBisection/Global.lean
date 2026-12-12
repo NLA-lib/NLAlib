@@ -814,11 +814,12 @@ private theorem EighSketchCoupling.splitCharge_eq {F Ω : Type*} [MeasurableSpac
     · simp [he, heq.mp he]
     · simp [he, mt heq.mpr he]
 
+namespace FloatMachine.IsAccurate
+
 /-- Recursive Shah accuracy for fresh ideal node samples coupled to the stored sketches.
 Freshness is relative to the actual reached node, including all preceding rounding.
 Only the decoded active blocks enter the perturbation bound. -/
-theorem
-    FloatMachine.IsAccurate.measureReal_not_isApproxDiagonalization_eigh_le_of_sketchCoupling_of_hasLaw_eighSampleLaw
+theorem measureReal_not_isApproxDiagonalization_eigh_le_of_sketchCoupling_of_hasLaw_eighSampleLaw
     {F : Type*} {M : FloatMachine F ℝ ℂ} {dec : F → ℝ}
     {u τ Ω cN : ℝ} {μM μQ : ℕ → ℝ} (hM : M.IsAccurate dec u τ Ω μM μQ cN)
     (hunifm : ∀ c z, MeasurableSet (M.unif c ⁻¹' {z}))
@@ -928,6 +929,8 @@ theorem
         ENNReal.ofReal (2 * ρ y) * indicator else 0)) ?_
     exact hM.tsum_eighNodeAt_charge_le hn hθ hR₀pos hε hε₁ (by omega) hℓ hu hu₁ hτ₀
       hτ100 hΩ16 A V (fun b => obs b ω)
+
+end FloatMachine.IsAccurate
 
 /-- Theorem 4.2 for measurable samples. -/
 private theorem FloatMachine.IsAccurate.measureReal_eigh_le_of_measurable

@@ -14,6 +14,11 @@ public import NLAlib.Ops.WorkspacePolynomial
 
 The scratch bound includes parameter selection, normalization, bisection and rescaling.
 The supplied-kernel bound adds one reservation at the largest supported call shape.
+
+## Main results
+
+* `NLAlib.SpectralBisection.RelativeAutomatic.run_totalMemory_le`
+  bounds peak occupancy including resident input and output buffers.
 -/
 
 @[expose] public section
@@ -22,8 +27,8 @@ namespace NLAlib.SpectralBisection.RelativeAutomatic
 
 open Ops
 
-private theorem solveTail_shapes (n a b : ℕ) (os : List ℕ) (hos : os.length = 6) :
-    (stmtCost solveTail ([n, a, b] ++ os)).CallsSatisfy (MatrixShape n) := by
+private theorem solveAndRescale_shapes (n a b : ℕ) (os : List ℕ) (hos : os.length = 6) :
+    (stmtCost solveAndRescale ([n, a, b] ++ os)).CallsSatisfy (MatrixShape n) := by
   refine (Count.callsSatisfy_add _ _ _).mpr ⟨Count.callsSatisfy_test _ _ _, ?_⟩
   refine (Count.callsSatisfy_finset_sup _ _ (MatrixShape n)).mpr ?_
   intro l _
@@ -46,7 +51,7 @@ theorem dense_matrixShapes (n a b : ℕ) :
   iterate 4 refine (Count.callsSatisfy_add _ _ _).mpr ⟨matrixShapes_of_allOps n _ (by rfl) _, ?_⟩
   refine callsSatisfy_stmtCost_frame_of_length (d := [n, a, b]) (P := MatrixShape n) ?_ ?_
   · rfl
-  · exact solveTail_shapes n a b
+  · exact solveAndRescale_shapes n a b
 
 /-- The common allocation terms apart from the implementation-specific quadratic and constant
 terms. The outer depth capacity is `n + a + 32`. -/

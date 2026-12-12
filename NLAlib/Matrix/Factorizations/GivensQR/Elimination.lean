@@ -13,6 +13,11 @@ public import NLAlib.Matrix.FinitePrecision.GivensLog
 The scalar routine computes its Givens coefficients from the two pivot words, rotates
 the trailing columns, clears the lower pivot, and rotates the full basis on the right.
 The earlier columns already have zeros in the two affected rows.
+
+## Main results
+
+* `NLAlib.GivensQR.eliminationRows_error`
+  bounds error in the stored row update, including pivot clearing.
 -/
 
 @[expose] public section

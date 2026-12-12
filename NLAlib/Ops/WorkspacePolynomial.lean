@@ -14,6 +14,11 @@ public import NLAlib.Ops.Workspace
 Loop iterations reuse scratch. A loop contributes the bound for one iteration, evaluated
 at the largest possible loop index. Sequential statements and alternatives use the sum
 of their polynomial envelopes. The result bounds allocations before primitive scratch.
+
+## Main results
+
+* `NLAlib.Ops.stmtPeak_le_workspacePoly`
+  bounds peak scratch storage by a polynomial in the input sizes.
 -/
 
 @[expose] public section

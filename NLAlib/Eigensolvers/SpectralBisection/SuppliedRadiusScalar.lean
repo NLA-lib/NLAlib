@@ -33,8 +33,8 @@ noncomputable def scalarWithRadius (d : Fin 3 → ℕ)
   (bisectionScalarProgram.run I RelativeAutomatic.resources P.formats τ d
     (P.initial d (radiusInput d A R δ β))).bind (readBisection (d 0))
 
-set_option maxHeartbeats 4000000 in
 -- Reduction checks storage formats throughout both the dense and scalar instruction trees.
+set_option maxHeartbeats 4000000 in
 /-- For every tape, the scalar implementation has exactly the output used in the
 supplied-radius success theorem with the linked kernel interpretation. -/
 theorem scalarWithRadius_eq (d : Fin 3 → ℕ)

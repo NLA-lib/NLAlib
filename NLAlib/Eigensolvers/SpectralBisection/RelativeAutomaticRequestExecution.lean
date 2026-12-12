@@ -12,6 +12,11 @@ public import NLAlib.Eigensolvers.SpectralBisection.RelativeAutomaticRequest
 
 The initial dimension conversion, numerical rows and final parameter blocks refer to the actual
 Ops store. The scoped workspace is released on return.
+
+## Main results
+
+* `NLAlib.SpectralBisection.RelativeAutomatic.Request.schedule_writes`
+  specifies the five fields produced by the schedule.
 -/
 
 @[expose] public section

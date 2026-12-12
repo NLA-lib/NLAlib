@@ -56,7 +56,7 @@ private theorem word_le_exponent {M : Machine ℝ} {u x v : ℝ} {f e : ℕ}
   by_cases fits : e + 1 ≤ f
   · have hef : (e : ℝ) ≤ f := by exact_mod_cast (show e ≤ f by omega)
     have close := mul_le_mul_of_nonneg_right (add_le_add_left hef 10) hu
-    obtain ⟨z, hz, -, hi⟩ := logValue_sharp hM hu hx fits (by linarith)
+    obtain ⟨z, hz, -, hi⟩ := exists_logValue_eq_some_and_le hM hu hx fits (by linarith)
     rwa [Option.some.inj (hz.symm.trans run)] at hi
   · have hef : (f : ℝ) ≤ e := by exact_mod_cast (show f ≤ e by omega)
     linarith [(word_range hM hu prec run).2]

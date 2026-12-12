@@ -14,6 +14,11 @@ The relative-error profile takes a unit roundoff, an upper range and a dimension
 factor for each kernel. Multiplication measures error against the product of
 the input norms, QR against the input norm, and triangular solve against the
 residual scale. All norms are spectral.
+
+## Main results
+
+* `NLAlib.DenseRelative.qr_iff_exists_perturbation`
+  expresses the QR backward error as a perturbation of the input.
 -/
 
 @[expose] public section

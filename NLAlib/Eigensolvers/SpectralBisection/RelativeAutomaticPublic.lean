@@ -12,6 +12,11 @@ public import NLAlib.Eigensolvers.SpectralBisection.RelativeAutomaticParameters
 
 The public sufficient precision budget depends on the dimension, the requested tolerance
 and failure probability, the dyadic capacity indices, and the local kernel constants.
+
+## Main results
+
+* `NLAlib.SpectralBisection.RelativeAutomatic.run_parameters`
+  gives scalar solver success from the public parameter conditions.
 -/
 @[expose] public section
 namespace NLAlib.SpectralBisection.RelativeAutomatic

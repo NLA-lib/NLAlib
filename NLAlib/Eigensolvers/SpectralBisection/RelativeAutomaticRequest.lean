@@ -13,6 +13,11 @@ public import NLAlib.Ops.Logic.Allocation
 
 The straight-line calculation and its five bounded searches use only the order,
 the two request words and the machine. Its compilation is checked against the actual Ops body.
+
+## Main results
+
+* `NLAlib.SpectralBisection.RelativeAutomatic.Request.row_writes`
+  relates evaluation of a request instruction to its register write.
 -/
 @[expose] public section
 namespace NLAlib.SpectralBisection.RelativeAutomatic
@@ -244,7 +249,7 @@ theorem row_writes {M : Machine ℝ} {I : Interp DenseOp ScalarIndex.Queries ℝ
     exact h.in_frame rfl (by simp [Operand.evalList]) (by
       have := Store.lt_length_of_get (read x a hx)
       have := Store.lt_length_of_lt_len room
-      simp_all [Mem.Live])
+      simp [Mem.Live, *])
   | minimum x y =>
     cases hx : w x with
     | none => simp [Expr.value, hx] at hv
@@ -259,7 +264,7 @@ theorem row_writes {M : Machine ℝ} {I : Interp DenseOp ScalarIndex.Queries ℝ
           have := Store.lt_length_of_get (read x a hx)
           have := Store.lt_length_of_get (read y b hy)
           have := Store.lt_length_of_lt_len room
-          simp_all [Mem.Live])
+          simp [Mem.Live, *])
   | add x y | sub x y | mul x y | div x y =>
     cases hx : w x <;> cases hy : w y <;>
       simp only [Expr.value, hx, hy, Option.bind_eq_bind, Option.bind_none, Option.bind_some,

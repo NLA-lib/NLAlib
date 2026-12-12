@@ -13,6 +13,11 @@ public import NLAlib.Eigensolvers.SpectralBisection.RelativeAutomaticEndpoint
 
 The admission test operates on interval endpoints determined by the public inputs and
 roundoff. The same test applies to every scalar machine satisfying the model.
+
+## Main results
+
+* `NLAlib.SpectralBisection.RelativeAutomatic.run_admitted`
+  gives scalar solver success under the endpoint admission test.
 -/
 @[expose] public section
 namespace NLAlib.SpectralBisection.RelativeAutomatic

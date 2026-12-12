@@ -326,7 +326,8 @@ theorem specNorm_sub_sketch_le_of_entrywise {n : ℕ} {G B : Matrix (Fin n) (Fin
 /-- Shah's sharp one-sketch deflation tail bound for an arbitrary coupled stored matrix.
 Only the ideal matrix has a Gaussian law. On the admitted magnitude range the whole
 stored perturbation must satisfy the spectral-norm budget. -/
-theorem FloatMachine.IsArithAccurate.measureReal_deflate_storedSketch_le
+theorem
+    FloatMachine.IsArithAccurate.measureReal_not_exists_deflate_storedSketch_le_of_hasLaw_complexGaussianMatrix
     {F : Type*} {M : FloatMachine F ℝ ℂ} {dec : F → ℝ} {u τ Ω cN β t x : ℝ} {μM μQ : ℕ → ℝ}
     (hM : M.IsArithAccurate dec u τ Ω μM) (hqr : IsQRErr (decodeComplex dec) u τ Ω μQ M.qr)
     {n r : ℕ} (hr : r ≤ n)
@@ -418,7 +419,8 @@ theorem
           β} ≤
       Real.exp (-t ^ 2) + min ((r : ℝ) ^ 2) (Real.exp 1 * r) * x ^ 2 := by
   simp_rw [deflate_eq_submatrix M hr, decodeMatrix]
-  apply hM.measureReal_deflate_storedSketch_le hqr hr hU hV hS hA hβ hβ₁ ht hx hmβ hu hτ hΩ
+  apply hM.measureReal_not_exists_deflate_storedSketch_le_of_hasLaw_complexGaussianMatrix
+    hqr hr hU hV hS hA hβ hβ₁ ht hx hmβ hu hτ hΩ
     (fun ω => (G ω).map M.normal) _ hG
   intro ω hxG hΩG
   have hne : G ω ≠ 0 := by

@@ -162,7 +162,7 @@ theorem nested_log_capacity {M : Machine ℝ} {u β : ℝ} (hM : StdModel u id M
     _ = _ := by
       rw [show 17 * m + 8 = m + 16 * m + 8 by omega, pow_add, pow_add]
       ring
-  obtain ⟨v, rv, vlow, vhi⟩ := logValue_sharp hM hu hx
+  obtain ⟨v, rv, vlow, vhi⟩ := exists_logValue_eq_some_and_le hM hu hx
     (show 17 * m + 8 + 1 ≤ 32 * m by omega) (by push_cast; nlinarith)
   have hmp : (m : ℝ) + 1 ≤ 2 ^ m := by exact_mod_cast m.lt_two_pow_self
   have hv : v ≤ 2 ^ (m + 6) := by
@@ -170,7 +170,7 @@ theorem nested_log_capacity {M : Machine ℝ} {u β : ℝ} (hM : StdModel u id M
     push_cast at vhi
     norm_num
     linarith
-  obtain ⟨w, rw', wlow, whi⟩ := logValue_sharp hM hu hv
+  obtain ⟨w, rw', wlow, whi⟩ := exists_logValue_eq_some_and_le hM hu hv
     (show m + 6 + 1 ≤ 32 * m by omega) (by push_cast; nlinarith)
   exact ⟨v, w, rv, rw', vlow, wlow, by push_cast at whi; linarith⟩
 

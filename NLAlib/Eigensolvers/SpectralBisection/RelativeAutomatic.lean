@@ -17,6 +17,11 @@ public import NLAlib.Ops.Scalar.LogTwo
 
 The same dense program can run with supplied kernels or after scalar expansion.
 The two size capacities bound budget selection and are independent of the real word model.
+
+## Main results
+
+* `NLAlib.SpectralBisection.RelativeAutomatic.run_resources`
+  bounds the work and scratch of a completed scalar run.
 -/
 
 @[expose] public section
@@ -124,7 +129,7 @@ def normalize : Stmt DenseOp ScalarIndex.Queries := ops% [len] (a, scale) → (b
 }
 
 /-- Read the computed limits, solve on the normalized matrix, and restore the eigenvalue units. -/
-def solveTail : Stmt DenseOp ScalarIndex.Queries :=
+def solveAndRescale : Stmt DenseOp ScalarIndex.Queries :=
   ops% [n, a, b] (B, par, limits, scale) → (Q, eig) {
     let depth ← index (Has.inj IdxTst.toNat) (limits) ≤ n + a + 32;
     let steps ← index (Has.inj IdxTst.toNat) (limits[1]) ≤ 16 * a + 32 * n + 8 * b + 512;
@@ -149,7 +154,7 @@ def dense : Program DenseOp ScalarIndex.Queries 3 5 := ⟨ops% [n, a, b] (A, del
     call (DenseOp.scalar .add) [] (scale, scale) → (scale);
     run normalize [2 * n * n] (A, scale, B);
     run schedule [n, 32 * (n + a + b + 16)] (delta, prob, par, limits, limits[1]);
-    run solveTail [n, a, b] (B, par, limits, scale, Q, eig)
+    run solveAndRescale [n, a, b] (B, par, limits, scale, Q, eig)
   }
 }⟩
 

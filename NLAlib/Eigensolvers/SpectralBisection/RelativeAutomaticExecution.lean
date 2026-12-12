@@ -220,7 +220,7 @@ theorem nonzeroBody_writes {M : Machine ℝ} {I : Interp DenseOp ScalarIndex.Que
       HoldsMatrix (7, 0) B t.store → t.store.get 6 0 = some (M.add (M.add z z) (M.add z z)) →
       t.store.readBlock 8 0 3 = some par → t.store.readBlock 9 0 2 = some lim →
       2 * (n * n) ≤ t.store.len 3 → n ≤ t.store.len 4 →
-      Writes .total I τ solveTail
+      Writes .total I τ solveAndRescale
         (Env.frame [n,a,b] [(7,0),(8,0),(9,0),(6,0),(3,0),(4,0)])
         (Fp.blocks [(3,0),(4,0)] [2 * (n * n),n])
         (fun v => automaticResult n v = some (Q,d)) t) :

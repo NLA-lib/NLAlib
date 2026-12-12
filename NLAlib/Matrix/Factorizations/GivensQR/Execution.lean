@@ -15,6 +15,11 @@ public import NLAlib.Ops.Blas.MatrixCorrect
 
 The input is stagedSweep before the basis is initialized. The trapezoidal factor is copied
 last, including for overlapping caller buffers. All four temporary buffers are released.
+
+## Main results
+
+* `NLAlib.GivensQR.eval_of_eliminates`
+  connects the full QR program to its sequence of eliminations.
 -/
 
 @[expose] public section
@@ -35,6 +40,17 @@ private def stagedSweep (sweep : Stmt O T) : Stmt O T :=
     (.seq (.frame [.var 0] [⟨1, .var 3⟩] PairMatrix.identityRoutine.body)
       (.seq sweep (.frame [.var 0, .var 1] [⟨3, .const 0⟩, ⟨2, .var 4⟩]
         PairMatrix.copyRoutine.body)))
+
+/-- Popping temporary buffers commutes with a write in a surviving buffer. -/
+private theorem iterate_pop_updBlock {K : Type} (k : ℕ) (x : Store K) (r : ℕ × ℕ) (words : List K)
+    (hk : r.1 + k < x.length) :
+    Store.pop^[k] (x.updBlock r.1 r.2 words) = (Store.pop^[k] x).updBlock r.1 r.2 words := by
+  induction k generalizing x with
+  | zero => rfl
+  | succ k ih =>
+    rw [Function.iterate_succ_apply, Function.iterate_succ_apply,
+      Store.pop_updBlock_of_lt (by omega)]
+    exact ih _ (by simp [Store.pop]; omega)
 
 /-- Evaluate the actual initialization, execute a verified QR sweep, and commit the returned
 factors in the same order as a dense QR call. The caller buffers may overlap arbitrarily. -/
@@ -71,15 +87,11 @@ private theorem eval_of_sweep {I : Interp O T ℝ} {M : Machine ℝ} (hS : IsSca
   have ts : t.2 + 2 * (m * n) ≤ v.store.len t.1 := by
     have h := sz 0
     simpa [scratchSizes, Nat.mul_assoc, t] using h.ge
-  have d {x y : ℕ × ℕ} {l k : ℕ} (h : x.1 ≠ y.1) :
-      Fp.Disj (Store.inBlock x.1 x.2 l) (Store.inBlock y.1 y.2 k) := by
-    intro b j hx hy
-    exact h (hx.1.symm.trans hy.1)
   have ac : v.store.readBlock a.1 a.2 (2 * (m * n)) = some (matrixWords A) := by
     rw [below.readBlock al]
     simpa only [HoldsMatrix, Nat.mul_comm m n] using input
   have liveAT : v.Live [a, t] := by simp [Mem.Live, tl]; omega
-  have copy := PairMatrix.copy_writes (τ := τ) hS liveAT (d ta.symm) ac ts
+  have copy := PairMatrix.copy_writes (τ := τ) hS liveAT (Fp.disj_inBlock_of_ne ta.symm) ac ts
   have copy' := copy.in_frame (ρ := ρ) (ds := [.var 0, .var 1])
     (args := [⟨0, .var 2⟩, ⟨3, .const 0⟩])
     rfl rfl liveAT
@@ -105,7 +117,7 @@ private theorem eval_of_sweep {I : Interp O T ℝ} {M : Machine ℝ} (hS : IsSca
   have len₃ := f.length_eq.trans len
   have liveTR : v₃.Live [t, r] := by simp [Mem.Live, t, len₃]; omega
   have rr₃ : r.2 + 2 * (m * n) ≤ v₃.store.len r.1 := by rw [f.len_eq, (below _ rl).1]; exact rr
-  have last := PairMatrix.copy_writes (τ := τ) hS liveTR (d tr)
+  have last := PairMatrix.copy_writes (τ := τ) hS liveTR (Fp.disj_inBlock_of_ne tr)
     (by simpa only [HoldsMatrix, Nat.mul_comm n m] using hR) rr₃
   have last' := last.in_frame (ρ := ρ) (ds := [.var 0, .var 1])
     (args := [⟨3, .const 0⟩, ⟨2, .var 4⟩])
@@ -116,15 +128,6 @@ private theorem eval_of_sweep {I : Interp O T ℝ} {M : Machine ℝ} (hS : IsSca
     f.iterate_pop.eq_updBlock (by
       change (Store.pop^[4] v₃.store).readBlock q.1 q.2 (2 * (m * m)) = _
       rw [(Store.below_iterate_pop 4 len₃).readBlock ql]; exact hQ)
-  have popWrite (k : ℕ) (x : Store ℝ) (hk : r.1 + k < x.length) :
-      Store.pop^[k] (x.updBlock r.1 r.2 (matrixWords R)) =
-      (Store.pop^[k] x).updBlock r.1 r.2 (matrixWords R) := by
-    induction k generalizing x with
-    | zero => rfl
-    | succ k ih =>
-      rw [Function.iterate_succ_apply, Function.iterate_succ_apply,
-        Store.pop_updBlock_of_lt (by omega)]
-      exact ih _ (by simp [Store.pop]; omega)
   rw [tree, eval_allocs (ns := scratchSizes m n) (by rfl)]
   change (eval I τ (stagedSweep sweep) ρ v).map _ = _
   have seq {b c : Stmt O T} {x y z : Mem ℝ} (e : eval I τ b ρ x = some y)
@@ -137,7 +140,7 @@ private theorem eval_of_sweep {I : Interp O T ℝ} {M : Machine ℝ} (hS : IsSca
   change some (Mem.mk (Store.pop^[4] v₄.store) v₄.pos) = some (Mem.mk _ _)
   simp only [Option.some.injEq, Mem.mk.injEq]
   constructor
-  · rw [afterR, popWrite 4 v₃.store (by omega), afterQ]
+  · rw [afterR, iterate_pop_updBlock 4 v₃.store r (matrixWords R) (by omega), afterQ]
     rfl
   · exact p₄.trans (p₃.trans (p₂.trans p₁))
 

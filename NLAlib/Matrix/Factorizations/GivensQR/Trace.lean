@@ -13,6 +13,10 @@ public import NLAlib.Matrix.Factorizations.GivensQR.Elimination
 
 Every pivot uses the two stored entries of the current factor to choose the rotation applied
 to both matrices. The trace includes the explicit clearing of each lower pivot.
+
+## Main results
+
+* `NLAlib.GivensQR.upper` establishes the upper trapezoidal shape of the computed factor.
 -/
 @[expose] public section
 namespace NLAlib.GivensQR

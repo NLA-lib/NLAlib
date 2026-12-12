@@ -84,7 +84,7 @@ def completeHermitianUpper {n : ℕ} (X : Matrix (Fin n) (Fin n) 𝕜) :
   Matrix.of fun i j => if i < j then X i j else if j < i then star (X j i) else RCLike.re (X i i)
 
 /-- Completion fixes every Hermitian matrix. -/
-theorem completeHermitianUpper_eq {n : ℕ} {X : Matrix (Fin n) (Fin n) 𝕜}
+theorem _root_.Matrix.IsHermitian.completeHermitianUpper_eq {n : ℕ} {X : Matrix (Fin n) (Fin n) 𝕜}
     (h : X.IsHermitian) : completeHermitianUpper X = X := by
   apply Matrix.ext
   intro i j
@@ -125,7 +125,7 @@ theorem IsMatMulErr.of_hermitian {dec : K → 𝕜} {u τ Ω : ℝ} {μ : ℕ �
     IsMatMulErr dec u τ Ω μ mm where
   specNorm_mul_sub_le := product
   specNorm_square_sub_complete_le A h hΩ := by
-    rw [completeHermitianUpper_eq (hermitian A A h.eq.symm)]
+    rw [(hermitian A A h.eq.symm).completeHermitianUpper_eq]
     simpa only [max_self] using product A A hΩ
 
 /-- `IsQRErr dec u τ Ω μ qr`: **the routine `qr` computes a backward-stable QR factorization**,

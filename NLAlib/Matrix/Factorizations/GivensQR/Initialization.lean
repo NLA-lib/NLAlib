@@ -13,6 +13,11 @@ public import NLAlib.Ops.Blas.Matrix
 
 The diagonal and off-diagonal component words written by the packed identity initializer
 represent the complex identity matrix.
+
+## Main results
+
+* `NLAlib.holdsMatrix_one_of_holdsVec`
+  identifies the packed initial basis with the identity matrix.
 -/
 @[expose] public section
 namespace NLAlib

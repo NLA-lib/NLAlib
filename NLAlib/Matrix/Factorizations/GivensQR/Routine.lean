@@ -14,6 +14,10 @@ public import NLAlib.Ops.Blas.Matrix
 
 The input is a packed rectangular complex matrix. The program accumulates the full square
 basis while eliminating the entries below the diagonal, then returns both packed factors.
+
+## Main results
+
+* `NLAlib.GivensQR.program` performs full QR on a packed rectangular matrix.
 -/
 @[expose] public section
 namespace NLAlib.GivensQR

@@ -12,6 +12,11 @@ public import NLAlib.Matrix.FinitePrecision.GivensChain
 
 The same unitary factor tracks the accumulated basis and the triangularized matrix.
 The per-step bounds include the explicit zero written at each eliminated pivot.
+
+## Main results
+
+* `NLAlib.RectangularGivensQR.errorCoefficient_le`
+  bounds the QR error coefficient under a dimension-dependent precision condition.
 -/
 @[expose] public section
 namespace NLAlib

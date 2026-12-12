@@ -13,6 +13,10 @@ public import NLAlib.Ops.Logic.Functional
 
 The two scalar literal writes affect precisely the real and imaginary cells of the lower
 pivot. Their combined effect is the triangular-factor update of the Givens sweep.
+
+## Main results
+
+* `NLAlib.GivensQR.clearPivot_writes` verifies the two scalar writes that clear a complex pivot.
 -/
 @[expose] public section
 namespace NLAlib.GivensQR

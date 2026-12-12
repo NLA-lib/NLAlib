@@ -817,7 +817,8 @@ private theorem EighSketchCoupling.splitCharge_eq {F Ω : Type*} [MeasurableSpac
 /-- Recursive Shah accuracy for fresh ideal node samples coupled to the stored sketches.
 Freshness is relative to the actual reached node, including all preceding rounding.
 Only the decoded active blocks enter the perturbation bound. -/
-theorem FloatMachine.IsAccurate.measureReal_eigh_le_of_sketchCoupling
+theorem
+    FloatMachine.IsAccurate.measureReal_not_isApproxDiagonalization_eigh_le_of_sketchCoupling_of_hasLaw_eighSampleLaw
     {F : Type*} {M : FloatMachine F ℝ ℂ} {dec : F → ℝ}
     {u τ Ω cN : ℝ} {μM μQ : ℕ → ℝ} (hM : M.IsAccurate dec u τ Ω μM μQ cN)
     (hunifm : ∀ c z, MeasurableSet (M.unif c ⁻¹' {z}))
@@ -960,7 +961,8 @@ private theorem FloatMachine.IsAccurate.measureReal_eigh_le_of_measurable
       (decodeMatrix dec (eigh M signFuel ℓ A R₀ ε β fun a => ζ a ω).1)
       (fun i => dec ((eigh M signFuel ℓ A R₀ ε β fun a => ζ a ω).2 i)) (2 * dec ε * dec R₀)
       (dec ε / 3)} ≤ θ := by
-  apply hM.measureReal_eigh_le_of_sketchCoupling hunifm hunifc hμM hμQ hμM₀ hμQ₀ hcN hn hA
+  apply hM.measureReal_not_isApproxDiagonalization_eigh_le_of_sketchCoupling_of_hasLaw_eighSampleLaw
+    hunifm hunifc hμM hμQ hμM₀ hμQ₀ hcN hn hA
     hR₀ hR₀pos hε hε₁ hθ hθ₁ hℓ hβ hβle hN husign hustop hudefl hfuel hτ₀ hτ hΩ ζ
     (ζ := ζ) _ hlaw
   exact ⟨fun _ _ _ _ => rfl, fun a => (countable_range_eighNodeAt hunifc hnormalc n signFuel R₀ β

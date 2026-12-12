@@ -1277,6 +1277,7 @@ public import NLAlib.Matrix.Factorizations.PolarFrames
 public import NLAlib.Matrix.Factorizations.Procrustes
 public import NLAlib.Matrix.Factorizations.QR
 public import NLAlib.Matrix.Factorizations.RankRevealing
+public import NLAlib.Matrix.Factorizations.RealKernels
 public import NLAlib.Matrix.Factorizations.RookPivoting
 public import NLAlib.Matrix.Factorizations.RookPivotingProgress
 public import NLAlib.Matrix.Factorizations.SketchedLowRank

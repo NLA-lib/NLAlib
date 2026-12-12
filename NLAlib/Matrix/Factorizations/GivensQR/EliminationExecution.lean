@@ -9,12 +9,27 @@ public import NLAlib.Matrix.Factorizations.GivensQR.Sweep
 public import NLAlib.Matrix.Factorizations.GivensQR.Pivot
 public import NLAlib.Ops.Logic.ScalarOutput
 
-/-! # Execution of one adjacent elimination in packed scalar QR -/
+/-!
+# Execution of one adjacent elimination in packed scalar QR
+
+## Main results
+
+* `NLAlib.GivensQR.eliminates`
+  verifies the two rotations and the pivot write in one elimination.
+-/
 @[expose] public section
 namespace NLAlib.GivensQR
 open Ops
 
 variable {O Q : Type} [Has ScalarOp O] [Has CmpTst Q]
+
+/-- The coefficient and rotation workspaces lie above the stored matrix and basis. -/
+private theorem scratch_disj_inBlock {B b : ℕ} (o l : ℕ) (hb : b ≤ B) :
+    Fp.Disj (Fp.blocks [(B + 3, 0), (B + 1, 0), (B + 2, 0)] [7, 2, 2])
+      (Store.inBlock b o l) := by
+  intro t a hf hg
+  simp only [fpNF] at hf hg
+  omega
 
 /-- The exact two-rotation word trace, including the writes of literal zero at the pivot. -/
 theorem eliminates {M : Machine ℝ} {I : Interp O Q ℝ}
@@ -27,7 +42,6 @@ theorem eliminates {M : Machine ℝ} {I : Interp O Q ℝ}
   let C : ℕ × ℕ := (B + 1, 0)
   let D : ℕ × ℕ := (B + 2, 0)
   let W : ℕ × ℕ := (B + 3, 0)
-  let cs := roundedGivensCoeffs M (S.r k j) (S.r next j)
   let ρ := Env.frame [m, n, j, k] [T, q, C, D, W]
   have alive : B + 3 < μ.store.length := Store.lt_length_of_lt_len (i := 0) (by omega)
   have co := coefficientsWithScratch_writes_word (τ := τ) (a := z k) (b := z next)
@@ -48,13 +62,8 @@ theorem eliminates {M : Machine ℝ} {I : Interp O Q ℝ}
   intro μ₁ f₁ ⟨pos₁, pair⟩
   have c₁ := (Mem.readBlocks_cons_iff.mp pair).1
   have d₁ := (Mem.readBlocks_cons_iff.mp (Mem.readBlocks_cons_iff.mp pair).2).1
-  have sep₁ (b o l : ℕ) (hb : b ≤ B) : Fp.Disj (Fp.blocks [W, C, D] [7, 2, 2])
-      (Store.inBlock b o l) := by
-    intro t a hf hg
-    simp only [fpNF, W, C, D] at hf hg
-    omega
-  have T₁ := hT.of_eqOff f₁ (sep₁ _ _ _ le_rfl)
-  have U₁ := hU.of_eqOff f₁ (sep₁ _ _ _ qold.le)
+  have T₁ := hT.of_eqOff f₁ (scratch_disj_inBlock _ _ le_rfl)
+  have U₁ := hU.of_eqOff f₁ (scratch_disj_inBlock _ _ qold.le)
   have hW₁ : 10 ≤ μ₁.store.len W.1 := by rw [f₁.len_eq]; exact hW
   have alive₁ : B + 3 < μ₁.store.length := by rw [f₁.length_eq]; exact alive
   have row := rotateRowsOn_writes_word (τ := τ) (t := W) (a := T) (c := C) (s := D)

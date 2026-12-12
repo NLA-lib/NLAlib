@@ -13,6 +13,11 @@ public import NLAlib.Ops.Logic.Allocation
 
 The exponent search compares against the actual sequence of rounded powers. A geometric
 lower bound supplies sufficient fuel, including when successive additions round downward.
+
+## Main results
+
+* `NLAlib.SpectralBisection.RelativeAutomatic.logBudget_writes_of_value`
+  relates the counted doubling loop to its computed logarithm budget.
 -/
 
 @[expose] public section

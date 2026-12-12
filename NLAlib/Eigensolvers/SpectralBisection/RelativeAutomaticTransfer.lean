@@ -13,6 +13,11 @@ public import NLAlib.Eigensolvers.SpectralBisection.BinaryRescaling
 
 The error in forming the inner matrix is measured in the original matrix units.
 The final eigenvalue products use the same relative machine as the input divisions.
+
+## Main results
+
+* `NLAlib.SpectralBisection.RelativeAutomatic.transfer_relative`
+  transfers the normalized solver guarantee to the original units.
 -/
 
 @[expose] public section

@@ -43,8 +43,8 @@ theorem ParameterPrecision.of_le {n a b A B : ℕ} {δ p u bound cN : ℝ}
   · apply le_trans _ h.magnitude
     gcongr
 
-set_option maxHeartbeats 800000 in
 -- The six polynomial comparisons share the same roundoff envelope.
+set_option maxHeartbeats 800000 in
 /-- One roundoff bound suffices for all six numerical inequalities of the automatic driver.
 The kernel magnitude range is a separate hypothesis. -/
 theorem ParameterPrecision.of_roundoff {n a b : ℕ} {δ p u bound cN : ℝ}

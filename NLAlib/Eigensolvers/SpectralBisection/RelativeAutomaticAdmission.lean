@@ -13,6 +13,11 @@ public import NLAlib.Eigensolvers.SpectralBisection.RelativeAutomaticRequest
 Endpoint computations use real arithmetic. Each row of the schedule propagates lower and
 upper bounds for every scalar machine with the stated unit roundoff. A bounded doubling
 search compares both extreme power sequences with the endpoint targets.
+
+## Main results
+
+* `NLAlib.SpectralBisection.RelativeAutomatic.Request.enclose_sound`
+  encloses each realized request word under relative arithmetic.
 -/
 @[expose] public section
 namespace NLAlib.SpectralBisection.RelativeAutomatic.Request

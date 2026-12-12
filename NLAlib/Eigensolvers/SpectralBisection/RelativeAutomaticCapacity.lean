@@ -308,7 +308,7 @@ theorem depth_capacity {M : Machine ℝ} {u : ℝ} (hM : StdModel u id M) (hu : 
 
 /-- A sharp bound on each successful logarithm word, with one extra doubling beyond
 the dyadic exponent of the target. -/
-theorem logValue_sharp {M : Machine ℝ} {u : ℝ} (hM : StdModel u id M) (hu : 0 ≤ u)
+theorem exists_logValue_eq_some_and_le {M : Machine ℝ} {u : ℝ} (hM : StdModel u id M) (hu : 0 ≤ u)
     {k fuel : ℕ} {x : ℝ} (hx : x ≤ 2 ^ k) (hf : k + 1 ≤ fuel)
     (hprec : ((k : ℝ) + 10) * u ≤ 1 / 16) :
     ∃ v, logValue M fuel x = some v ∧ 1 ≤ v ∧ v ≤ (k : ℝ) + 4 := by
@@ -391,7 +391,7 @@ theorem threshold_log_capacity {M : Machine ℝ} {u l p : ℝ} (hM : StdModel u 
   have hx := (below_div hM hu4 (below_mul hM hu4 hC (below_mul hM hu4 hn hm)) hp).2
   have hx' := hx.trans (pow_le_pow_right₀ (by norm_num : (1 : ℝ) ≤ 2)
     (show 8 + (n + 1 + (n + 1) + 1) + 1 + b + 1 ≤ 2 * n + b + 14 by omega))
-  obtain ⟨v, hv, hlo, hhi⟩ := logValue_sharp hM hu hx'
+  obtain ⟨v, hv, hlo, hhi⟩ := exists_logValue_eq_some_and_le hM hu hx'
     (show 2 * n + b + 14 + 1 ≤ 32 * (n + a + b + 16) by omega) (by push_cast; linarith)
   exact ⟨v, hv, hlo, by push_cast at hhi; linarith⟩
 
@@ -430,7 +430,7 @@ theorem shift_log_capacity {M : Machine ℝ} {u l p : ℝ} (hM : StdModel u id M
   have hx' := hx.trans (pow_le_pow_right₀ (by norm_num : (1 : ℝ) ≤ 2)
     (show 5 + (n + 1) + 1 + (n + a + 6) + 1 + (n + a + 8) + 1 + b + 1 ≤
       3 * n + 2 * a + b + 25 by omega))
-  obtain ⟨v, hv, hlo, hhi⟩ := logValue_sharp hM hu hx'
+  obtain ⟨v, hv, hlo, hhi⟩ := exists_logValue_eq_some_and_le hM hu hx'
     (show 3 * n + 2 * a + b + 25 + 1 ≤ 32 * (n + a + b + 16) by omega) (by push_cast; linarith)
   exact ⟨v, hv, hlo, by push_cast at hhi; linarith⟩
 

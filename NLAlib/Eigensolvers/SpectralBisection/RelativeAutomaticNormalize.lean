@@ -14,6 +14,11 @@ public import NLAlib.Ops.Logic.ViewBlock
 
 The component loop reads a resident matrix and a separate scalar scale. Its only writes are
 the packed output components, and its execution preserves the position of the sample tape.
+
+## Main results
+
+* `NLAlib.SpectralBisection.RelativeAutomatic.normalize_writes`
+  specifies the packed complex matrix stored by normalization.
 -/
 
 @[expose] public section

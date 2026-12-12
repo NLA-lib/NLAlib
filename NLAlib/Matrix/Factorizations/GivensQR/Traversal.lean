@@ -13,6 +13,11 @@ public import Mathlib.Data.Complex.Basic
 
 Columns are visited from left to right and entries below the diagonal from bottom to top.
 The induction principle tracks the zero entries in the earlier columns at each pivot.
+
+## Main results
+
+* `NLAlib.GivensQR.traverse_invariant`
+  propagates the pivot-clearing invariant through the sweep.
 -/
 @[expose] public section
 namespace NLAlib.GivensQR

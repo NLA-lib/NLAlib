@@ -14,6 +14,11 @@ public import NLAlib.Ops.Profiles.DenseWork
 
 These static bounds include parameter selection, scaling, the solver, and output decoding.
 The supplied-kernel instruction bound charges one instruction per kernel call.
+
+## Main results
+
+* `NLAlib.SpectralBisection.RelativeAutomatic.runDense_work_le`
+  bounds the whole driver with dimension-dependent kernel prices.
 -/
 
 @[expose] public section

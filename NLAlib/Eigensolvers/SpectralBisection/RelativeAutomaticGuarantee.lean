@@ -169,11 +169,13 @@ theorem unitRadiusAccuracy_of_sketchTape {u : ℝ} (F : Arithmetic u) {n : ℕ} 
   obtain ⟨sign, stop, deflate, floor0, floor, range⟩ := precision
   have regular := F.machine.sampler_regular uniform.measurable uniform.measurable
     uniform.countable uniform.countable
-  have h := acc.measureReal_eigh_le_of_sketchCoupling regular.1 regular.2.1
-    kernel.mul_mono kernel.qr_mono kernel.mul_zero kernel.qr_zero hcN hn (hX ▸ hB)
-    (by simpa only [id_eq, hX] using rad) (by norm_num)
-    sc.eps_pos sc.eps_max hp hp1 sc.depth sc.beta_pos sc.beta_max rfl sign stop deflate
-    sc.fuel floor0 (by simpa using floor) (by simpa using range) _ coupling hlaw
+  have h :=
+    acc.measureReal_not_isApproxDiagonalization_eigh_le_of_sketchCoupling_of_hasLaw_eighSampleLaw
+      regular.1 regular.2.1
+      kernel.mul_mono kernel.qr_mono kernel.mul_zero kernel.qr_zero hcN hn (hX ▸ hB)
+      (by simpa only [id_eq, hX] using rad) (by norm_num)
+      sc.eps_pos sc.eps_max hp hp1 sc.depth sc.beta_pos sc.beta_max rfl sign stop deflate
+      sc.fuel floor0 (by simpa using floor) (by simpa using range) _ coupling hlaw
   have heq (ω : Ω) : innerResult F.machine mm qr B ε β l c (word ω) =
       eigh M ⌊c⌋₊ ⌊l⌋₊ X 1 ε β
         (storedSketchTree F.machine mm qr (word ω) (uniforms ω) ⌊c⌋₊ ⌊l⌋₊ X 1 ε β) :=
@@ -308,7 +310,7 @@ theorem exec_reference {u : ℝ} (F : Arithmetic u) {a b n : ℕ} {δ p ε β l 
   · intro t' len' pos' mat scale pars lims qroom' eroom'
     have lread := (Store.readBlock_eq_some_iff.mp lims).2 0 (by decide)
     have cread := (Store.readBlock_eq_some_iff.mp lims).2 1 (by decide)
-    have solved := solveTail_writes F.machine mm qr hS hL hC hMM hQR hQ hSample
+    have solved := solveAndRescale_writes F.machine mm qr hS hL hC hMM hQR hQ hSample
       (τ := τ) X lit (by omega) mat pars lread cread fits scale qroom' eroom'
     apply solved.mono le_rfl
     intro t'' _ ⟨report, _⟩

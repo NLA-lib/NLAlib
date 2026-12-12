@@ -14,6 +14,11 @@ public import NLAlib.Ops.SelectedWork
 
 The matrix call count omits scalar arithmetic and control work. It yields a bound using
 a single price ceiling when the exact call histogram is unavailable.
+
+## Main results
+
+* `NLAlib.SpectralBisection.RelativeAutomatic.runDense_work_envelope_le`
+  bounds work over the matrix dimensions reached by the solver.
 -/
 
 @[expose] public section
@@ -52,7 +57,7 @@ theorem runDense_calls_le {u : ℝ} {F : Arithmetic u} {a b n : ℕ}
   have h := evalCounted_weight_le g (fun _ _ => 0) hraw
   simp only [St.init, map_zero, Nat.zero_add] at h
   rw [← stmtWeightedCost_keepCalls (sel := isMatrix)
-    (fun o ds ho => by cases o <;> simp_all [g, isMatrix, Dense.matrixWeight])] at h
+    (fun o ds ho => by cases o <;> simp [isMatrix, g, Dense.matrixWeight] at ho ⊢)] at h
   have hp := stmtWeightedCost_le_countPoly (op := g) (query := fun _ _ => 0)
     (fun o _ => by cases o <;> simp [g, Dense.matrixWeight])
     (fun _ _ => Nat.zero_le _) (dense.body.keepCalls isMatrix)

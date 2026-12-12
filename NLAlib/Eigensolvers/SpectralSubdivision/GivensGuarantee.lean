@@ -16,6 +16,11 @@ public import NLAlib.Eigensolvers.SpectralSubdivision.GivensQRVerified
 Instantiate the conservative unit-radius theorem with the QR word map computed by the
 linked Givens program. The supplied product and checked triangular solve retain their
 normwise accuracy hypotheses.
+
+## Main results
+
+* `NLAlib.SpectralSubdivision.conservativeSchur_scalar_success`
+  gives the Schur accuracy guarantee for scalar execution.
 -/
 @[expose] public section
 namespace NLAlib.SpectralSubdivision

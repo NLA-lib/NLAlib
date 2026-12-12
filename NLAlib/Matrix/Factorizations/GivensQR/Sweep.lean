@@ -14,6 +14,10 @@ public import NLAlib.Matrix.Factorizations.GivensQR.Routine
 The loop indices select exactly the adjacent elimination and column represented in the
 word-level traversal. The full basis and the transformed rectangular factor remain readable
 in their respective buffers after every round.
+
+## Main results
+
+* `NLAlib.GivensQR.sweep_writes_of` composes the elimination steps into the stored factors.
 -/
 @[expose] public section
 namespace NLAlib.GivensQR

@@ -13,6 +13,11 @@ public import NLAlib.Eigensolvers.SpectralBisection.RelativeAutomaticRequestExec
 
 The numerical request domain is checked against the five words evaluated from the
 actual inputs. It is shared by the supplied-kernel and scalar-linked implementations.
+
+## Main results
+
+* `NLAlib.SpectralBisection.RelativeAutomatic.run_certified`
+  gives scalar solver success for a certified request.
 -/
 @[expose] public section
 namespace NLAlib.SpectralBisection.RelativeAutomatic

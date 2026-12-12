@@ -8,7 +8,14 @@ module
 public import NLAlib.Matrix.Factorizations.GivensQR.Accuracy
 public import NLAlib.Eigensolvers.SpectralSubdivision.Scalar
 
-/-! # The packed scalar Givens routine implements the word-level matrix QR operation -/
+/-!
+# The packed scalar Givens routine implements the word-level matrix QR operation
+
+## Main results
+
+* `NLAlib.SpectralSubdivision.FullQR.native_isMatrixQR`
+  relates the linked QR call to its two stored output factors.
+-/
 @[expose] public section
 namespace NLAlib.SpectralSubdivision.FullQR
 open Ops GivensQR

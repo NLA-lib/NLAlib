@@ -14,6 +14,11 @@ public import NLAlib.Matrix.FinitePrecision.Machine
 
 The common unitary in the QR contract is the product of the exact reference rotations
 for the pivots visited by the scalar program. The local row error includes explicit zeroing.
+
+## Main results
+
+* `NLAlib.GivensQR.isQRErr`
+  establishes the rectangular QR error contract for the scalar word map.
 -/
 @[expose] public section
 namespace NLAlib.GivensQR

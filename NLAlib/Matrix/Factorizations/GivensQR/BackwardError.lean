@@ -14,6 +14,10 @@ public import NLAlib.Matrix.Factorizations.GivensQR.Accuracy
 
 The native Ops routine returns a triangular factor of a perturbed input, with a unitary
 basis close to the computed basis. Both errors use the same unitary. All norms are spectral.
+
+## Main results
+
+* `NLAlib.GivensQR.program_backward` gives the backward-error bound for rectangular QR.
 -/
 @[expose] public section
 namespace NLAlib.GivensQR

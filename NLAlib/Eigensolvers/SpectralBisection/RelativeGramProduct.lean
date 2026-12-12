@@ -12,6 +12,11 @@ public import NLAlib.Matrix.FinitePrecision.StoredProducts
 
 Under componentwise relative rounding, independently accumulated triangles of a Gram
 product can differ. This example motivates the Hermitian completion in the Shah analysis.
+
+## Main results
+
+* `NLAlib.SpectralBisection.RelativeAutomatic.exists_not_isHermitian_matMulWord_conjTranspose`
+  exhibits a relative-arithmetic product that loses Hermitian symmetry.
 -/
 
 @[expose] public section
@@ -23,7 +28,7 @@ open scoped Matrix
 
 /-- At every positive unit roundoff a machine satisfying the library's relative scalar model
 can produce unequal off-diagonal entries in the product of a real column and its adjoint. -/
-theorem exists_nonhermitian_gram {u : ℝ} (hu : 0 < u) :
+theorem exists_not_isHermitian_matMulWord_conjTranspose {u : ℝ} (hu : 0 < u) :
     ∃ (M : Machine ℝ) (X : Matrix (Fin 2) (Fin 1) ℂ),
       StdModel u id M ∧ ¬ (matMulWord M X Xᴴ).IsHermitian := by
   classical

@@ -12,6 +12,11 @@ public import NLAlib.Eigensolvers.SpectralBisection.RelativeAutomaticCertified
 
 A box of possible rounded words is tested at its endpoints and the finitely many natural
 depths it spans. No monotonicity of Shah's threshold in the integer depth is assumed.
+
+## Main results
+
+* `NLAlib.SpectralBisection.RelativeAutomatic.EndpointChecks.sound`
+  transfers the endpoint tests to all words in the request enclosure.
 -/
 
 @[expose] public section

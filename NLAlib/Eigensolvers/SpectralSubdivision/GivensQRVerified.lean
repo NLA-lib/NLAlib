@@ -9,13 +9,20 @@ public import NLAlib.Eigensolvers.SpectralSubdivision.GivensQRLink
 public import NLAlib.Matrix.Factorizations.GivensQR.Execution
 public import NLAlib.Matrix.Factorizations.GivensQR.EliminationExecution
 
-/-! # Full QR in the scalar implementation table -/
+/-!
+# Full QR in the scalar implementation table
+
+## Main results
+
+* `NLAlib.SpectralSubdivision.FullQR.linked_isMatrixQR`
+  verifies the rectangular QR primitive used in scalar execution.
+-/
 @[expose] public section
 namespace NLAlib.SpectralSubdivision.FullQR
 open Ops GivensQR
 
 /-- Embed scalar arithmetic in the sampled scalar and index instruction set. -/
-local instance : Has ScalarOp ScalarOperation :=
+local instance fullQRScalarOps : Has ScalarOp ScalarOperation :=
   Has.sumLeft ScalarOp (ScalarOp ⊕ SampleOp) IndexOp inferInstance
 
 /-- The full rectangular QR call in the scalar table computes the proved Givens factors. -/

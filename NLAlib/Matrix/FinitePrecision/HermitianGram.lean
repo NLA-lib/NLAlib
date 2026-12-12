@@ -13,6 +13,11 @@ public import NLAlib.Matrix.FinitePrecision.EntrywiseRounding
 
 Copy the strict upper triangle, conjugate it into the lower triangle, and store
 a real diagonal. Only the computed upper triangle contributes to the error.
+
+## Main results
+
+* `NLAlib.Ops.StdModel.isMatMulErr_classical`
+  bounds the ordinary product and the completed Hermitian square.
 -/
 
 @[expose] public section

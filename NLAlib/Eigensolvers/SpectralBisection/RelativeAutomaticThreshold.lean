@@ -14,6 +14,11 @@ public import NLAlib.Eigensolvers.SpectralBisection.RelativeAutomaticSteps
 The upper bound compares the computed threshold with Shah's admissible threshold at
 the integer depth read by the bisection routine. The lower bound limits the doubling
 fuel needed to select its Newton–Schulz iteration count.
+
+## Main results
+
+* `NLAlib.SpectralBisection.RelativeAutomatic.thresholdWord_upper`
+  bounds the stored threshold in relative arithmetic.
 -/
 @[expose] public section
 namespace NLAlib.SpectralBisection.RelativeAutomatic

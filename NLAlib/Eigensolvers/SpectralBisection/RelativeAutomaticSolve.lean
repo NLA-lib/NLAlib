@@ -14,6 +14,11 @@ public import NLAlib.Eigensolvers.SpectralBisection.Solve
 
 The limits are the floors of the computed, nonnegative real words.
 The solver and its output pass share a tape and a store.
+
+## Main results
+
+* `NLAlib.SpectralBisection.RelativeAutomatic.limitsFit_iff`
+  characterizes when both bounded index reads succeed.
 -/
 
 @[expose] public section
@@ -35,7 +40,7 @@ theorem limitsFit_iff {n a b : ℕ} {l c : ℝ} (hl : 0 ≤ l) (hc : 0 ≤ c) :
 
 /-- Under the local primitive contracts the actual suffix returns the basis of the
 word-level bisection and the componentwise machine products with the stored scale. -/
-theorem solveTail_writes (M : Machine ℝ) (mm : MatMulMap (ℝ × ℝ)) (qr : QRMap (ℝ × ℝ))
+theorem solveAndRescale_writes (M : Machine ℝ) (mm : MatMulMap (ℝ × ℝ)) (qr : QRMap (ℝ × ℝ))
     {I : Interp DenseOp ScalarIndex.Queries ℝ} (hS : IsScalar M I)
     (hL : DimensionLiterals M I) (hC : IsCmp id I)
     [Sign.HasCachedSquare mm I]
@@ -51,14 +56,14 @@ theorem solveTail_writes (M : Machine ℝ) (mm : MatMulMap (ℝ × ℝ)) (qr : Q
     let H := tapeMachine M id mm qr n m.pos τ
     let result := eigh H ⌊c⌋₊ ⌊l⌋₊ B radius ε β
       (eighSlotTree H n ⌊c⌋₊ radius β 0 0 ⟨n, B, radius, ε, ⌊l⌋₊⟩)
-    Writes .total I τ solveTail
+    Writes .total I τ solveAndRescale
       (Env.frame [n,a,b] [(7,0),(8,0),(9,0),(6,0),(3,0),(4,0)])
       (Fp.blocks [(3,0),(4,0)] [2 * (n * n),n])
       (fun ν => automaticResult n ν = some (decodeMatrix id result.1, fun i => M.mul (result.2 i) s)
         ∧ ν.pos = m.pos + (⌊l⌋₊ + 1) * levelSampleSize n) m := by
   dsimp only
   obtain ⟨hl, lcap, hc, ccap⟩ := fits
-  unfold solveTail
+  unfold solveAndRescale
   apply writes_bindIdx (show Operand.evalList _ _ = some [(9,0)] from rfl) rfl
     (hQ.unsigned.index_eq depth hl) lcap
   apply writes_bindIdx (show Operand.evalList _ _ = some [(9,1)] from rfl) rfl

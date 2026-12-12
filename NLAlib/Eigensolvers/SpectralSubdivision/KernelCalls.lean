@@ -14,6 +14,11 @@ public import NLAlib.Ops.Profiles.DenseWork
 
 The ledger retains every kernel name and dimension tuple. Bounding the total number of
 calls by name gives separate caps for multiplication, rectangular QR and checked solves.
+
+## Main results
+
+* `NLAlib.SpectralSubdivision.schurProgram_work_at_dimensions`
+  bounds work using the prices of the actual kernel dimensions.
 -/
 @[expose] public section
 namespace NLAlib.SpectralSubdivision

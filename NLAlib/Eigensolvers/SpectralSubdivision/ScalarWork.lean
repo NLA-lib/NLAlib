@@ -13,6 +13,11 @@ public import NLAlib.Eigensolvers.SpectralSubdivision.Work
 
 The static cost of one block visit is computed after expanding multiplication, full QR
 and right triangular substitution. The descending rank caps yield a cubic bound per level.
+
+## Main results
+
+* `NLAlib.SpectralSubdivision.scalarSchurProgram_work_le`
+  bounds the unit work of a completed scalar Schur run.
 -/
 @[expose] public section
 namespace NLAlib.SpectralSubdivision

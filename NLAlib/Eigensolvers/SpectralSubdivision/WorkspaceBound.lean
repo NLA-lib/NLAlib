@@ -14,6 +14,11 @@ public import NLAlib.Ops.WorkspacePolynomial
 
 Compute an allocation envelope from each actual Ops tree. Loop iterations reuse their
 scratch buffers. Temporary arrays from enclosing frames remain live across nested calls.
+
+## Main results
+
+* `NLAlib.SpectralSubdivision.scalarSchurProgram_memory`
+  bounds peak storage of the scalar Schur solver.
 -/
 @[expose] public section
 namespace NLAlib.SpectralSubdivision

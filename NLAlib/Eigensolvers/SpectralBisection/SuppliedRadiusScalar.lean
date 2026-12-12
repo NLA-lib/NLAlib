@@ -35,6 +35,7 @@ noncomputable def scalarWithRadius (d : Fin 3 → ℕ)
 
 -- Reduction checks storage formats throughout both the dense and scalar instruction trees.
 set_option maxHeartbeats 4000000 in
+-- Both sides must unfold to the same evaluator on the linked program.
 /-- For every tape, the scalar implementation has exactly the output used in the
 supplied-radius success theorem with the linked kernel interpretation. -/
 theorem scalarWithRadius_eq (d : Fin 3 → ℕ)

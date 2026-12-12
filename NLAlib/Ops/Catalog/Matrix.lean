@@ -9,7 +9,7 @@ public import NLAlib.Ops.Logic.EntryLayout
 public import NLAlib.Ops.Catalog.Scalar
 
 /-!
-# Functional contracts for multiplication, QR and right triangular solve
+# Functional contracts for products, Hermitian squares, QR and triangular solves
 
 The ordinary operations here apply routines to matrices of stored entries. The entry codec
 specifies their actual word buffers, including interleaved pairs. Numerical accuracy is a
@@ -36,6 +36,8 @@ inductive MatrixOp where
   | qr
   /-- `trsm [r,n] [R,B] [X,status]` solves the right upper triangular system $XR=B$. -/
   | trsm
+  /-- Cached square of a Hermitian matrix. The result is used through its upper triangle. -/
+  | hermitianSquare
   deriving DecidableEq
 
 variable {K E Op Tst : Type} [Inhabited K]
@@ -55,6 +57,29 @@ def matrixMulFn (C : EntryCodec K E)
   fn d _ xs := match d, xs with
     | [l, m, n], [as, bs] => some [C.packFinMatrix (mm (C.matrix l m as) (C.matrix m n bs))]
     | _, _ => none
+
+/-- A routine returning the stored square of a Hermitian input, in full square storage. -/
+abbrev MatrixSquare (E : Type) := ∀ {n : ℕ}, Matrix (Fin n) (Fin n) E → Matrix (Fin n) (Fin n) E
+
+/-- Lift a unary square routine to packed blocks. The source is read before writing
+the destination, including when the two blocks overlap. -/
+def matrixSquareFn (C : EntryCodec K E) (square : MatrixSquare E) : BlockFn K where
+  nd := 1
+  inLens d := match d with
+    | [n] => [n * n * C.width]
+    | _ => []
+  outLens d := match d with
+    | [n] => [n * n * C.width]
+    | _ => []
+  fn d _ xs := match d, xs with
+    | [n], [as] => some [C.packFinMatrix (square (C.matrix n n as))]
+    | _, _ => none
+
+/-- The unary square operation executes its supplied packed routine. A user of a triangular
+square also specifies which entries its algorithm subsequently observes. -/
+def IsMatrixSquare [Has MatrixOp Op] (C : EntryCodec K E) (square : MatrixSquare E)
+    (I : Interp Op Tst K) : Prop :=
+  I.IsFn .total (Has.inj MatrixOp.hermitianSquare) (matrixSquareFn C square) AnyOperands
 
 /-- A full QR routine lifted to ordinary operand blocks. The contract describes simultaneous
 mathematical outputs; a caller reading both back supplies disjoint output footprints. -/
@@ -138,8 +163,10 @@ def matrixInterp (C : EntryCodec K E)
       Matrix (Fin l) (Fin n) E)
     (qr : ∀ {m n : ℕ}, Matrix (Fin m) (Fin n) E →
       Matrix (Fin m) (Fin m) E × Matrix (Fin m) (Fin n) E)
-    (solve : RightUpperSolve K E := fun {_ _} _ _ => none) : Interp MatrixOp Tst K :=
+    (solve : RightUpperSolve K E := fun {_ _} _ _ => none)
+    (square : MatrixSquare E := fun {_} A => mm A A) : Interp MatrixOp Tst K :=
   Interp.ofFns fun
+    | .hermitianSquare => matrixSquareFn C square
     | .mul => matrixMulFn C mm
     | .trsm => matrixTrsmFn C solve
     | .qr => matrixQRFn C qr
@@ -150,9 +177,11 @@ theorem isMatrixMul_matrixInterp (C : EntryCodec K E)
       Matrix (Fin l) (Fin n) E)
     (qr : ∀ {m n : ℕ}, Matrix (Fin m) (Fin n) E →
       Matrix (Fin m) (Fin m) E × Matrix (Fin m) (Fin n) E)
-    (solve : RightUpperSolve K E := fun {_ _} _ _ => none) :
-    IsMatrixMul C mm (matrixInterp (Tst := Tst) C mm qr solve) :=
+    (solve : RightUpperSolve K E := fun {_ _} _ _ => none)
+    (square : MatrixSquare E := fun {_} A => mm A A) :
+    IsMatrixMul C mm (matrixInterp (Tst := Tst) C mm qr solve square) :=
   Interp.ofFns_isFn (Tst := Tst) (fun o : MatrixOp => match o with
+    | .hermitianSquare => matrixSquareFn C square
     | .mul => matrixMulFn C mm
     | .trsm => matrixTrsmFn C solve
     | .qr => matrixQRFn C qr) .total .mul AnyOperands
@@ -163,9 +192,11 @@ theorem isMatrixQR_matrixInterp (C : EntryCodec K E)
       Matrix (Fin l) (Fin n) E)
     (qr : ∀ {m n : ℕ}, Matrix (Fin m) (Fin n) E →
       Matrix (Fin m) (Fin m) E × Matrix (Fin m) (Fin n) E)
-    (solve : RightUpperSolve K E := fun {_ _} _ _ => none) :
-    IsMatrixQR C qr (matrixInterp (Tst := Tst) C mm qr solve) :=
+    (solve : RightUpperSolve K E := fun {_ _} _ _ => none)
+    (square : MatrixSquare E := fun {_} A => mm A A) :
+    IsMatrixQR C qr (matrixInterp (Tst := Tst) C mm qr solve square) :=
   Interp.ofFns_isFn (Tst := Tst) (fun o : MatrixOp => match o with
+    | .hermitianSquare => matrixSquareFn C square
     | .mul => matrixMulFn C mm
     | .trsm => matrixTrsmFn C solve
     | .qr => matrixQRFn C qr) .total .qr AnyOperands
@@ -176,9 +207,10 @@ theorem isMatrixTrsm_matrixInterp (C : EntryCodec K E)
       Matrix (Fin l) (Fin n) E)
     (qr : ∀ {m n : ℕ}, Matrix (Fin m) (Fin n) E →
       Matrix (Fin m) (Fin m) E × Matrix (Fin m) (Fin n) E)
-    (solve : RightUpperSolve K E) :
-    IsMatrixTrsm C solve (matrixInterp (Tst := Tst) C mm qr solve) :=
+    (solve : RightUpperSolve K E) (square : MatrixSquare E := fun {_} A => mm A A) :
+    IsMatrixTrsm C solve (matrixInterp (Tst := Tst) C mm qr solve square) :=
   Interp.ofFns_isFn (Tst := Tst) (fun o : MatrixOp => match o with
+    | .hermitianSquare => matrixSquareFn C square
     | .mul => matrixMulFn C mm
     | .qr => matrixQRFn C qr
     | .trsm => matrixTrsmFn C solve) .total .trsm AnyOperands

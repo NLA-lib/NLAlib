@@ -38,7 +38,9 @@ that the routine allocates. The written blocks are pairwise apart and apart from
 the parameters, which may overlap each other. Workspace needs capacity, not initial contents. The
 theorem is total and does not assume numerical convergence or successful execution. -/
 theorem initialized_writes {I : Interp Op Tst K} (hS : IsScalar M I) (hC : IsCmp dec I)
-    (hMM : IsMatrixMul (EntryCodec.pair K) mm I) (hIndex : IsDimensionCast M I)
+    (hMM : IsMatrixMul (EntryCodec.pair K) mm I) {gram : GramKernel Op Tst}
+    (hG : CachedSquareContract (M.toFloatMachine dec mm qr unif normal) I gram)
+    (hIndex : IsDimensionCast M I)
     {τ : Tape K} {n cap : ℕ} (A : Matrix (Fin n) (Fin n) (K × K)) (eps b : K)
     {a par x w v t : ℕ × ℕ} {m : Mem K}
     (h01 : dec (M.lit 0) ≠ dec (M.lit 1)) (hl : m.Live [a, par, x, w, v, t])
@@ -52,7 +54,8 @@ theorem initialized_writes {I : Interp Op Tst K} (hS : IsScalar M I) (hC : IsCmp
     (hx : x.2 + 2 * (n * n) ≤ m.store.len x.1)
     (hw : w.2 + 2 * (n * n) ≤ m.store.len w.1)
     (hv : v.2 + 2 * (n * n) ≤ m.store.len v.1) (ht : t.2 + 5 ≤ m.store.len t.1) :
-    Writes .total I τ (initialized (Has.inj MatrixOp.mul))
+    Writes .total I τ (initialized
+      gram (Has.inj MatrixOp.mul))
       (Env.frame [n, cap] [a, par, x, w, v, t, x, w, v, t])
       (Store.inBlock x.1 x.2 (2 * (n * n)) ⊔ Store.inBlock w.1 w.2 (2 * (n * n)) ⊔
         Store.inBlock v.1 v.2 (2 * (n * n)) ⊔ Store.inBlock t.1 t.2 5)
@@ -128,7 +131,7 @@ theorem initialized_writes {I : Interp Op Tst K} (hS : IsScalar M I) (hC : IsCmp
   have hlFrame : χ.Live [x, w, v, t, x, w, v, t] :=
     (Mem.live_append χ _ _).mpr ⟨hlχ, hlχ⟩
   have hs := start_writes (cap := cap) (dec := dec) (mm := mm) (qr := qr)
-    (unif := unif) (normal := normal) (τ := τ) hS hC hMM B η h01 hlχ hLoopAP
+    (unif := unif) (normal := normal) (τ := τ) hS hC hMM hG B η h01 hlχ hLoopAP
     hscaled.2 hconstants.1 hconstants.2.1 hconstants.2.2
     (by rw [hfrAll.len_eq]; exact hx) hwχ hvχ htχ
   refine (writes_frame rfl rfl hlFrame hs).mono (by fp_sub [loopFootprint]) ?_

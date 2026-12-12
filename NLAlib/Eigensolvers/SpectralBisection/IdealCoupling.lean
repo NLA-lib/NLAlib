@@ -122,4 +122,27 @@ theorem eigh_tapeMachine_roundTape {K : Type} (M : Machine K) (dec : K → ℝ)
     (M.uniformSample roundUnif) (M.normalSample roundGaussian) ξ hu hn n fuel (ell + 1)
     R0 beta a 0 0 _ [] y le_rfl (by omega) hy
 
+/-- Samples read from the actual stored tape, indexed by reached tree slots. Uniforms
+retain their ideal seeds; Gaussian entries decode the two words after normalization. -/
+noncomputable def storedSketchTree (M : Machine ℝ) (mm : MatMulMap (ℝ × ℝ)) (qr : QRMap (ℝ × ℝ))
+    {n : ℕ} (word : Tape ℝ) (uniform : ℕ → ℝ) (fuel ell : ℕ)
+    (A : Matrix (Fin n) (Fin n) (ℝ × ℝ)) (R ε β : ℝ) (a : List Bool) : EighSample ℝ ℂ n :=
+  let T := tapeMachine M id mm qr n 0 word
+  let slots := eighSlotTree T n fuel R β 0 0 ⟨n, A, R, ε, ell⟩ a
+  (uniform slots.1, fun side => (slots.2 side).map (fun i => decodeComplex id (T.normal i)))
+
+/-- Reindexing the actual tape as a node tree preserves the full recursive output. -/
+theorem eigh_tapeMachine_storedSketchTree (M : Machine ℝ) (mm : MatMulMap (ℝ × ℝ))
+    (qr : QRMap (ℝ × ℝ)) {n : ℕ} (word : Tape ℝ) (rU : ℝ → ℝ) (uniform : ℕ → ℝ)
+    (hu : ∀ i, word (0 + uniformPosition n i) Stream.unif = rU (uniform i))
+    (fuel ell : ℕ) (A : Matrix (Fin n) (Fin n) (ℝ × ℝ)) (R ε β : ℝ) :
+    let T := tapeMachine M id mm qr n 0 word
+    let F := M.toFloatMachine id mm qr (M.uniformSample rU) (fun z : ℂ => (z.re, z.im))
+    eigh T fuel ell A R ε β (eighSlotTree T n fuel R β 0 0 ⟨n, A, R, ε, ell⟩) =
+      eigh F fuel ell A R ε β (storedSketchTree M mm qr word uniform fuel ell A R ε β) := by
+  let T := tapeMachine M id mm qr n 0 word
+  exact M.eigh_toFloatMachine_map_samples id mm qr T.unif T.normal (M.uniformSample rU)
+    (fun z : ℂ => (z.re, z.im)) uniform (fun i => decodeComplex id (T.normal i))
+    (fun scale i => congrArg (M.mul scale) (hu i)) (fun _ => rfl) fuel ell A R ε β _
+
 end NLAlib.SpectralBisection

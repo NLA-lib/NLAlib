@@ -34,6 +34,7 @@ theorem schurProgram_kernelCalls_le {K : Type} (R : ResourceModel DenseOp (CmpTs
     {d : Fin 3 → ℕ} {m : Mem K} {st}
     (run : exec schurProgram I R formats τ d m = some st) (k : MatrixOp) :
     kernelCalls k (Count.original st.cost) ≤ match k with
+      | .hermitianSquare => 0
       | .mul => 3 * d 0 * d 1 * d 2 + 6 * d 0 * d 1 + 6 * d 1
       | .qr => 2 * d 0 * d 1 * d 2 + 6 * d 0 * d 1 + 2 * d 1
       | .trsm => 2 * d 0 * d 1 * d 2 + 3 * d 0 * d 1 + 2 * d 1 := by
@@ -60,6 +61,9 @@ theorem schurProgram_kernelCalls_le {K : Type} (R : ResourceModel DenseOp (CmpTs
         (Program.sizeBounds 3 5) =
         [(2, [1]), (2, [0, 1, 2]), (3, [0, 1])] := by kernel_rfl
     rw [eq]; exact le_of_eq (by poly_eval [])
+  · have eq : (schurProgram.body.keepCalls (selectedKernel .hermitianSquare)).countPoly
+        (Program.sizeBounds 3 5) = [] := by kernel_rfl
+    rw [eq]; exact le_rfl
 
 /-- For arbitrary kernel prices, total work is at most the scalar/index/control polynomial
 plus the exact sum of the supplied matrix charges at their executed dimensions. -/

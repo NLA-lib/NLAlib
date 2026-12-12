@@ -36,14 +36,16 @@ of this same actual input matrix. All four supplied regions are disjoint; the te
 need not be initialized. Numerical accuracy is a separate property of the machine and product.
 A fragment of `NLAlib.Sign.signRoutine`. -/
 theorem step_writes {I : Interp Op Tst K} (hS : IsScalar M I)
-    (hMM : IsMatrixMul (EntryCodec.pair K) mm I) {τ : Tape K} {n : ℕ}
+    (hMM : IsMatrixMul (EntryCodec.pair K) mm I) {gram : GramKernel Op Tst}
+    (hG : CachedSquareContract (M.toFloatMachine dec mm qr unif normal) I gram)
+    {τ : Tape K} {n : ℕ}
     (A : Matrix (Fin n) (Fin n) (K × K)) {x w v c : ℕ × ℕ} {m : Mem K}
     (hl : m.Live [x, w, v, c])
     (hAP : Fp.Apart [x, w, v, c] [2 * (n * n), 2 * (n * n), 2 * (n * n), 1])
     (hX : m.store.readBlock x.1 x.2 (2 * (n * n)) =
       some ((EntryCodec.pair K).packFinMatrix A))
     (hW : m.store.readBlock w.1 w.2 (2 * (n * n)) =
-      some ((EntryCodec.pair K).packFinMatrix (mm A A)))
+      some ((EntryCodec.pair K).packFinMatrix (hG.squareMap A)))
     (hx : x.2 + 2 * (n * n) ≤ m.store.len x.1)
     (hw : w.2 + 2 * (n * n) ≤ m.store.len w.1)
     (hv : v.2 + 2 * (n * n) ≤ m.store.len v.1) (hc : c.2 < m.store.len c.1) :
@@ -62,15 +64,18 @@ theorem step_writes {I : Interp Op Tst K} (hS : IsScalar M I)
     (out := ⟨3, .var 4⟩) rfl trivial hc
   refine h3.seq_le le_sup_right fun μ hfr0 hthree => ?_
   have hW' := hfr0.keep (Store.readsOnly_readBlock w.1 w.2 (2 * (n * n))
-    ((EntryCodec.pair K).packFinMatrix (mm A A))) (hdis 3 1 (by decide)) hW
+    ((EntryCodec.pair K).packFinMatrix (hG.squareMap A))) (hdis 3 1 (by decide)) hW
   have hv' : v.2 + 2 * (n * n) ≤ μ.store.len v.1 := by rw [hfr0.len_eq]; exact hv
   have hl1 : μ.Live [w, c, v] := by
     simpa [Mem.Live, hfr0.length_eq] using ⟨hl w (by simp), hl c (by simp), hl v (by simp)⟩
   have hp := Hermitian.shiftNegate_writes_packed (dec := dec) (mm := mm) (qr := qr)
-    (unif := unif) (normal := normal) (τ := τ) hS (mm A A) (M.lit 3)
+    (unif := unif) (normal := normal) (τ := τ) hS (hG.squareMap A) (M.lit 3)
     (hdis 1 2 (by decide)) (hdis 3 2 (by decide)) hW' hthree.2 hv' hl1
   refine (writes_frame rfl rfl hl1 hp).seq_le (le_sup_right.trans le_sup_left)
     fun ν hfr1 hprep => ?_
+  have agree (c : K) : (M.toFloatMachine dec mm qr unif normal).hermShift (hG.squareMap A) c =
+      (M.toFloatMachine dec mm qr unif normal).hermShift (mm A A) c := hG.shift_eq A c
+  rw [agree] at hprep
   have hfr01 := hfr0.trans' hfr1
   have hX' := hfr01.keep (Store.readsOnly_readBlock x.1 x.2 (2 * (n * n))
     ((EntryCodec.pair K).packFinMatrix A))

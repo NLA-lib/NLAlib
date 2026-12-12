@@ -13,11 +13,11 @@ public import Mathlib.Data.Finset.Lattice.Fold
 
 Matrix implementations need not have monotone workspace functions. Taking a finite maximum
 over all legal dimensions up to a root size still yields one shared temporary reservation.
-Zero dimensions are included, and multiplication and QR retain their actual argument lists.
+Zero dimensions are included. Each supported kernel retains its actual argument list.
 
 ## Main results
 
-* `NLAlib.Ops.MatrixOp.workspaceEnvelope`: the finite maximum over both matrix operations.
+* `NLAlib.Ops.MatrixOp.workspaceEnvelope` bounds bisection kernel scratch at each order.
 * `NLAlib.Ops.MatrixOp.workspace_mul_le_envelope`: coverage of a bounded rectangular product.
 * `NLAlib.Ops.MatrixOp.workspace_qr_le_envelope`: coverage of bounded rectangular QR.
 -/
@@ -26,9 +26,10 @@ Zero dimensions are included, and multiplication and QR retain their actual argu
 
 namespace NLAlib.Ops.MatrixOp
 
-/-- Maximum primitive workspace for every multiplication and QR shape with each dimension
+/-- Maximum primitive workspace for every multiplication, square and QR shape with each dimension
 at most `n`. No monotonicity assumption on the supplied workspace function is required. -/
 def workspaceEnvelope (W : MatrixOp → List ℕ → ℕ) (n : ℕ) : ℕ :=
+  max ((Finset.range (n + 1)).sup fun k => W .hermitianSquare [k]) <|
   max ((Finset.range (n + 1)).sup fun l =>
     (Finset.range (n + 1)).sup fun m =>
       (Finset.range (n + 1)).sup fun k => W .mul [l, m, k])
@@ -49,7 +50,7 @@ theorem workspace_mul_le_envelope (W : MatrixOp → List ℕ → ℕ) {n l m k :
   exact (Finset.le_sup (s := Finset.range (n + 1)) (b := l)
     (f := fun l => (Finset.range (n + 1)).sup fun m =>
     (Finset.range (n + 1)).sup fun k => W .mul [l, m, k])
-      (Finset.mem_range.mpr (by omega))).trans (Nat.le_max_left ..)
+      (Finset.mem_range.mpr (by omega))).trans ((Nat.le_max_left ..).trans (Nat.le_max_right ..))
 
 /-- Every QR shape whose dimensions are bounded by the root fits the same finite shared
 matrix-workspace reservation as multiplication. -/
@@ -60,6 +61,12 @@ theorem workspace_qr_le_envelope (W : MatrixOp → List ℕ → ℕ) {n m k : �
     (Finset.mem_range.mpr (by omega))).trans ?_
   exact (Finset.le_sup (s := Finset.range (n + 1)) (b := m)
     (f := fun m => (Finset.range (n + 1)).sup fun k => W .qr [m, k])
-    (Finset.mem_range.mpr (by omega))).trans (Nat.le_max_right ..)
+    (Finset.mem_range.mpr (by omega))).trans ((Nat.le_max_right ..).trans (Nat.le_max_right ..))
+
+/-- The unary cached-square call reuses the workspace reservation at its own order. -/
+theorem workspace_square_le_envelope (W : MatrixOp → List ℕ → ℕ) {n k : ℕ} (hk : k ≤ n) :
+    W .hermitianSquare [k] ≤ workspaceEnvelope W n :=
+  (Finset.le_sup (s := Finset.range (n + 1)) (b := k) (f := fun j => W .hermitianSquare [j])
+    (Finset.mem_range.mpr (by omega))).trans (Nat.le_max_left ..)
 
 end NLAlib.Ops.MatrixOp

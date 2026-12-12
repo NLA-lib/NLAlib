@@ -15,8 +15,8 @@ The work of the dense spectral bisection program (`NLAlib.SpectralBisection.bise
 order
 `n`, depth `L` and iteration cap `c` is at most
 
-`(L + 1) c (362 n³ + 146 n² + 222 n) + L (1587 n³ + 760 n² + 2429 n + 305)
-  + 1599 n³ + 818 n² + 2509 n + 680 + (L + 1) (2 c + 11) T(n)`,
+`(L + 1) c (362 n³ + 146 n² + 218 n) + L (1587 n³ + 760 n² + 2425 n + 305)
+  + 1599 n³ + 818 n² + 2505 n + 680 + (L + 1) (2 c + 11) T(n)`,
 
 where `T` dominates the declared cost of a matrix multiplication or QR factorization. The first
 three terms bound every instruction that is not a matrix operation: scalar operations, draws,
@@ -44,16 +44,16 @@ open Ops
 /-- The number of instructions other than matrix operations of spectral bisection at order
 `d 0`, depth `d 1` and iteration cap `d 2`, at most. -/
 def operationCount (d : Fin 3 → ℕ) : ℕ :=
-  (d 1 + 1) * d 2 * (362 * d 0 ^ 3 + 146 * d 0 ^ 2 + 222 * d 0) +
-    d 1 * (1587 * d 0 ^ 3 + 760 * d 0 ^ 2 + 2429 * d 0 + 305) +
-    1599 * d 0 ^ 3 + 818 * d 0 ^ 2 + 2509 * d 0 + 680
+  (d 1 + 1) * d 2 * (362 * d 0 ^ 3 + 146 * d 0 ^ 2 + 218 * d 0) +
+    d 1 * (1587 * d 0 ^ 3 + 760 * d 0 ^ 2 + 2425 * d 0 + 305) +
+    1599 * d 0 ^ 3 + 818 * d 0 ^ 2 + 2505 * d 0 + 680
 
 /-- The instruction polynomial of the spectral bisection program, evaluated by the kernel. -/
 theorem countPoly_bisectionProgram :
     (bisectionProgram (Op := DenseOp) (Tst := CmpTst ⊕ IdxTst)).countPoly =
-      [(680, []), (146, [0, 0, 1, 2]), (362, [0, 0, 0, 1, 2]), (222, [0, 1, 2]),
-        (146, [0, 0, 2]), (362, [0, 0, 0, 2]), (222, [0, 2]), (818, [0, 0]), (2509, [0]),
-        (1599, [0, 0, 0]), (305, [1]), (760, [0, 0, 1]), (2429, [0, 1]),
+      [(680, []), (146, [0, 0, 1, 2]), (362, [0, 0, 0, 1, 2]), (218, [0, 1, 2]),
+        (146, [0, 0, 2]), (362, [0, 0, 0, 2]), (218, [0, 2]), (818, [0, 0]), (2505, [0]),
+        (1599, [0, 0, 0]), (305, [1]), (760, [0, 0, 1]), (2425, [0, 1]),
         (1587, [0, 0, 0, 1])] := by
   kernel_rfl
 
@@ -103,6 +103,7 @@ noncomputable def countedBisectionAlgorithm
   rcases Dense.laws_functionalModel M dec (EntryCodec.pair K) mm qr
     (Dense.resources matrixWork matrixWorkspace) d x I hI with
     ⟨hS, hL, hMM, hQR, hSample, hC, hQ⟩
+  let _ : Sign.HasCachedSquare mm I := Sign.HasCachedSquare.ofMul (hI.1 (.matrix .hermitianSquare))
   have hKernel := bisectionProgram_kernelWeight_le_of_exec M dec mm qr
     hS hL hC hMM hQR hQ hSample d x (hLit d hd) T hT hadd
     (Dense.resources matrixWork matrixWorkspace) hr

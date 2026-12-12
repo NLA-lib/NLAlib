@@ -401,7 +401,8 @@ private theorem FloatMachine.IsAccurate.isApproxDiagonalization_eighAux_succ_of_
     (hM : M.IsAccurate dec u τ Ω μM μQ cN)
     (hB : M.IsEighNodeBudget dec u τ Ω μM μQ cN R₀ β signFuel w x t y)
     {f : ℕ} {s : List Bool → EighSample ℝ ℂ N}
-    (hgood : 2 ≤ y.k → M.le y.R (M.mul y.ε R₀) = false → IsEighGoodSample dec w x t y (s []))
+    (hgood : 2 ≤ y.k → M.le y.R (M.mul y.ε R₀) = false →
+      IsEighGoodStoredSample M dec u cN w x t y (s []))
     (hchild : ∀ (b : Bool) (y' : EighNode F), eighChild M N signFuel R₀ β y (s []) b = some y' →
       IsApproxDiagonalization (decodeMatrix dec y'.A)
         (decodeMatrix dec (eighAux M N signFuel R₀ β f y'.A y'.R y'.ε y'.ℓ fun a => s (b :: a)).1)
@@ -456,7 +457,8 @@ private theorem FloatMachine.IsAccurate.isApproxDiagonalization_eighAux_succ_of_
     (hM : M.IsAccurate dec u τ Ω μM μQ cN)
     (hB : M.IsEighNodeBudget dec u τ Ω μM μQ cN R₀ β signFuel w x t y)
     {f : ℕ} {s : List Bool → EighSample ℝ ℂ N}
-    (hgood : 2 ≤ y.k → M.le y.R (M.mul y.ε R₀) = false → IsEighGoodSample dec w x t y (s []))
+    (hgood : 2 ≤ y.k → M.le y.R (M.mul y.ε R₀) = false →
+      IsEighGoodStoredSample M dec u cN w x t y (s []))
     (hchild : ∀ (b : Bool) (y' : EighNode F), eighChild M N signFuel R₀ β y (s []) b = some y' →
       IsApproxDiagonalization (decodeMatrix dec y'.A)
         (decodeMatrix dec (eighAux M N signFuel R₀ β f y'.A y'.R y'.ε y'.ℓ fun a => s (b :: a)).1)
@@ -521,7 +523,8 @@ theorem FloatMachine.IsAccurate.isApproxDiagonalization_eighAux_succ_of_isEighNo
     (hM : M.IsAccurate dec u τ Ω μM μQ cN)
     (hB : M.IsEighNodeBudget dec u τ Ω μM μQ cN R₀ β signFuel w x t y)
     {f : ℕ} {s : List Bool → EighSample ℝ ℂ N}
-    (hgood : 2 ≤ y.k → M.le y.R (M.mul y.ε R₀) = false → IsEighGoodSample dec w x t y (s []))
+    (hgood : 2 ≤ y.k → M.le y.R (M.mul y.ε R₀) = false →
+      IsEighGoodStoredSample M dec u cN w x t y (s []))
     (hchild : ∀ (b : Bool) (y' : EighNode F), eighChild M N signFuel R₀ β y (s []) b = some y' →
       IsApproxDiagonalization (decodeMatrix dec y'.A)
         (decodeMatrix dec (eighAux M N signFuel R₀ β f y'.A y'.R y'.ε y'.ℓ fun a => s (b :: a)).1)

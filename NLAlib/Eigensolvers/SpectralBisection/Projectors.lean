@@ -6,6 +6,7 @@ Authors: NLAlib contributors
 module
 
 public import NLAlib.Eigensolvers.SpectralBisection.Node
+public import NLAlib.Eigensolvers.Sign.CachedSquare
 public import NLAlib.Eigensolvers.Sign.Routine
 public import NLAlib.Matrix.FinitePrecision.OpsHermitianShiftNegate
 public import NLAlib.Ops.Logic.BlockSequence
@@ -151,6 +152,7 @@ flags suffice for total execution; convergence assumptions are reserved for nume
 A fragment of `NLAlib.SpectralBisection.bisectionRoutine`. -/
 theorem nodeProjectors_writes {I : Interp Op Tst K}
     (hS : IsScalar M I) (hC : IsCmp dec I)
+    [Sign.HasCachedSquare mm I]
     (hMM : IsMatrixMul (EntryCodec.pair K) mm I) (hIndex : IsDimensionCast M I)
     {τ : Tape K} {k fuel : ℕ} (A : Matrix (Fin k) (Fin k) (K × K)) (eps scale : K)
     {w sp c b t pp pm : ℕ × ℕ} {m : Mem K}
@@ -193,7 +195,9 @@ theorem nodeProjectors_writes {I : Interp Op Tst K}
     simpa using hSign.disj_getD (i := 2) (j := 1) (by simp) (by simp) (by simp)
   -- the sign iteration is a routine: its judgment, at the operands `w`, `sp`, `b`
   have hs := (Sign.signRoutine_meets (Op := Op) (Tst := Tst) dec mm qr unif normal hS hC hMM
-    hIndex h01).call (ρ := Env.frame [k, fuel] [w, sp, c, b, t, pp, pm])
+    (Sign.HasCachedSquare.contract (M.toFloatMachine dec mm qr unif normal) I
+      (h := ‹Sign.HasCachedSquare mm I›)) hIndex h01).call
+    (ρ := Env.frame [k, fuel] [w, sp, c, b, t, pp, pm])
     (ds := [.var 0, .var 1]) (ops := [⟨0, .var 2⟩, ⟨1, .var 3⟩, ⟨3, .var 5⟩])
     (d := [k, fuel]) (args := [w, sp, b]) (τ := τ) (m := m)
     (xs := [(EntryCodec.pair K).packFinMatrix A, [eps, scale]]) rfl rfl rfl rfl (by room)

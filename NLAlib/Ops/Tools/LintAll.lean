@@ -6,6 +6,10 @@ Authors: NLAlib contributors
 module
 
 public meta import NLAlib.Ops.Tools.Lint
+public import NLAlib.Ops.AdaptiveExecution
+public import NLAlib.Ops.Profiles.AdaptiveCallSupport
+public import NLAlib.Ops.Profiles.NearestMachine
+public import NLAlib.Ops.Profiles.RealKernels
 public import NLAlib.Ops.Profiles.DecodedScalarInteger
 public import NLAlib.Ops.TypedValueMap
 public import NLAlib.Ops.Profiles.DenseInteger
@@ -17,6 +21,7 @@ public import NLAlib.Ops.Blas.MatrixMultiplyExact
 public import NLAlib.Ops.Blas.MatrixCopy
 public import NLAlib.Ops.Blas.MatrixSubtract
 public import NLAlib.Ops.Blas.Guarded
+public import NLAlib.Ops.Blas.HermitianSquareResources
 public import NLAlib.Ops.Blas.CopyAlias
 public import NLAlib.Ops.Blas.MatrixUpdate
 public import NLAlib.Ops.Blas.DiagonalCopy

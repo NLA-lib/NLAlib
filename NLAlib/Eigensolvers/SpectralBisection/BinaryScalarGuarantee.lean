@@ -11,9 +11,9 @@ public import NLAlib.Eigensolvers.SpectralBisection.BinaryScalarReference
 /-!
 # Original-unit accuracy for the closed scalar Shah implementation
 
-The counted program expands multiplication and QR into scalar arithmetic. The probability bound
-requires the expanded bodies on the visited operands to agree with word kernels satisfying the
-specified numerical accuracy contracts. The arithmetic domain and both body contracts are explicit.
+The counted program expands matrix multiplication, Hermitian square, and QR into scalar
+arithmetic. The probability bound requires these bodies to agree on visited operands with the
+reference kernels satisfying the numerical accuracy contracts.
 
 ## Main results
 
@@ -31,7 +31,7 @@ variable (fmt : Float.Model.Format) (he : 2 ≤ fmt.exponentBits)
 local notation "K" => BinaryFloat fmt
 local notation "F" => BinaryFinite.wordFormat fmt he
 
-/-- Arithmetic range and local multiplication and QR contracts at visited operands. -/
+/-- Arithmetic range and local product, Hermitian square, and QR contracts at visited operands. -/
 def ScalarRange [Inhabited K] {n : ℕ} (A : Matrix (Fin n) (Fin n) (K × K))
     (δ p peak : K) (tr : ParameterTrace F n δ p) (cert : PreparationCertificate he A peak)
     (mm : MatMulMap (K × K)) (qr : QRMap (K × K)) (τ : Tape K) : Prop :=

@@ -14,6 +14,11 @@ public import NLAlib.Eigensolvers.SpectralSubdivision.GivensQRVerified
 
 The relative scalar laws give the QR error coefficient for every rectangular call.
 The remaining local numerical assumptions concern matrix products and random sampling.
+
+## Main results
+
+* `NLAlib.SpectralBisection.RelativeAutomatic.run_parameters_givensQR` discharges the QR
+  hypothesis for the linked scalar program.
 -/
 @[expose] public section
 namespace NLAlib.SpectralBisection.RelativeAutomatic
@@ -21,15 +26,9 @@ open Ops MeasureTheory ProbabilityTheory Computation RectangularGivensQR
 open SpectralSubdivision
 open scoped Matrix MatrixOrder
 
-/-- Local matrix-product and sampling assumptions of the scalar Shah theorem. -/
-structure ProductAndSamplingAccuracy (M : Machine ℝ) (mm : MatMulMap (ℝ × ℝ))
-    (unif gauss : ℝ → ℝ) (u bound cN : ℝ) (muM : ℕ → ℝ) : Prop where
-  /-- The implemented complex product satisfies the normwise product bound. -/
-  product : IsMatMulErr (decodeComplex id) u 0 bound muM mm
-  /-- The product coefficient is monotone in the call dimension. -/
-  mul_mono : Monotone muM
-  /-- The product coefficient at dimension zero is nonnegative. -/
-  mul_zero : 0 ≤ muM 0
+/-- Sampling assumptions shared by the scalar and supplied-kernel analyses. -/
+structure SamplingAccuracy (M : Machine ℝ) (unif gauss : ℝ → ℝ)
+    (u bound cN : ℝ) : Prop where
   /-- The stored uniform shift obeys its support and rounding bounds. -/
   uniform : IsUnifSampler id u 0 (M.uniformSample unif)
   /-- The stored complex Gaussian satisfies the Gaussian sampling error bound. -/
@@ -44,6 +43,17 @@ structure ProductAndSamplingAccuracy (M : Machine ℝ) (mm : MatMulMap (ℝ × �
   uniform_countable : (Set.range unif).Countable
   /-- The Gaussian seed words form a countable set. -/
   gaussian_countable : (Set.range gauss).Countable
+
+/-- Local matrix-product and sampling assumptions of the scalar Shah theorem. -/
+structure ProductAndSamplingAccuracy (M : Machine ℝ) (mm : MatMulMap (ℝ × ℝ))
+    (unif gauss : ℝ → ℝ) (u bound cN : ℝ) (muM : ℕ → ℝ) : Prop
+    extends SamplingAccuracy M unif gauss u bound cN where
+  /-- The implemented complex product satisfies the normwise product bound. -/
+  product : IsMatMulErr (decodeComplex id) u 0 bound muM mm
+  /-- The product coefficient is monotone in the call dimension. -/
+  mul_mono : Monotone muM
+  /-- The product coefficient at dimension zero is nonnegative. -/
+  mul_zero : 0 ≤ muM 0
 
 private theorem givens_kernel {u bound cN : ℝ} (F : Arithmetic u)
     (mm : MatMulMap (ℝ × ℝ)) (unif gauss : ℝ → ℝ) {muM : ℕ → ℝ}
@@ -67,7 +77,8 @@ private theorem givens_kernel {u bound cN : ℝ} (F : Arithmetic u)
   qr_zero := errorCoefficient_nonneg F.nonnegative 0
   sample_nonneg := localLaws.sample_nonneg
 
-private theorem scalar_givens_call {u : ℝ} (F : Arithmetic u) (one : F.machine.lit 1 = 1) :
+/-- The linked scalar program calls its verified full Givens QR implementation. -/
+theorem scalar_givens_call {u : ℝ} (F : Arithmetic u) (one : F.machine.lit 1 = 1) :
     IsMatrixQR (EntryCodec.pair ℝ) (GivensQR.wordMap F.machine) ((interp F).link scalarTable) := by
   have rules := scalar_link_laws F
   let inst : Has ScalarOp ScalarOperation :=

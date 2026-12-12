@@ -32,6 +32,7 @@ def signature : DenseOp → OperandSignature
   | .scalar .add | .scalar .sub | .scalar .mul | .scalar .div => ⟨[.cell, .cell], [.cell]⟩
   | .scalar .neg | .scalar .sqrt | .scalar .copy => ⟨[.cell], [.cell]⟩
   | .index o => o.signature .cell
+  | .matrix .hermitianSquare => ⟨[.cell], [.cell]⟩
   | .matrix .mul => ⟨[.cell, .cell], [.cell]⟩
   | .matrix .qr => ⟨[.cell], [.cell, .cell]⟩
   | .matrix .trsm => ⟨[.cell, .cell], [.cell, .cell]⟩

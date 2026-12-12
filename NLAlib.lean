@@ -178,6 +178,7 @@ public import NLAlib.Eigensolvers.ShiftedQR.WorklistSolve
 public import NLAlib.Eigensolvers.ShiftedQR.Workspace
 public import NLAlib.Eigensolvers.Sign.Accuracy
 public import NLAlib.Eigensolvers.Sign.Alg
+public import NLAlib.Eigensolvers.Sign.CachedSquare
 public import NLAlib.Eigensolvers.Sign.Certification
 public import NLAlib.Eigensolvers.Sign.InitialScalars
 public import NLAlib.Eigensolvers.Sign.Initialized
@@ -342,7 +343,13 @@ public import NLAlib.Eigensolvers.SpectralBisection.ReconstructWork
 public import NLAlib.Eigensolvers.SpectralBisection.ReconstructionOperationCount
 public import NLAlib.Eigensolvers.SpectralBisection.RecordTransport
 public import NLAlib.Eigensolvers.SpectralBisection.Relative
+public import NLAlib.Eigensolvers.SpectralBisection.RelativeAdaptive
+public import NLAlib.Eigensolvers.SpectralBisection.RelativeAdaptiveAccuracy
+public import NLAlib.Eigensolvers.SpectralBisection.RelativeAdaptiveResources
+public import NLAlib.Eigensolvers.SpectralBisection.RelativeAdaptiveWork
+public import NLAlib.Eigensolvers.SpectralBisection.RelativeAdaptiveZero
 public import NLAlib.Eigensolvers.SpectralBisection.RelativeAutomatic
+public import NLAlib.Eigensolvers.SpectralBisection.RelativeAutomaticAdaptiveSearch
 public import NLAlib.Eigensolvers.SpectralBisection.RelativeAutomaticAdmission
 public import NLAlib.Eigensolvers.SpectralBisection.RelativeAutomaticCapacity
 public import NLAlib.Eigensolvers.SpectralBisection.RelativeAutomaticCappedEntry
@@ -363,11 +370,17 @@ public import NLAlib.Eigensolvers.SpectralBisection.RelativeAutomaticMemory
 public import NLAlib.Eigensolvers.SpectralBisection.RelativeAutomaticNormalize
 public import NLAlib.Eigensolvers.SpectralBisection.RelativeAutomaticParameters
 public import NLAlib.Eigensolvers.SpectralBisection.RelativeAutomaticPartitionWork
+public import NLAlib.Eigensolvers.SpectralBisection.RelativeAutomaticPrecisionGrowth
 public import NLAlib.Eigensolvers.SpectralBisection.RelativeAutomaticPublic
 public import NLAlib.Eigensolvers.SpectralBisection.RelativeAutomaticRequest
 public import NLAlib.Eigensolvers.SpectralBisection.RelativeAutomaticRequestExecution
+public import NLAlib.Eigensolvers.SpectralBisection.RelativeAutomaticRequestPrecision
+public import NLAlib.Eigensolvers.SpectralBisection.RelativeAutomaticRequestSearch
 public import NLAlib.Eigensolvers.SpectralBisection.RelativeAutomaticScalarPartitionWork
 public import NLAlib.Eigensolvers.SpectralBisection.RelativeAutomaticScalarQR
+public import NLAlib.Eigensolvers.SpectralBisection.RelativeAutomaticSearchAccounting
+public import NLAlib.Eigensolvers.SpectralBisection.RelativeAutomaticSearchExecution
+public import NLAlib.Eigensolvers.SpectralBisection.RelativeAutomaticSearchFrame
 public import NLAlib.Eigensolvers.SpectralBisection.RelativeAutomaticSolve
 public import NLAlib.Eigensolvers.SpectralBisection.RelativeAutomaticSteps
 public import NLAlib.Eigensolvers.SpectralBisection.RelativeAutomaticThreshold
@@ -446,6 +459,7 @@ public import NLAlib.Eigensolvers.SpectralSubdivision.AdvanceTail
 public import NLAlib.Eigensolvers.SpectralSubdivision.Alg
 public import NLAlib.Eigensolvers.SpectralSubdivision.Assembly
 public import NLAlib.Eigensolvers.SpectralSubdivision.BlockSpectrum
+public import NLAlib.Eigensolvers.SpectralSubdivision.CachedSquare
 public import NLAlib.Eigensolvers.SpectralSubdivision.CellOwnership
 public import NLAlib.Eigensolvers.SpectralSubdivision.CellPath
 public import NLAlib.Eigensolvers.SpectralSubdivision.CellRefinement
@@ -466,10 +480,10 @@ public import NLAlib.Eigensolvers.SpectralSubdivision.InitExecution
 public import NLAlib.Eigensolvers.SpectralSubdivision.InitTail
 public import NLAlib.Eigensolvers.SpectralSubdivision.Initialization
 public import NLAlib.Eigensolvers.SpectralSubdivision.Inverse
+public import NLAlib.Eigensolvers.SpectralSubdivision.KernelCalls
 public import NLAlib.Eigensolvers.SpectralSubdivision.Launch
 public import NLAlib.Eigensolvers.SpectralSubdivision.Level
 public import NLAlib.Eigensolvers.SpectralSubdivision.LevelAccuracy
-public import NLAlib.Eigensolvers.SpectralSubdivision.KernelCalls
 public import NLAlib.Eigensolvers.SpectralSubdivision.LevelBasis
 public import NLAlib.Eigensolvers.SpectralSubdivision.LevelPartition
 public import NLAlib.Eigensolvers.SpectralSubdivision.LevelSlots
@@ -484,6 +498,7 @@ public import NLAlib.Eigensolvers.SpectralSubdivision.NumericalLevel
 public import NLAlib.Eigensolvers.SpectralSubdivision.OperationCount
 public import NLAlib.Eigensolvers.SpectralSubdivision.OutputCheck
 public import NLAlib.Eigensolvers.SpectralSubdivision.PackedMultiplyVerified
+public import NLAlib.Eigensolvers.SpectralSubdivision.PackedSquareVerified
 public import NLAlib.Eigensolvers.SpectralSubdivision.Problem
 public import NLAlib.Eigensolvers.SpectralSubdivision.Projector
 public import NLAlib.Eigensolvers.SpectralSubdivision.Range
@@ -1304,6 +1319,7 @@ public import NLAlib.Matrix.FinitePrecision.GivensReplayBlocks
 public import NLAlib.Matrix.FinitePrecision.GivensRotation
 public import NLAlib.Matrix.FinitePrecision.GivensRounded
 public import NLAlib.Matrix.FinitePrecision.GivensTypedLog
+public import NLAlib.Matrix.FinitePrecision.GramExecution
 public import NLAlib.Matrix.FinitePrecision.GridMachine
 public import NLAlib.Matrix.FinitePrecision.HermitianGram
 public import NLAlib.Matrix.FinitePrecision.HessenbergRowPoly
@@ -1585,6 +1601,9 @@ public import NLAlib.Matrix.Subspaces.OrthonormalDilation
 public import NLAlib.Matrix.Subspaces.PrincipalAngles
 public import NLAlib.Matrix.Subspaces.ProjectorPair
 public import NLAlib.Matrix.Subspaces.Tangent
+public import NLAlib.Ops.Adaptive
+public import NLAlib.Ops.AdaptiveExecution
+public import NLAlib.Ops.AdaptiveLoop
 public import NLAlib.Ops.AllocationFree
 public import NLAlib.Ops.ArithmeticError
 public import NLAlib.Ops.Attr
@@ -1603,11 +1622,14 @@ public import NLAlib.Ops.Blas.DotExecution
 public import NLAlib.Ops.Blas.DotFunction
 public import NLAlib.Ops.Blas.DotMixed
 public import NLAlib.Ops.Blas.Fill
+public import NLAlib.Ops.Blas.Gram
+public import NLAlib.Ops.Blas.GramResources
 public import NLAlib.Ops.Blas.Guarded
 public import NLAlib.Ops.Blas.Hermitian
 public import NLAlib.Ops.Blas.HermitianCorrect
 public import NLAlib.Ops.Blas.HermitianEntry
 public import NLAlib.Ops.Blas.HermitianMirror
+public import NLAlib.Ops.Blas.HermitianSquareResources
 public import NLAlib.Ops.Blas.HermitianTest
 public import NLAlib.Ops.Blas.HermitianUpper
 public import NLAlib.Ops.Blas.Interval
@@ -1615,6 +1637,7 @@ public import NLAlib.Ops.Blas.IntervalMatrix
 public import NLAlib.Ops.Blas.Level1
 public import NLAlib.Ops.Blas.Map
 public import NLAlib.Ops.Blas.MapCorrect
+public import NLAlib.Ops.Blas.MatMul
 public import NLAlib.Ops.Blas.Matrix
 public import NLAlib.Ops.Blas.MatrixCopy
 public import NLAlib.Ops.Blas.MatrixCorrect
@@ -1811,6 +1834,8 @@ public import NLAlib.Ops.OperationCount
 public import NLAlib.Ops.PolynomialWork
 public import NLAlib.Ops.Probability
 public import NLAlib.Ops.Profile
+public import NLAlib.Ops.Profiles.AdaptiveCallSupport
+public import NLAlib.Ops.Profiles.AdaptiveStdModelCalls
 public import NLAlib.Ops.Profiles.Blas
 public import NLAlib.Ops.Profiles.BlasCert
 public import NLAlib.Ops.Profiles.BoundedFunctional

@@ -87,6 +87,7 @@ theorem solve_scalar_work_le {I : Interp ScalarOperation ScalarIndex.Queries ℝ
     (R0 eps beta : ℝ) {n : ℕ} (A : Matrix (Fin n) (Fin n) (ℝ × ℝ))
     (hS : IsScalar M (I.link scalarTable)) (hL : DimensionLiterals M (I.link scalarTable))
     (hC : IsCmp id (I.link scalarTable))
+    [Sign.HasCachedSquare mm (I.link scalarTable)]
     (hMM : IsMatrixMul (EntryCodec.pair ℝ) mm (I.link scalarTable))
     (hQR : IsMatrixQR (EntryCodec.pair ℝ) qr (I.link scalarTable))
     (hQ : IndexQueries id (I.link scalarTable)) (hSample : IsSample (I.link scalarTable))

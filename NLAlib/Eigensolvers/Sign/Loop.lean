@@ -38,22 +38,24 @@ scalar/multiplication contracts, exact comparison queries, distinct zero/one dec
 workspace capacities. No numerical convergence or successful-execution premise is assumed.
 A fragment of `NLAlib.Sign.signRoutine`. -/
 theorem loop_writes {I : Interp Op Tst K} (hS : IsScalar M I) (hC : IsCmp dec I)
-    (hMM : IsMatrixMul (EntryCodec.pair K) mm I) {τ : Tape K} {n cap : ℕ}
+    (hMM : IsMatrixMul (EntryCodec.pair K) mm I) {gram : GramKernel Op Tst}
+    (hG : CachedSquareContract (M.toFloatMachine dec mm qr unif normal) I gram)
+    {τ : Tape K} {n cap : ℕ}
     (A : Matrix (Fin n) (Fin n) (K × K)) (η : K) {x w v t : ℕ × ℕ} {m : Mem K}
-    (hState : LoopState (M.toFloatMachine dec mm qr unif normal) x w t η A m.store)
+    (hState : LoopState (M.toFloatMachine dec mm qr unif normal) hG.squareMap x w t η A m.store)
     (h01 : dec (M.lit 0) ≠ dec (M.lit 1)) (hl : m.Live [x, w, v, t])
     (hAP : Fp.Apart [x, w, v, t] [2 * (n * n), 2 * (n * n), 2 * (n * n), 5])
     (hx : x.2 + 2 * (n * n) ≤ m.store.len x.1)
     (hw : w.2 + 2 * (n * n) ≤ m.store.len w.1)
     (hv : v.2 + 2 * (n * n) ≤ m.store.len v.1) (ht : t.2 + 5 ≤ m.store.len t.1) :
-    Writes .total I τ (loop (Has.inj MatrixOp.mul))
+    Writes .total I τ (loop gram (Has.inj MatrixOp.mul))
       (Env.frame [n, cap] [x, w, v, t, x, w, v, t]) (loopFootprint n x w v t)
-      (fun μ => LoopState (M.toFloatMachine dec mm qr unif normal) x w t η
+      (fun μ => LoopState (M.toFloatMachine dec mm qr unif normal) hG.squareMap x w t η
         (newtonSchulzLoop (M.toFloatMachine dec mm qr unif normal) η cap A) μ.store ∧
         μ.pos = m.pos) m := by
   let N := M.toFloatMachine dec mm qr unif normal
   let representation := fun (B : Matrix (Fin n) (Fin n) (K × K)) (μ : Mem K) =>
-    LoopState N x w t η B μ.store ∧ μ.pos = m.pos
+    LoopState N hG.squareMap x w t η B μ.store ∧ μ.pos = m.pos
   let active := fun (B : Matrix (Fin n) (Fin n) (K × K)) => !(newtonSchulzTest N η B)
   let next := newtonSchulzRounded (n := n) N
   have hf : (fun B => if active B then next B else B) = eighSignIter N η := by
@@ -72,7 +74,7 @@ theorem loop_writes {I : Interp Op Tst K} (hS : IsScalar M I) (hC : IsCmp dec I)
     have hv' : v.2 + 2 * (n * n) ≤ μ.store.len v.1 := by rw [hfr.len_eq]; exact hv
     have ht' : t.2 + 5 ≤ μ.store.len t.1 := by rw [hfr.len_eq]; exact ht
     have hr := round_writes (dec := dec) (mm := mm) (qr := qr)
-      (unif := unif) (normal := normal) (τ := τ) hS hC hMM _ η hStored.1 hl' hAP hx' hw' hv' ht'
+      (unif := unif) (normal := normal) (τ := τ) hS hC hMM hG _ η hStored.1 hl' hAP hx' hw' hv' ht'
     have hlFrame : μ.Live [x, w, v, t, x, w, v, t] :=
       (Mem.live_append μ _ _).mpr ⟨hl', hl'⟩
     exact (writes_frame rfl rfl hlFrame hr).mono le_rfl fun _ _ h => ⟨h.1, h.2.trans hStored.2⟩

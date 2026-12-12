@@ -48,6 +48,7 @@ theorem allocatedSolve_writes {K Op Tst : Type} [Inhabited K] [Has ScalarOp Op]
     (M : Machine K) (dec : K → ℝ) (mm : MatMulMap (K × K)) (qr : QRMap (K × K))
     (R0 eps beta : K) {n : ℕ} (A : Matrix (Fin n) (Fin n) (K × K))
     {I : Interp Op Tst K} (hS : IsScalar M I) (hL : DimensionLiterals M I) (hC : IsCmp dec I)
+    [Sign.HasCachedSquare mm I]
     (hMM : IsMatrixMul (EntryCodec.pair K) mm I) (hQR : IsMatrixQR (EntryCodec.pair K) qr I)
     (hQ : IndexQueries dec I) (hSample : IsSample I)
     {τ : Tape K} {μ : Mem K} {L fuel : ℕ} {a par u dv : ℕ × ℕ}
@@ -160,6 +161,7 @@ primitive contracts. -/
 theorem bisectionRoutine_meets (M : Machine K) (dec : K → ℝ) (mm : MatMulMap (K × K))
     (qr : QRMap (K × K)) (R0 eps beta : K) {n : ℕ} (A : Matrix (Fin n) (Fin n) (K × K))
     {I : Interp Op Tst K} (hS : IsScalar M I) (hL : DimensionLiterals M I) (hC : IsCmp dec I)
+    [Sign.HasCachedSquare mm I]
     (hMM : IsMatrixMul (EntryCodec.pair K) mm I) (hQR : IsMatrixQR (EntryCodec.pair K) qr I)
     (hQ : IndexQueries dec I) (hSample : IsSample I) :
     (bisectionRoutine (Op := Op) (Tst := Tst)).Meets I

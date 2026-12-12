@@ -166,7 +166,7 @@ sources = ["NLAlib.Ops.ExactLinear.model", "NLAlib.Ops.StoredOperatorOp", "NLAli
 prices = { "NLAlib.Ops.ScalarOp" = "unit", "NLAlib.Ops.IndexOp" = "unit", "NLAlib.Ops.SampleOp" = "unit", "NLAlib.Ops.MatrixOp" = "dense", "NLAlib.Ops.CmpTst" = "unit", "NLAlib.Ops.IdxTst" = "unit" }
 contracts = { "NLAlib.Ops.ScalarOp" = "exact-standard", "NLAlib.Ops.IndexOp" = "machine-index", "NLAlib.Ops.SampleOp" = "samples", "NLAlib.Ops.MatrixOp" = "dense-exact", "NLAlib.Ops.CmpTst" = "compare", "NLAlib.Ops.IdxTst" = "index-query" }
 imports = ["scalar-index-exact"]
-summary = "Exact multiplication, full QR and checked right triangular solve on real matrices."
+summary = "Exact products, symmetric squares, full QR, and checked right triangular solves on real matrices."
 accuracy_parameters = "All three supplied matrix kernels must satisfy the exact identities below for real inputs. These are the zero-error kernel laws at every input magnitude. Scalar arithmetic is exact."
 accounting = "The caller chooses a work function for each matrix kernel. For QR, $T_{\\rm QR}(m,n)$ is the number of ops charged for one factorization of an $m\\times n$ matrix. Calls on different shapes contribute $\\sum_j T_{\\rm QR}(m_j,n_j)$ ops. Every other nonkernel instruction costs one op."
 operations = ["NLAlib.Ops.ScalarOp", "NLAlib.Ops.IndexOp", "NLAlib.Ops.SampleOp", "NLAlib.Ops.MatrixOp"]
@@ -198,7 +198,14 @@ title = "Rectangular matrix multiplication"
 interface = "An l × m and an m × n matrix produce one l × n matrix. The function reads both packed inputs before writing the result."
 functional = "NLAlib.Ops.IsMatrixMul"
 accuracy = "NLAlib.DenseRelative.mul"
-accuracy_meaning = "Optional normwise forward error on decoded inputs in range, plus exact Hermitian symmetry for a product with the decoded adjoint. The theorem supplies unit roundoff, the dimension factor and the range."
+accuracy_meaning = "Normwise forward error on decoded inputs in range. The theorem supplies unit roundoff, the dimension factor and the range."
+
+[dense.kernels.hermitianSquare]
+title = "Hermitian square"
+interface = "One square matrix of order k produces a cached square at dimension [k]. The caller uses its strict upper triangle and real diagonal."
+functional = "NLAlib.Ops.IsMatrixSquare"
+accuracy = "NLAlib.IsMatMulErr"
+accuracy_meaning = "For a Hermitian input in range, completing the upper triangle gives a Hermitian approximation to the square with the stated normwise error."
 
 [dense.kernels.qr]
 title = "Full rectangular QR"
@@ -301,7 +308,8 @@ matvec = { name = "Oracle matrix–vector product", guarantee = "$\\|\\widehat{\
 matvec = { name = "Stored matrix–vector product", guarantee = "$\\mathbf y=\\mathbf A\\mathbf v$, with $\\mathbf A$ decoded from the supplied data block." }
 
 [operation_contracts.dense]
-mul = { name = "Rectangular matrix multiplication", guarantee = "Inputs $\\mathbf A\\in\\mathbb R^{\\ell\\times m}$ and $\\mathbf B\\in\\mathbb R^{m\\times n}$ produce $\\widehat{\\mathbf C}\\in\\mathbb R^{\\ell\\times n}$.\n\nWith the multiplication accuracy law, $s=\\|\\mathbf A\\|\\,\\|\\mathbf B\\|\\le\\Omega$ gives $\\|\\widehat{\\mathbf C}-\\mathbf A\\mathbf B\\|\\le a s$. If $\\mathbf B=\\mathbf A^{\\mathsf T}$, the output is symmetric." }
+hermitianSquare = { name = "Symmetric square", guarantee = 'For symmetric $\mathbf X$ of order $k$, form $\mathbf C$ by completing the stored upper triangle symmetrically. If $\|\mathbf X\|_2^2\le\Omega$, the square accuracy law gives $\|\mathbf C-\mathbf X^2\|_2\le\mu_M(k)u\|\mathbf X\|_2^2$.' }
+mul = { name = "Rectangular matrix multiplication", guarantee = "Inputs $\\mathbf A\\in\\mathbb R^{\\ell\\times m}$ and $\\mathbf B\\in\\mathbb R^{m\\times n}$ produce $\\widehat{\\mathbf C}\\in\\mathbb R^{\\ell\\times n}$.\n\nWith the multiplication accuracy law, $s=\\|\\mathbf A\\|\\,\\|\\mathbf B\\|\\le\\Omega$ gives $\\|\\widehat{\\mathbf C}-\\mathbf A\\mathbf B\\|\\le a s$." }
 qr = { name = "Full rectangular QR", guarantee = "Input $\\mathbf A\\in\\mathbb R^{m\\times n}$ produces $\\widehat{\\mathbf Q}\\in\\mathbb R^{m\\times m}$ and $\\widehat{\\mathbf R}\\in\\mathbb R^{m\\times n}$. Let $a=\\mu_{\\rm QR}(\\max(m,n))u$.\n\nWhen the relative QR law is assumed and $\\|\\mathbf A\\|_2\\le\\Omega$, $\\widehat{\\mathbf R}$ is upper trapezoidal. There are an orthogonal $\\mathbf U$ and a perturbation $\\Delta\\mathbf A$ such that\n\n$$\\mathbf A+\\Delta\\mathbf A=\\mathbf U\\widehat{\\mathbf R},\\qquad \\|\\Delta\\mathbf A\\|_2\\le a\\|\\mathbf A\\|_2,\\qquad \\|\\widehat{\\mathbf Q}-\\mathbf U\\|_2\\le a.$$" }
 trsm = { name = "Checked right upper triangular solve", guarantee = "For upper triangular $\\mathbf R\\in\\mathbb R^{n\\times n}$ and $\\mathbf B\\in\\mathbb R^{r\\times n}$, the supplied solver returns a status and an $r\\times n$ solution estimate on success.\n\nWith the solve accuracy law, invertible $\\mathbf R$, $a\\kappa_2(\\mathbf R)\\le 1/2$ and $\\max(\\|\\mathbf R\\|,\\|\\mathbf B\\|,\\|\\mathbf B\\|\\|\\mathbf R^{-1}\\|)\\le\\Omega$, the call succeeds and\n\n$$\\|\\widehat{\\mathbf X}\\mathbf R-\\mathbf B\\|\\le a(\\|\\widehat{\\mathbf X}\\|\\,\\|\\mathbf R\\|+\\|\\mathbf B\\|).$$" }
 
@@ -321,6 +329,7 @@ copy = "$1$ or $n$ ops"
 matvec = "$T_{\\rm mv}(m,n)$ ops"
 
 [call_prices.dense]
+hermitianSquare = '$T_{\rm sq}(k)$ ops'
 mul = "$T_{\\rm MM}(\\ell,m,n)$ ops"
 qr = "$T_{\\rm QR}(m,n)$ ops"
 trsm = "$T_{\\rm TRSM}(r,n)$ ops"
@@ -370,6 +379,7 @@ summary = "Access to an implicit matrix through a supplied matrix–vector produ
 guarantees = { exact-matvec-oracle = "Exact", matvec-oracle = "Adversarial relative · normwise" }
 
 [operation_contracts.dense-exact]
+hermitianSquare = { name = "Symmetric square", guarantee = 'For symmetric $\mathbf X\in\mathbb R^{k\times k}$ the stored upper triangle agrees with $\mathbf X^2$. Its symmetric completion equals $\mathbf X^2$.' }
 mul = { name = "Rectangular matrix multiplication", guarantee = "For $\\mathbf A\\in\\mathbb R^{\\ell\\times m}$ and $\\mathbf B\\in\\mathbb R^{m\\times n}$, the output is $\\mathbf C=\\mathbf A\\mathbf B\\in\\mathbb R^{\\ell\\times n}$." }
 qr = { name = "Full rectangular QR", guarantee = "For $\\mathbf A\\in\\mathbb R^{m\\times n}$, return $\\mathbf Q\\in\\mathbb R^{m\\times m}$ and upper trapezoidal $\\mathbf R\\in\\mathbb R^{m\\times n}$ satisfying $\\mathbf Q^{\\mathsf T}\\mathbf Q=\\mathbf I_m$ and $\\mathbf Q\\mathbf R=\\mathbf A$." }
 trsm = { name = "Checked right upper triangular solve", guarantee = "For invertible upper triangular $\\mathbf R\\in\\mathbb R^{n\\times n}$ and $\\mathbf B\\in\\mathbb R^{r\\times n}$, return success and the unique $\\mathbf X\\in\\mathbb R^{r\\times n}$ satisfying $\\mathbf X\\mathbf R=\\mathbf B$." }

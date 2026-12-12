@@ -45,6 +45,7 @@ matrix-kernel weight. Its local model, stored input and arena hypotheses are exp
 Scalar and structural instructions remain in the full count with their separate charges. -/
 theorem solveBody_kernelWeight_le_of_arenas
     (hS : IsScalar M I) (hL : DimensionLiterals M I) (hC : IsCmp dec I)
+    [Sign.HasCachedSquare mm I]
     (hMM : IsMatrixMul (EntryCodec.pair K) mm I) (hQR : IsMatrixQR (EntryCodec.pair K) qr I)
     (hQ : IndexQueries dec I) (hSample : IsSample I) (hLit : IsExactNatLit dec M (max n 4))
     (hPos : μ.pos = base)

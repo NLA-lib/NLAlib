@@ -220,7 +220,7 @@ def memory {K : Type} {n : ℕ} (A : Matrix (Fin n) (Fin n) (K × K)) (δ p : K)
 /-- Execute the fixed automatic solver from a stored matrix and stored scalar requests.
 The bounded index capacities use the format’s request exponent. Matrix packing only arranges input
 words in column-major order. -/
-noncomputable def run {K : Type} [Inhabited K] (F : WordFormat K)
+noncomputable def run {K : Type} (F : WordFormat K)
     {n : ℕ} (A : Matrix (Fin n) (Fin n) (K × K)) (δ p : K) (τ : Tape K) :=
   exec automatic (SampledBinary.interp F) SampledBinary.resources (fun _ => .cell) τ
     ![n, SampledBinary.requestExponent F, SampledBinary.requestExponent F]
@@ -228,7 +228,7 @@ noncomputable def run {K : Type} [Inhabited K] (F : WordFormat K)
 
 /-- Every returning binary execution obeys the entire program's static unit-work and
 peak payload bounds, including the schedule and sampling. -/
-theorem automatic_resources {K : Type} [Inhabited K] (F : WordFormat K)
+theorem automatic_resources {K : Type} (F : WordFormat K)
     {n : ℕ} (A : Matrix (Fin n) (Fin n) (K × K)) (δ p : K) (τ : Tape K)
     {st : St (SampledBinary.Operation ⊕ Bookkeeping) ScalarIndex.Queries K}
     (h : run F A δ p τ = some st) :
@@ -293,6 +293,7 @@ noncomputable def kernelInterp {K : Type} [Inhabited K] (F : WordFormat K)
     Interp KernelOperation ScalarIndex.Queries K where
   call := Sum.elim (SampledBinary.interp F).call (Interp.ofFns (Tst := ScalarIndex.Queries)
     (fun m : MatrixOp => match m with
+      | .hermitianSquare => matrixSquareFn (EntryCodec.pair K) (fun {_} A => mm A A)
       | .mul => matrixMulFn (EntryCodec.pair K) mm
       | .qr => matrixQRFn (EntryCodec.pair K) qr
       | .trsm => matrixTrsmFn (EntryCodec.pair K) (fun _ _ => none))).call

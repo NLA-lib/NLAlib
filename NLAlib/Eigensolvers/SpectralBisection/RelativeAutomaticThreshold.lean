@@ -69,17 +69,30 @@ private theorem below_add {M : Machine ℝ} {u x y : ℝ} {i j : ℕ} (hM : StdM
   exact ⟨le_trans (div_nonneg (add_nonneg hx.1 hy.1) (by norm_num)) r.1,
     by rw [pow_add]; norm_num; linarith [r.2]⟩
 
-private theorem below_nat {x : ℝ} {k : ℕ} (hx : 0 ≤ x) (hk : x ≤ k) : Below k x :=
-  ⟨hx, hk.trans (by exact_mod_cast (k.lt_two_pow_self).le)⟩
+/-- Dyadic exponent covering the order, the depth word and the shift logarithm. -/
+def orderBits (n a b : ℕ) : ℕ := Nat.clog 2 (2*n + a + b + 64)
 
-/-- Dyadic envelope of the actual denominator before dividing to form the threshold. -/
+/-- A lower bound of two to the negative of this exponent suffices for the stored threshold. -/
+def thresholdBits (n a b : ℕ) : ℕ := a + b + 8 * orderBits n a b + 64
+
+/-- The threshold denominator is polynomial in the order and the two request bit counts. -/
 theorem thresholdDen_below {M : Machine ℝ} {u l v : ℝ} {n a b : ℕ}
     (hM : StdModel u id M) (hu : u ≤ 1 / 4) (hl : 6 ≤ l) (hl' : l ≤ (n : ℝ) + a + 33)
     (hv : 1 ≤ v) (hv' : v ≤ 2 * (n : ℝ) + b + 18) :
-    Below (9 * n + 3 * a + b + 153) (thresholdDen M n l v) := by
-  have N := below_n hM hu n
-  have L : Below (n + a + 33) l := below_nat (by linarith) (by push_cast; linarith)
-  have V : Below (2 * n + b + 18) v := below_nat (by linarith) (by push_cast; linarith)
+    Below (7 * orderBits n a b + 35) (thresholdDen M n l v) := by
+  let q : ℕ := orderBits n a b
+  have env : (2:ℝ)*n+a+b+64 ≤ 2^q := by
+    exact_mod_cast Nat.le_pow_clog (by decide : 1 < 2) (2*n+a+b+64)
+  have litN := lit_interval hM hu n (by positivity)
+  push_cast at litN
+  have hn0 := Nat.cast_nonneg (α := ℝ) n
+  have ha0 := Nat.cast_nonneg (α := ℝ) a
+  have hb0 := Nat.cast_nonneg (α := ℝ) b
+  have N : Below (q+1) (M.lit n) := by
+    refine ⟨(by linarith only [hn0,litN.1]), ?_⟩
+    rw [pow_succ]; linarith [litN.2, Nat.cast_nonneg (α := ℝ) a, Nat.cast_nonneg (α := ℝ) b]
+  have L : Below q l := ⟨by linarith, by linarith only [hl',env,hn0,hb0]⟩
+  have V : Below q v := ⟨by linarith, by linarith [Nat.cast_nonneg (α := ℝ) a]⟩
   have one := lit_interval hM hu 1 (by norm_num)
   have two := lit_interval hM hu 2 (by norm_num)
   have three := lit_interval hM hu 3 (by norm_num)
@@ -88,7 +101,7 @@ theorem thresholdDen_below {M : Machine ℝ} {u l v : ℝ} {n a b : ℕ}
   have C2 : Below 2 (M.lit 2) := ⟨by linarith, by norm_num; linarith⟩
   have C52 : Below 7 (M.lit 52) := ⟨by linarith, by norm_num; linarith⟩
   have A := relative_interval (rel_add hM l (M.lit 1)) (show 0 ≤ l + M.lit 1 by linarith) hu
-  have P : Below (n + 1) (min (M.lit n) (M.add l (M.lit 1))) :=
+  have P : Below (q + 1) (min (M.lit n) (M.add l (M.lit 1))) :=
     ⟨le_min N.1 (by linarith [A.1]), (min_le_left _ _).trans N.2⟩
   have Q : Below 3 (min (M.lit n) (M.lit 3)) :=
     ⟨le_min N.1 (by linarith), (min_le_right _ _).trans (by norm_num; linarith)⟩
@@ -100,12 +113,13 @@ theorem thresholdDen_below {M : Machine ℝ} {u l v : ℝ} {n a b : ℕ}
   have extra := mul_nonneg (show 0 ≤ M.lit 2 - 1 by linarith) L.1
   have subt := relative_interval (rel_sub hM (M.mul (M.lit 2) l) (M.lit 1))
     (show 0 ≤ M.mul (M.lit 2) l - M.lit 1 by nlinarith [r.1]) hu
-  have Z : Below (2 + (n + a + 33) + 1 + 1) (M.sub (M.mul (M.lit 2) l) (M.lit 1)) :=
+  have Z : Below (2 + q + 1 + 1) (M.sub (M.mul (M.lit 2) l) (M.lit 1)) :=
     ⟨by nlinarith [subt.1, r.1, mul_nonneg (show 0 ≤ M.lit 2 - 1 by linarith) L.1],
      by rw [pow_succ]; linarith [subt.2, twice.2]⟩
   have den := below_mul hM hu (below_mul hM hu (below_mul hM hu
     (below_mul hM hu C52 (below_mul hM hu L L)) Z) dim) S
   refine ⟨den.1, den.2.trans (pow_le_pow_right₀ one_le_two ?_)⟩
+  change _ ≤ 7*q+35
   omega
 
 private theorem rounded_pos {u x y : ℝ} (h : |y - x| ≤ u * |x|) (hx : 0 < x) (hu : u ≤ 1 / 4) :
@@ -139,17 +153,17 @@ theorem thresholdDen_pos {M : Machine ℝ} {u l v : ℝ} {n : ℕ}
     | assumption | apply mul | apply sqrtp | apply add | apply lt_min | apply lit | norm_num
 
 /-- Positive lower bound on the stored tolerance, in input parameters only. -/
-theorem toleranceWord_lower {M : Machine ℝ} {u δ : ℝ} {a n : ℕ} (hM : StdModel u id M)
-    (hu : u ≤ 1 / 4) (hδ : ((2 : ℝ) ^ a)⁻¹ ≤ δ) :
-    ((2 : ℝ) ^ (a + n + 21))⁻¹ ≤ toleranceWord M n δ := by
-  obtain ⟨he, _, h⟩ := toleranceWord_bounds (n := n) hM hu hδ
+theorem toleranceWord_lower {M : Machine ℝ} {u δ : ℝ} {a n e : ℕ} (hM : StdModel u id M)
+    (hu : u ≤ 1 / 4) (hδ : ((2 : ℝ) ^ a)⁻¹ ≤ δ) (heOrder : n + 1 ≤ 2 ^ e) :
+    ((2 : ℝ) ^ (a + e + 21))⁻¹ ≤ toleranceWord M n δ := by
+  obtain ⟨he, _, h⟩ := toleranceWord_bounds_of_order hM hu hδ heOrder
   have one := lit_interval hM hu 1 (by norm_num)
   norm_num at one
   have R := (relative_interval (rel_div hM (M.lit 1) _ he.ne')
     (div_nonneg (by linarith) he.le) hu).1.trans h
-  refine (inv_le_iff_one_le_mul₀ (by positivity : 0 < (2 : ℝ) ^ (a + n + 21))).mpr ?_
-  rw [show a + n + 21=a + n + 19 + 2 by omega, pow_add]
-  have H : M.lit 1 / toleranceWord M n δ ≤ 2 ^ (a + n + 19) * 2 := by linarith
+  refine (inv_le_iff_one_le_mul₀ (by positivity : 0 < (2 : ℝ) ^ (a + e + 21))).mpr ?_
+  rw [show a + e + 21=a + e + 19 + 2 by omega, pow_add]
+  have H : M.lit 1 / toleranceWord M n δ ≤ 2 ^ (a + e + 19) * 2 := by linarith
   have := (div_le_iff₀ he).mp H
   norm_num
   nlinarith
@@ -159,14 +173,14 @@ theorem thresholdWord_lower {M : Machine ℝ} {u l v δ p : ℝ} {n a b : ℕ}
     (hM : StdModel u id M) (hu : u ≤ 1 / 4) (hn : 0 < n)
     (hl : 6 ≤ l) (hl' : l ≤ (n : ℝ) + a + 33) (hv : 1 ≤ v) (hv' : v ≤ 2 * (n : ℝ) + b + 18)
     (hδ : ((2 : ℝ) ^ a)⁻¹ ≤ δ) (hp : ((2 : ℝ) ^ b)⁻¹ ≤ p) (hp' : p ≤ 1) :
-    ((2 : ℝ) ^ (16 * (n + a + b + 16)))⁻¹ ≤ thresholdWord M n l (toleranceWord M n δ) p v := by
+    ((2 : ℝ) ^ (thresholdBits n a b))⁻¹ ≤ thresholdWord M n l (toleranceWord M n δ) p v := by
   let ε := toleranceWord M n δ
   let D := thresholdDen M n l v
   let d := M.sub l (M.lit 1)
   have e0 : 0 < ε := (toleranceWord_bounds hM hu hδ).1
   have p0 : 0 < p := lt_of_lt_of_le (by positivity) hp
   have D0 : 0 < D := thresholdDen_pos hM hu hn hl (by linarith)
-  have DH : D ≤ (2 : ℝ) ^ (9 * n + 3 * a + b + 153) := (thresholdDen_below hM hu hl hl' hv hv').2
+  have DH : D ≤ (2 : ℝ) ^ (7 * orderBits n a b + 35) := (thresholdDen_below hM hu hl hl' hv hv').2
   have C := lit_interval hM hu (3 / 4) (by norm_num)
   have one := lit_interval hM hu 1 (by norm_num)
   norm_num at C one
@@ -203,17 +217,19 @@ theorem thresholdWord_lower {M : Machine ℝ} {u l v δ p : ℝ} {n a b : ℕ}
     nlinarith [mul_le_mul_of_nonneg_right B D0.le]
   apply le_trans _ β'
   apply (le_div_iff₀ (by positivity)).mpr
-  have e := toleranceWord_lower (n := n) hM hu hδ
+  have order : n+1 ≤ 2^(orderBits n a b) :=
+    le_trans (by omega : n+1 ≤ 2*n+a+b+64) (Nat.le_pow_clog (by decide) _)
+  have e := toleranceWord_lower hM hu hδ order
   apply le_trans _ (mul_le_mul e hp (by positivity) e0.le)
   calc
-    _ ≤ ((2 : ℝ) ^ (16 * (n + a + b + 16)))⁻¹ * (256 * (2 : ℝ) ^ (9 * n + 3 * a + b + 153)) := by
+    _ ≤ ((2 : ℝ) ^ (thresholdBits n a b))⁻¹ * (256 * (2 : ℝ) ^ (7 * orderBits n a b + 35)) := by
       gcongr
     _ ≤ _ := by
       rw [← mul_inv, ← pow_add, inv_mul_eq_div, inv_eq_one_div,
         div_le_div_iff₀ (by positivity) (by positivity), one_mul]
       rw [show (256 : ℝ) = 2 ^ 8 by norm_num]
       simp only [←pow_add]
-      exact pow_le_pow_right₀ one_le_two (by omega)
+      exact pow_le_pow_right₀ one_le_two (by unfold thresholdBits; omega)
 
 private noncomputable abbrev c : ℝ := 9999 / 10000
 

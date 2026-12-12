@@ -89,6 +89,8 @@ noncomputable def boundedBisectionAlgorithm (M : Machine K) (dec : K → ℝ)
     rcases Dense.laws_functionalModel M dec (EntryCodec.pair K) mm qr
       (Dense.resources matrixWork matrixWorkspace) d x I hI with
       ⟨hS, hL, hMM, hQR, hSample, hC, hQ⟩
+    let _ : Sign.HasCachedSquare mm I :=
+      Sign.HasCachedSquare.ofMul (hI.1 (.matrix .hermitianSquare))
     exact bisectionRoutine_meets M dec mm qr _ _ _ _ hS hL hC hMM hQR hQ hSample
   · intro d hd x _ τ
     exact ⟨rfl, hLit d hd, rfl, rfl⟩

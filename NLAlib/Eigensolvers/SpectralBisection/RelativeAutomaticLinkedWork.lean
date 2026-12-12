@@ -25,6 +25,7 @@ addressing, control flow and workspace management.
 namespace NLAlib.SpectralBisection.RelativeAutomatic
 open Ops SpectralSubdivision
 
+/-- Embed scalar arithmetic in the sampled scalar and index instruction set. -/
 local instance : Has ScalarOp ScalarOperation :=
   Has.sumLeft ScalarOp (ScalarOp ⊕ SampleOp) IndexOp inferInstance
 
@@ -33,6 +34,10 @@ local notation "Tree" => Stmt ScalarOperation ScalarIndex.Queries
 private theorem mul_poly : (packedMultiply : Tree).instrument.countPoly
     ((List.range 6).map CountPoly.var) =
     [(66, []), (61, [0, 2]), (259, [0, 1, 2]), (3, [2])] := by kernel_rfl
+
+private theorem square_poly : (PairMatrix.hermitianSquare (Op := ScalarOperation)
+    (Tst := ScalarIndex.Queries)).body.instrument.countPoly ((List.range 3).map CountPoly.var) =
+    [(47, []), (357, [0, 0]), (117, [0]), (259, [0, 0, 0])] := by kernel_rfl
 
 private theorem qr_poly : (fullGivensQR : Tree).instrument.countPoly
     ((List.range 5).map CountPoly.var) =
@@ -65,6 +70,17 @@ theorem scalarKernel_work_le {I : Interp ScalarOperation ScalarIndex.Queries ℝ
   all_goals
     simp only at hd hx
     rcases d with _ | ⟨m, _ | ⟨n, d⟩⟩ <;> try (exfalso; simp at hd; done)
+  case hermitianSquare.cons.nil =>
+    rw [show (Env.frame [m] xs).idx.length = 3 by simp [Env.frame, hx], square_poly] at h
+    simp only [Env.frame, List.cons_append, List.nil_append, CountPoly.eval, CountPoly.monoEval,
+      List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, List.prod_cons, List.prod_nil,
+      List.getD_cons_zero, Nat.mul_one, Nat.add_zero] at h
+    simp only [List.foldr_cons, List.foldr_nil, Nat.max_zero, scalarKernelPrice]
+    by_cases hm : m = 0
+    · subst m; omega
+    · have hsq : m ≤ m ^ 2 := by nlinarith [Nat.one_le_pow 2 m (by omega : 0 < m)]
+      have hcu : m ^ 2 ≤ m ^ 3 := by nlinarith [Nat.mul_le_mul_left m hsq]
+      nlinarith
   case mul.cons.cons =>
     rcases d with _ | ⟨p, _ | ⟨_, _⟩⟩ <;> try (exfalso; simp at hd; done)
     have size : (Env.frame [m, n, p] xs).idx.length = 6 := by simp [Env.frame, hx]

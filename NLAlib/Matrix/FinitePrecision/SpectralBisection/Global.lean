@@ -425,7 +425,7 @@ $x_y = \sqrt{15\rho_y/(16\min(k_y^2, e k_y))}$ and $t_y = 2\sqrt2\sqrt{k_y} +
 \sqrt{\log(16/\rho_y)}$, then `NLAlib.eigh` is an approximate diagonalization of $\mathbf{A}$
 with residual $2\varepsilon R_0$ and singular values within $\varepsilon/3$ of $1$. [Shah2024,
 Theorem 4.2], deterministic part. -/
-theorem FloatMachine.IsAccurate.isApproxDiagonalization_eigh_of_forall_isEighGoodSample
+theorem FloatMachine.IsAccurate.isApproxDiagonalization_eigh_of_forall_isEighGoodStoredSample
     (hM : M.IsAccurate dec u τ Ω μM μQ cN) (hu : 0 ≤ u) (hμM : Monotone μM) (hμQ : Monotone μQ)
     (hμM₀ : 0 ≤ μM 0) (hμQ₀ : 0 ≤ μQ 0) (hcN : 0 ≤ cN) {n : ℕ}
     {A : Matrix (Fin n) (Fin n) (F × F)} (hA : (decodeMatrix dec A).IsHermitian) {ε : F}
@@ -448,7 +448,7 @@ theorem FloatMachine.IsAccurate.isApproxDiagonalization_eigh_of_forall_isEighGoo
     (hgood : ∀ (a : List Bool) (y : EighNode F),
       eighNodeAt M n signFuel R₀ β a ⟨n, A, R₀, ε, ℓ⟩ s = some y → 2 ≤ y.k →
         M.le y.R (M.mul y.ε R₀) = false →
-        IsEighGoodSample dec (4 * θ * dec y.R / (9 * n * ℓ * (ℓ + 1)))
+        IsEighGoodStoredSample M dec u cN (4 * θ * dec y.R / (9 * n * ℓ * (ℓ + 1)))
           (√(15 * (θ * y.k / (6 * n * min (n : ℝ) (ℓ + 1))) /
             (16 * min ((y.k : ℝ) ^ 2) (Real.exp 1 * y.k))))
           (2 * √2 * √(y.k : ℝ) + √(Real.log (16 / (θ * y.k / (6 * n * min (n : ℝ) (ℓ + 1))))))
@@ -529,5 +529,40 @@ theorem FloatMachine.IsAccurate.isApproxDiagonalization_eigh_of_forall_isEighGoo
       exact h
   rw [show 2 * dec ε * dec R₀ = dec ε * (dec R₀ + dec R₀) by ring]
   exact key (ℓ + 1) [] _ rfl (by simp) hA hR₀
+
+/-- Entrywise sampling specializes the coupled-sketch recursive guarantee. -/
+theorem FloatMachine.IsAccurate.isApproxDiagonalization_eigh_of_forall_isEighGoodSample
+    (hM : M.IsAccurate dec u τ Ω μM μQ cN) (hu : 0 ≤ u) (hμM : Monotone μM) (hμQ : Monotone μQ)
+    (hμM₀ : 0 ≤ μM 0) (hμQ₀ : 0 ≤ μQ 0) (hcN : 0 ≤ cN) {n : ℕ}
+    {A : Matrix (Fin n) (Fin n) (F × F)} (hA : (decodeMatrix dec A).IsHermitian) {ε : F}
+    {θ : ℝ} (hR₀ : specNorm (decodeMatrix dec A) ≤ dec R₀) (hR₀pos : 0 < dec R₀)
+    (hε : 0 < dec ε) (hε₁ : dec ε ≤ 2⁻¹ ^ 15) (hθ : 0 < θ) (hθ₁ : θ ≤ 1) {ℓ : ℕ}
+    (hℓ : bisectionDepth (dec ε) ≤ ℓ) (hβ : 0 < dec β)
+    (hβle : dec β ≤ ((ℓ : ℝ) - 1) ^ 2 * dec ε * √θ / (52 * (ℓ : ℝ) ^ 2 * (2 * ℓ - 1) *
+      √(n * min (n : ℝ) (ℓ + 1) * min (n : ℝ) (Real.exp 1)) *
+      (2 * √2 * √(n : ℝ) + √(Real.log (96 * n * min (n : ℝ) (ℓ + 1) / θ))))) {Nst : ℝ}
+    (hN : Nst = newtonSchulzSteps (θ / (12 * n * ℓ * (ℓ + 1))) (dec β / (16 * n)))
+    (husign : 146 * n * ℓ * (ℓ + 1) * (4 * μM n + 10 + 10 * √(n : ℝ)) * u ≤ θ * dec β)
+    (hustop : 2048 * (n + Nst + 1) * (4 * μM n + 10 + 10 * √(n : ℝ)) * u ≤ dec β)
+    (hudefl : 16 * (4 * μQ n + 4 * √(n : ℝ) * (cN + 1) + 2 * μM n + 1) * u ≤ dec β)
+    (hfuel : Nst ≤ signFuel) (hτ₀ : 0 ≤ τ)
+    (hτ : τ * (100 * n * √(n : ℝ)) ≤
+      min (√(θ / (8 * n * min (n : ℝ) (ℓ + 1)))) (dec ε * min (dec R₀) 1))
+    (hΩ : 16 * (2 * dec R₀ + n + 2 * ℓ + 2 * √2 * √(n : ℝ) +
+      √(Real.log (96 * n * min (n : ℝ) (ℓ + 1) / θ))) ≤ Ω)
+    {s : List Bool → EighSample ℝ ℂ n}
+    (hgood : ∀ (a : List Bool) (y : EighNode F),
+      eighNodeAt M n signFuel R₀ β a ⟨n, A, R₀, ε, ℓ⟩ s = some y → 2 ≤ y.k →
+        M.le y.R (M.mul y.ε R₀) = false →
+        IsEighGoodSample dec (4 * θ * dec y.R / (9 * n * ℓ * (ℓ + 1)))
+          (√(15 * (θ * y.k / (6 * n * min (n : ℝ) (ℓ + 1))) /
+            (16 * min ((y.k : ℝ) ^ 2) (Real.exp 1 * y.k))))
+          (2 * √2 * √(y.k : ℝ) + √(Real.log (16 / (θ * y.k / (6 * n * min (n : ℝ) (ℓ + 1))))))
+          y (s a)) :
+    IsApproxDiagonalization (decodeMatrix dec A) (decodeMatrix dec (eigh M signFuel ℓ A R₀ ε β s).1)
+      (fun i => dec ((eigh M signFuel ℓ A R₀ ε β s).2 i)) (2 * dec ε * dec R₀) (dec ε / 3) :=
+  hM.isApproxDiagonalization_eigh_of_forall_isEighGoodStoredSample hu hμM hμQ hμM₀ hμQ₀ hcN
+    hA hR₀ hR₀pos hε hε₁ hθ hθ₁ hℓ hβ hβle hN husign hustop hudefl hfuel hτ₀ hτ hΩ
+    (fun a y hy hk hint => (hgood a y hy hk hint).stored M u cN)
 
 end NLAlib

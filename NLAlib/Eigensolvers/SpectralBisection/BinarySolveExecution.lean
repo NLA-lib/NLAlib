@@ -44,6 +44,7 @@ theorem checkedSolve_liberal {I : Interp O ScalarIndex.Queries K}
     (sim : (I.link lower).MapsWords id J)
     (M : Machine K) (dec : K → ℝ) (mm : MatMulMap (K × K)) (qr : QRMap (K × K))
     (hS : IsScalar M J) (hL : DimensionLiterals M J) (hC : IsCmp dec J)
+    [Sign.HasCachedSquare mm J]
     (hMM : IsMatrixMul (EntryCodec.pair K) mm J) (hQR : IsMatrixQR (EntryCodec.pair K) qr J)
     (hQ : IndexQueries dec J) (hSample : IsSample J)
     {R ε β : K} {n L fuel : ℕ} (B : Matrix (Fin n) (Fin n) (K × K)) {μ : Mem K} (τ : Tape K)
@@ -78,6 +79,7 @@ theorem checkedSolve_writes {I : Interp O ScalarIndex.Queries K}
     (lower : Table AutomaticOp O ScalarIndex.Queries) (J : Interp AutomaticOp ScalarIndex.Queries K)
     (M : Machine K) (dec : K → ℝ) (mm : MatMulMap (K × K)) (qr : QRMap (K × K))
     (hS : IsScalar M J) (hL : DimensionLiterals M J) (hC : IsCmp dec J)
+    [Sign.HasCachedSquare mm J]
     (hMM : IsMatrixMul (EntryCodec.pair K) mm J) (hQR : IsMatrixQR (EntryCodec.pair K) qr J)
     (hQ : IndexQueries dec J) (hSample : IsSample J)
     {R ε β : K} {n L fuel : ℕ} (B : Matrix (Fin n) (Fin n) (K × K)) {μ : Mem K} (τ : Tape K)

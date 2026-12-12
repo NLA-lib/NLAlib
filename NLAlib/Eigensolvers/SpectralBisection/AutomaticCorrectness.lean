@@ -50,12 +50,19 @@ private theorem automaticSchedule_blocks {n : ℕ} {δ : ℚ} {p : ℝ} {round :
   simp [Store.readBlock, z0, z1, z2]
 
 
+/-- Extending the dense interpreter with setup operations preserves its square cache. -/
+private instance {mm : MatMulMap (ℝ × ℝ)} {I : Interp DenseOp (CmpTst ⊕ IdxTst) ℝ}
+    [h : Sign.HasCachedSquare mm I] (round : ℝ → ℝ) :
+    Sign.HasCachedSquare mm (automaticInterp I round) where
+  exists_square := h.exists_square
+
 /-- The complete counted program, including scratch setup and cleanup, writes the same result
 as the mathematical automatic driver on the same tape. -/
 theorem AutomaticProfile.writes_scheduled (F : AutomaticProfile) (M : Machine ℝ)
     (mm : MatMulMap (ℝ × ℝ)) (qr : QRMap (ℝ × ℝ)) (I : Interp DenseOp (CmpTst ⊕ IdxTst) ℝ)
     (round : ℝ → ℝ) {n : ℕ} (A : StoredMatrix round n) (δ : ℚ) (p : ℝ) (τ : Tape ℝ)
     (hS : IsScalar M I) (hL : DimensionLiterals M I) (hC : IsCmp id I)
+    [Sign.HasCachedSquare mm I]
     (hMM : IsMatrixMul (EntryCodec.pair ℝ) mm I) (hQR : IsMatrixQR (EntryCodec.pair ℝ) qr I)
     (hQ : IndexQueries id I) (hSample : IsSample I) (hLit : IsExactNatLit id M (max n 4))
     (hn : 0 < n) (hp : 0 < p) (hpMax : p ≤ 1)
@@ -136,6 +143,7 @@ theorem AutomaticProfile.run_eq_scheduled (F : AutomaticProfile) (M : Machine �
     (mm : MatMulMap (ℝ × ℝ)) (qr : QRMap (ℝ × ℝ)) (I : Interp DenseOp (CmpTst ⊕ IdxTst) ℝ)
     (round : ℝ → ℝ) {n : ℕ} (A : StoredMatrix round n) (δ : ℚ) (p : ℝ) (τ : Tape ℝ)
     (hS : IsScalar M I) (hL : DimensionLiterals M I) (hC : IsCmp id I)
+    [Sign.HasCachedSquare mm I]
     (hMM : IsMatrixMul (EntryCodec.pair ℝ) mm I) (hQR : IsMatrixQR (EntryCodec.pair ℝ) qr I)
     (hQ : IndexQueries id I) (hSample : IsSample I) (hLit : IsExactNatLit id M (max n 4))
     (hn : 0 < n) (hp : 0 < p) (hpMax : p ≤ 1)

@@ -96,6 +96,17 @@ private theorem threshold_le_one {n D : ℕ} {ε p : ℝ} (hn : 2 ≤ n)
   calc ((D : ℝ)-1) ^ 2 * ε * √p ≤ (D : ℝ) ^ 2 * 1 * 1 := by gcongr <;> linarith
     _ = _ := by ring
 
+/-- The numerical threshold bound fits the larger capacity used for the step search. -/
+theorem thresholdFuel_lower (n a b : ℕ) :
+    ((2 : ℝ)^(16*(n+a+b+16)))⁻¹ ≤ ((2 : ℝ)^thresholdBits n a b)⁻¹ := by
+  apply inv_anti₀ (by positivity)
+  apply pow_le_pow_right₀ one_le_two
+  have cap : orderBits n a b ≤ n+a+b+8 := by
+    apply Nat.clog_le_of_le_pow
+    have h : n + a + b < 2 ^ (n + a + b) := Nat.lt_two_pow_self
+    rw [pow_add]; norm_num; omega
+  unfold thresholdBits; omega
+
 /-- From the dyadic request domain and a bound on scalar roundoff, the entire schedule
 terminates, fits both index capacities, and supplies an admissible inner tolerance, threshold,
 depth and iteration budget. All five words are obtained from the actual request calculation. -/
@@ -107,7 +118,7 @@ theorem parameters {M : Machine ℝ} {u δ p : ℝ} {n a b : ℕ}
       w .radius = some 1 ∧ w .eps = some ε ∧ w .beta = some β ∧
       w .depth = some l ∧ w .steps = some c ∧
       LimitsFit n a b l c ∧ ScheduleAccuracy n δ p ε β l c ∧
-      ((2 : ℝ) ^ (16 * (n + a + b + 16)))⁻¹ ≤ β := by
+      ((2 : ℝ) ^ (thresholdBits n a b))⁻¹ ≤ β := by
   have hn' : (2 : ℝ) ≤ n := by exact_mod_cast hn
   have ap : 0 ≤ (a : ℝ) * u := by positivity
   have bp : 0 ≤ (b : ℝ) * u := by positivity
@@ -138,14 +149,15 @@ theorem parameters {M : Machine ℝ} {u δ p : ℝ} {n a b : ℕ}
   obtain ⟨v₂,rv₂,v₂lo,v₂hi⟩ := threshold_log_capacity (a := a) (n := n) hM hu hl0 hp
     (by nlinarith)
   let β := thresholdWord M n l ε p v₂
-  have hlo : ((2 : ℝ) ^ (16 * (n + a + b + 16)))⁻¹ ≤ β :=
+  have hlo : ((2 : ℝ) ^ (thresholdBits n a b))⁻¹ ≤ β :=
     thresholdWord_lower hM quarter (by omega) hl hl' v₂lo v₂hi hδ hp hp1
   have hhi : β ≤ signThresholdBound n ⌊l⌋₊ ε p :=
     thresholdWord_upper (fuel := fuel) hM hu tight (by dsimp [fuel]; push_cast; nlinarith)
       (by omega) hl0 hd he0 hp0 hp1 rv₂
   have hβ1 := hhi.trans (threshold_le_one hn hd he0 he1 hp0 hp1)
   obtain ⟨v₃,v₄,v₅,rv₃,rv₄,rv₅,hc0,hchi,hfuel⟩ :=
-    steps_capacity hM hu hn (by linarith : 5 ≤ l) hl' hp hp1 hlo hβ1 prec
+    steps_capacity hM hu hn (by linarith : 5 ≤ l) hl' hp hp1
+      ((thresholdFuel_lower n a b).trans hlo) hβ1 prec
   obtain ⟨w,hw,hr,heps,hbeta,hlr,hcr⟩ :=
     compute_of_logs M n a b δ p v₁ v₂ v₃ v₄ v₅ rv₁ rv₂ rv₃ rv₄ rv₅
   exact ⟨w, ε, β, l, stepWord M v₃ v₅, hw, one ▸ hr, heps, hbeta, hlr, hcr,

@@ -459,7 +459,7 @@ private theorem FloatMachine.IsAccurate.isEighGoodSample_of_forall_isEighNodeBud
             (16 * min ((y.k : ℝ) ^ 2) (Real.exp 1 * y.k))))
           (2 * √2 * √(y.k : ℝ) + √(Real.log (16 / (θ * y.k / (6 * n * min (n : ℝ) (ℓ + 1))))))
           y →
-        IsEighGoodSample dec (4 * θ * dec y.R / (9 * n * ℓ * (ℓ + 1)))
+        IsEighGoodStoredSample M dec u cN (4 * θ * dec y.R / (9 * n * ℓ * (ℓ + 1)))
           (√(15 * (θ * y.k / (6 * n * min (n : ℝ) (ℓ + 1))) /
             (16 * min ((y.k : ℝ) ^ 2) (Real.exp 1 * y.k))))
           (2 * √2 * √(y.k : ℝ) + √(Real.log (16 / (θ * y.k / (6 * n * min (n : ℝ) (ℓ + 1))))))
@@ -467,7 +467,7 @@ private theorem FloatMachine.IsAccurate.isEighGoodSample_of_forall_isEighNodeBud
     ∀ (a : List Bool) (y : EighNode F),
       eighNodeAt M n signFuel R₀ β a ⟨n, A, R₀, ε, ℓ⟩ s = some y → 2 ≤ y.k →
         M.le y.R (M.mul y.ε R₀) = false →
-        IsEighGoodSample dec (4 * θ * dec y.R / (9 * n * ℓ * (ℓ + 1)))
+        IsEighGoodStoredSample M dec u cN (4 * θ * dec y.R / (9 * n * ℓ * (ℓ + 1)))
           (√(15 * (θ * y.k / (6 * n * min (n : ℝ) (ℓ + 1))) /
             (16 * min ((y.k : ℝ) ^ 2) (Real.exp 1 * y.k))))
           (2 * √2 * √(y.k : ℝ) + √(Real.log (16 / (θ * y.k / (6 * n * min (n : ℝ) (ℓ + 1))))))
@@ -760,6 +760,174 @@ private theorem FloatMachine.IsAccurate.eighSampleLaw_not_isEighGoodSample_le_li
   have := mul_le_mul hθ₁ hkn' (by positivity) zero_le_one
   nlinarith
 
+/-- Joint law of ideal and actual samples on a recursive run. Conditioning on the
+reached node preserves the ideal node law. The two runs share uniform seeds; the
+Gaussian blocks may be perturbed jointly and depend on earlier nodes. -/
+structure EighSketchCoupling {F Ω : Type*} [MeasurableSpace Ω] {n : ℕ}
+    (M : FloatMachine F ℝ ℂ) (dec : F → ℝ) (u cN : ℝ) (fuel : ℕ) (R₀ β : F)
+    (root : EighNode F) (μ : Measure Ω) (ideal obs : List Bool → Ω → EighSample ℝ ℂ n) : Prop where
+  /-- The execution uses the uniform seed of the ideal draw. -/
+  shift : ∀ a ω y, eighNodeAt M n fuel R₀ β a root (fun b => obs b ω) = some y →
+    (obs a ω).1 = (ideal a ω).1
+  /-- Each reached node has at most countably many possible stored states. -/
+  countable : ∀ a,
+    (Set.range (fun ω => eighNodeAt M n fuel R₀ β a root (fun b => obs b ω))).Countable
+  /-- Reaching a specified state is a measurable event. -/
+  measurable : ∀ a y, MeasurableSet {ω | eighNodeAt M n fuel R₀ β a root (fun b => obs b ω) = y}
+  /-- The node's ideal sample is independent of its incoming state. -/
+  fresh : ∀ a y, IndepFun (fun ω => eighNodeAt M n fuel R₀ β a root (fun b => obs b ω) = y)
+    (ideal a) μ
+  /-- The active, normalized sketch obeys the stated matrix budget, or uses the
+  machine's original entrywise sampler on the ideal block. -/
+  blocks : ∀ a ω y, eighNodeAt M n fuel R₀ β a root (fun b => obs b ω) = some y → ∀ b : Bool,
+    let G := leadingBlock y.k ((ideal a ω).2 b)
+    let B := leadingBlock y.k ((obs a ω).2 b)
+    G = B ∨ specNorm (G - decodeMatrix dec (B.map M.normal)) ≤
+      2 * (√(y.k : ℝ) * cN * u) * specNorm G
+
+/-- At a reached node the decision to split depends only on the uniform shift. Hence
+any charge that uses only the state and the split indicator agrees on the two tapes. -/
+private theorem EighSketchCoupling.splitCharge_eq {F Ω : Type*} [MeasurableSpace Ω] {n : ℕ}
+    {M : FloatMachine F ℝ ℂ} {dec : F → ℝ} {u cN : ℝ} {fuel : ℕ} {R₀ β : F}
+    {root : EighNode F} {μ : Measure Ω} {ideal obs : List Bool → Ω → EighSample ℝ ℂ n}
+    (h : EighSketchCoupling M dec u cN fuel R₀ β root μ ideal obs)
+    (a : List Bool) (ω : Ω) (charge : EighNode F → ℝ≥0∞ → ℝ≥0∞) :
+    let state := eighNodeAt M n fuel R₀ β a root (fun b => obs b ω)
+    let splits := fun y : EighNode F =>
+      {z | (eighStep M n fuel R₀ β y.A y.R y.ε y.ℓ z).IsSplit}
+    state.elim 0 (fun y => charge y ((splits y).indicator 1 (ideal a ω))) =
+      state.elim 0 (fun y => charge y ((splits y).indicator 1 (obs a ω))) := by
+  classical
+  dsimp only
+  cases hy : eighNodeAt M n fuel R₀ β a root (fun b => obs b ω) with
+  | none => rfl
+  | some y =>
+    simp only [Option.elim_some]
+    congr 1
+    let S := {z | (eighStep M n fuel R₀ β y.A y.R y.ε y.ℓ z).IsSplit}
+    have heq : ideal a ω ∈ S ↔ obs a ω ∈ S := by
+      change (eighStep _ _ _ _ _ _ _ _ _ _).IsSplit ↔ (eighStep _ _ _ _ _ _ _ _ _ _).IsSplit
+      simp only [eighStep, h.shift a ω y hy]
+      split_ifs <;> simp [EighStep.IsSplit]
+    change S.indicator _ _ = S.indicator _ _
+    by_cases he : ideal a ω ∈ S
+    · simp [he, heq.mp he]
+    · simp [he, mt heq.mpr he]
+
+/-- Recursive Shah accuracy for fresh ideal node samples coupled to the stored sketches.
+Freshness is relative to the actual reached node, including all preceding rounding.
+Only the decoded active blocks enter the perturbation bound. -/
+theorem FloatMachine.IsAccurate.measureReal_eigh_le_of_sketchCoupling
+    {F : Type*} {M : FloatMachine F ℝ ℂ} {dec : F → ℝ}
+    {u τ Ω cN : ℝ} {μM μQ : ℕ → ℝ} (hM : M.IsAccurate dec u τ Ω μM μQ cN)
+    (hunifm : ∀ c z, MeasurableSet (M.unif c ⁻¹' {z}))
+    (hunifc : ∀ c, (Set.range (M.unif c)).Countable)
+    (hμM : Monotone μM) (hμQ : Monotone μQ) (hμM₀ : 0 ≤ μM 0) (hμQ₀ : 0 ≤ μQ 0) (hcN : 0 ≤ cN)
+    {n : ℕ} (hn : 1 ≤ n) {A : Matrix (Fin n) (Fin n) (F × F)}
+    (hA : (decodeMatrix dec A).IsHermitian)
+    {R₀ ε β : F} {θ : ℝ} (hR₀ : specNorm (decodeMatrix dec A) ≤ dec R₀) (hR₀pos : 0 < dec R₀)
+    (hε : 0 < dec ε) (hε₁ : dec ε ≤ 2⁻¹ ^ 15) (hθ : 0 < θ) (hθ₁ : θ ≤ 1) {ℓ : ℕ}
+    (hℓ : bisectionDepth (dec ε) ≤ ℓ) (hβ : 0 < dec β)
+    (hβle : dec β ≤ ((ℓ : ℝ) - 1) ^ 2 * dec ε * √θ / (52 * (ℓ : ℝ) ^ 2 * (2 * ℓ - 1) *
+      √(n * min (n : ℝ) (ℓ + 1) * min (n : ℝ) (Real.exp 1)) *
+      (2 * √2 * √(n : ℝ) + √(Real.log (96 * n * min (n : ℝ) (ℓ + 1) / θ))))) {Nst : ℝ}
+    (hN : Nst = newtonSchulzSteps (θ / (12 * n * ℓ * (ℓ + 1))) (dec β / (16 * n)))
+    (husign : 146 * n * ℓ * (ℓ + 1) * (4 * μM n + 10 + 10 * √(n : ℝ)) * u ≤ θ * dec β)
+    (hustop : 2048 * (n + Nst + 1) * (4 * μM n + 10 + 10 * √(n : ℝ)) * u ≤ dec β)
+    (hudefl : 16 * (4 * μQ n + 4 * √(n : ℝ) * (cN + 1) + 2 * μM n + 1) * u ≤ dec β)
+    {signFuel : ℕ} (hfuel : Nst ≤ signFuel) (hτ₀ : 0 ≤ τ)
+    (hτ : τ * (100 * n * √(n : ℝ)) ≤
+      min (√(θ / (8 * n * min (n : ℝ) (ℓ + 1)))) (dec ε * min (dec R₀) 1))
+    (hΩ : 16 * (2 * dec R₀ + n + 2 * ℓ + 2 * √2 * √(n : ℝ) +
+      √(Real.log (96 * n * min (n : ℝ) (ℓ + 1) / θ))) ≤ Ω) {Ω' : Type*}
+    {mΩ' : MeasurableSpace Ω'} {μ : Measure Ω'} {ζ : List Bool → Ω' → EighSample ℝ ℂ n}
+    (obs : List Bool → Ω' → EighSample ℝ ℂ n)
+    (coupling : EighSketchCoupling M dec u cN signFuel R₀ β ⟨n, A, R₀, ε, ℓ⟩ μ ζ obs)
+    (hlaw : ∀ a, HasLaw (ζ a) (eighSampleLaw n) μ) :
+    μ.real {ω | ¬ IsApproxDiagonalization (decodeMatrix dec A)
+      (decodeMatrix dec (eigh M signFuel ℓ A R₀ ε β fun a => obs a ω).1)
+      (fun i => dec ((eigh M signFuel ℓ A R₀ ε β fun a => obs a ω).2 i)) (2 * dec ε * dec R₀)
+      (dec ε / 3)} ≤ θ := by
+  classical
+  obtain ⟨hu, -, hl20, hnβ, hu₁, hτ100, hΩ16⟩ := hM.nonneg_and_one_le_and_mul_le hμM hμM₀
+    hR₀pos hε hε₁ hθ₁ hℓ hβ hβle husign hτ₀ hτ hΩ
+  have := isProbabilityMeasure_eighSampleLaw n
+  have : IsProbabilityMeasure μ := (hlaw []).isProbabilityMeasure_iff.2 this
+  let W : EighNode F → ℝ := fun y => 4 * θ * dec y.R / (9 * n * ℓ * (ℓ + 1))
+  let ρ : EighNode F → ℝ := fun y => θ * y.k / (6 * n * min (n : ℝ) (ℓ + 1))
+  let Xt : EighNode F → ℝ := fun y =>
+    √(15 * ρ y / (16 * min ((y.k : ℝ) ^ 2) (Real.exp 1 * y.k)))
+  let T : EighNode F → ℝ := fun y => 2 * √2 * √(y.k : ℝ) + √(Real.log (16 / ρ y))
+  let V : EighNode F → Prop := fun y => 2 ≤ y.k ∧ M.le y.R (M.mul y.ε R₀) = false ∧ y.k ≤ n ∧
+    M.IsEighNodeBudget dec u τ Ω μM μQ cN R₀ β signFuel (W y) (Xt y) (T y) y
+  let G : EighNode F → EighSample ℝ ℂ n → Prop := fun y z =>
+    IsEighGoodSample dec (W y) (Xt y) (T y) y z
+  let Spl : EighNode F → Set (EighSample ℝ ℂ n) := fun y =>
+    {z | (eighStep M n signFuel R₀ β y.A y.R y.ε y.ℓ z).IsSplit}
+  let X : List Bool → Ω' → Option (EighNode F) := fun a ω =>
+    eighNodeAt M n signFuel R₀ β a ⟨n, A, R₀, ε, ℓ⟩ fun b => obs b ω
+  have hsub : {ω | ¬ IsApproxDiagonalization (decodeMatrix dec A)
+      (decodeMatrix dec (eigh M signFuel ℓ A R₀ ε β fun a => obs a ω).1)
+      (fun i => dec ((eigh M signFuel ℓ A R₀ ε β fun a => obs a ω).2 i)) (2 * dec ε * dec R₀)
+      (dec ε / 3)} ⊆ {ω | ∃ a, ζ a ω ∈ {z | ∃ y, X a ω = some y ∧ V y ∧ ¬ G y z}} := by
+    intro ω hω
+    by_contra hne
+    apply hω
+    refine hM.isApproxDiagonalization_eigh_of_forall_isEighGoodStoredSample hu hμM hμQ hμM₀ hμQ₀ hcN
+      hA hR₀ hR₀pos hε hε₁ hθ hθ₁ hℓ hβ hβle hN husign hustop hudefl hfuel hτ₀ hτ hΩ ?_
+    refine hM.isEighGoodSample_of_forall_isEighNodeBudget_imp hu hμM hμQ hμM₀ hμQ₀ hcN hn hA hR₀
+      hR₀pos hε hε₁ hθ hθ₁ hℓ hl20 hu₁ hβ hnβ hβle hN husign hustop hudefl hfuel hτ₀ hτ hτ100
+      hΩ16 hΩ ?_
+    intro a y hy hk hint hB
+    have hkn := (hM.eighNodeAt_eq_some_params hε hε₁ hR₀pos hℓ hu hu₁ hτ₀ hτ100 hΩ16 A _ hy).2.1
+    refine ⟨(ζ a ω).2, ?_, coupling.blocks a ω y hy⟩
+    rw [coupling.shift a ω y hy]
+    by_contra hbad
+    exact hne ⟨a, y, hy, ⟨hk, hint, hkn, hB⟩, hbad⟩
+  refine (measureReal_mono hsub).trans ?_
+  refine measureReal_exists_mem_le_of_forall_measure_le_lintegral hlaw (X := X)
+    coupling.countable coupling.measurable coupling.fresh
+    (S := fun _ oy => {z | ∃ y, oy = some y ∧ V y ∧ ¬ G y z})
+    (q := fun _ oy z => oy.elim 0 fun y => if V y then
+      ENNReal.ofReal (y.k * W y * y.ℓ / dec y.R) + ENNReal.ofReal (2 * ρ y) *
+        (Spl y).indicator 1 z else 0)
+    ?_ ?_ hθ.le ?_
+  · intro a oy
+    rcases oy with _ | y
+    · simp only [Option.elim_none]
+      exact measurable_const
+    · simp only [Option.elim_some]
+      split_ifs
+      · exact measurable_const.add (((measurable_const : Measurable fun _ :
+          EighSample ℝ ℂ n => (1 : ℝ≥0∞)).indicator
+          (measurableSet_setOf_eighStep_isSplit hunifm hunifc n signFuel R₀ β y.A y.R y.ε
+            y.ℓ)).const_mul _)
+      · exact measurable_const
+  · intro a oy
+    rcases oy with _ | y
+    · simp
+    by_cases hV : V y
+    · have hS : {z | ∃ y', some y = some y' ∧ V y' ∧ ¬ G y' z} = {z | ¬ G y z} := by
+        ext z
+        simp [hV]
+      rw [hS]
+      simp only [Option.elim_some, if_pos hV]
+      obtain ⟨hk, hint, hkn, hB⟩ := hV
+      exact hM.eighSampleLaw_not_isEighGoodSample_le_lintegral hunifm hunifc hθ hθ₁ hB hk hkn hint
+    · have hS : {z | ∃ y', some y = some y' ∧ V y' ∧ ¬ G y' z} = ∅ := by
+        ext z
+        simp only [Set.mem_ofPred_eq, Option.some.injEq, Set.mem_empty_iff_false, iff_false]
+        rintro ⟨_, rfl, hV', -⟩
+        exact hV hV'
+      rw [hS, measure_empty]
+      exact zero_le
+  · intro ω
+    refine le_of_eq_of_le (tsum_congr fun a => coupling.splitCharge_eq a ω (fun y indicator =>
+      if V y then ENNReal.ofReal (y.k * W y * y.ℓ / dec y.R) +
+        ENNReal.ofReal (2 * ρ y) * indicator else 0)) ?_
+    exact hM.tsum_eighNodeAt_charge_le hn hθ hR₀pos hε hε₁ (by omega) hℓ hu hu₁ hτ₀
+      hτ100 hΩ16 A V (fun b => obs b ω)
+
 /-- Theorem 4.2 for measurable samples. -/
 private theorem FloatMachine.IsAccurate.measureReal_eigh_le_of_measurable
     {F : Type*} {M : FloatMachine F ℝ ℂ} {dec : F → ℝ}
@@ -792,86 +960,14 @@ private theorem FloatMachine.IsAccurate.measureReal_eigh_le_of_measurable
       (decodeMatrix dec (eigh M signFuel ℓ A R₀ ε β fun a => ζ a ω).1)
       (fun i => dec ((eigh M signFuel ℓ A R₀ ε β fun a => ζ a ω).2 i)) (2 * dec ε * dec R₀)
       (dec ε / 3)} ≤ θ := by
-  classical
-  obtain ⟨hu, -, hl20, hnβ, hu₁, hτ100, hΩ16⟩ := hM.nonneg_and_one_le_and_mul_le hμM hμM₀
-    hR₀pos hε hε₁ hθ₁ hℓ hβ hβle husign hτ₀ hτ hΩ
-  have := isProbabilityMeasure_eighSampleLaw n
-  have : IsProbabilityMeasure μ := (hlaw []).isProbabilityMeasure_iff.2 this
-  let W : EighNode F → ℝ := fun y => 4 * θ * dec y.R / (9 * n * ℓ * (ℓ + 1))
-  let ρ : EighNode F → ℝ := fun y => θ * y.k / (6 * n * min (n : ℝ) (ℓ + 1))
-  let Xt : EighNode F → ℝ := fun y =>
-    √(15 * ρ y / (16 * min ((y.k : ℝ) ^ 2) (Real.exp 1 * y.k)))
-  let T : EighNode F → ℝ := fun y => 2 * √2 * √(y.k : ℝ) + √(Real.log (16 / ρ y))
-  let V : EighNode F → Prop := fun y => 2 ≤ y.k ∧ M.le y.R (M.mul y.ε R₀) = false ∧ y.k ≤ n ∧
-    M.IsEighNodeBudget dec u τ Ω μM μQ cN R₀ β signFuel (W y) (Xt y) (T y) y
-  let G : EighNode F → EighSample ℝ ℂ n → Prop := fun y z =>
-    IsEighGoodSample dec (W y) (Xt y) (T y) y z
-  let Spl : EighNode F → Set (EighSample ℝ ℂ n) := fun y =>
-    {z | (eighStep M n signFuel R₀ β y.A y.R y.ε y.ℓ z).IsSplit}
-  let X : List Bool → Ω' → Option (EighNode F) := fun a ω =>
-    eighNodeAt M n signFuel R₀ β a ⟨n, A, R₀, ε, ℓ⟩ fun b => ζ b ω
-  have hsub : {ω | ¬ IsApproxDiagonalization (decodeMatrix dec A)
-      (decodeMatrix dec (eigh M signFuel ℓ A R₀ ε β fun a => ζ a ω).1)
-      (fun i => dec ((eigh M signFuel ℓ A R₀ ε β fun a => ζ a ω).2 i)) (2 * dec ε * dec R₀)
-      (dec ε / 3)} ⊆ {ω | ∃ a, ζ a ω ∈ {z | ∃ y, X a ω = some y ∧ V y ∧ ¬ G y z}} := by
-    intro ω hω
-    by_contra hne
-    apply hω
-    refine hM.isApproxDiagonalization_eigh_of_forall_isEighGoodSample hu hμM hμQ hμM₀ hμQ₀ hcN
-      hA hR₀ hR₀pos hε hε₁ hθ hθ₁ hℓ hβ hβle hN husign hustop hudefl hfuel hτ₀ hτ hΩ ?_
-    refine hM.isEighGoodSample_of_forall_isEighNodeBudget_imp hu hμM hμQ hμM₀ hμQ₀ hcN hn hA hR₀
-      hR₀pos hε hε₁ hθ hθ₁ hℓ hl20 hu₁ hβ hnβ hβle hN husign hustop hudefl hfuel hτ₀ hτ hτ100
-      hΩ16 hΩ ?_
-    intro a y hy hk hint hB
-    have hkn := (hM.eighNodeAt_eq_some_params hε hε₁ hR₀pos hℓ hu hu₁ hτ₀ hτ100 hΩ16 A _ hy).2.1
-    by_contra hbad
-    exact hne ⟨a, y, hy, ⟨hk, hint, hkn, hB⟩, hbad⟩
-  refine (measureReal_mono hsub).trans ?_
-  refine measureReal_exists_mem_le_of_forall_measure_le_lintegral hlaw (X := X)
-    (fun a => (countable_range_eighNodeAt hunifc hnormalc n signFuel R₀ β a _).mono
-      (by rintro _ ⟨ω, rfl⟩; exact ⟨_, rfl⟩))
-    (fun a y => measurableSet_eighNodeAt_eq hunifm hunifc hnormalm hnormalc hζ a _ y)
-    (fun a y => indepFun_eighNodeAt_eq hunifm hunifc hnormalm hnormalc hζ hind a _ y)
-    (S := fun _ oy => {z | ∃ y, oy = some y ∧ V y ∧ ¬ G y z})
-    (q := fun _ oy z => oy.elim 0 fun y => if V y then
-      ENNReal.ofReal (y.k * W y * y.ℓ / dec y.R) + ENNReal.ofReal (2 * ρ y) *
-        (Spl y).indicator 1 z else 0)
-    ?_ ?_ hθ.le ?_
-  · intro a oy
-    rcases oy with _ | y
-    · simp only [Option.elim_none]
-      exact measurable_const
-    · simp only [Option.elim_some]
-      split_ifs
-      · exact measurable_const.add (((measurable_const : Measurable fun _ :
-          EighSample ℝ ℂ n => (1 : ℝ≥0∞)).indicator
-          (measurableSet_setOf_eighStep_isSplit hunifm hunifc n signFuel R₀ β y.A y.R y.ε
-            y.ℓ)).const_mul _)
-      · exact measurable_const
-  · intro a oy
-    rcases oy with _ | y
-    · simp
-    by_cases hV : V y
-    · have hS : {z | ∃ y', some y = some y' ∧ V y' ∧ ¬ G y' z} = {z | ¬ G y z} := by
-        ext z
-        simp only [Set.mem_ofPred_eq, Option.some.injEq]
-        constructor
-        · rintro ⟨y', rfl, -, hg⟩
-          exact hg
-        · exact fun hg => ⟨y, rfl, hV, hg⟩
-      rw [hS]
-      simp only [Option.elim_some, if_pos hV]
-      obtain ⟨hk, hint, hkn, hB⟩ := hV
-      exact hM.eighSampleLaw_not_isEighGoodSample_le_lintegral hunifm hunifc hθ hθ₁ hB hk hkn hint
-    · have hS : {z | ∃ y', some y = some y' ∧ V y' ∧ ¬ G y' z} = ∅ := by
-        ext z
-        simp only [Set.mem_ofPred_eq, Option.some.injEq, Set.mem_empty_iff_false, iff_false]
-        rintro ⟨_, rfl, hV', -⟩
-        exact hV hV'
-      rw [hS, measure_empty]
-      exact zero_le
-  · exact fun ω => hM.tsum_eighNodeAt_charge_le hn hθ hR₀pos hε hε₁ (by omega) hℓ hu hu₁ hτ₀
-      hτ100 hΩ16 A V (fun b => ζ b ω)
+  apply hM.measureReal_eigh_le_of_sketchCoupling hunifm hunifc hμM hμQ hμM₀ hμQ₀ hcN hn hA
+    hR₀ hR₀pos hε hε₁ hθ hθ₁ hℓ hβ hβle hN husign hustop hudefl hfuel hτ₀ hτ hΩ ζ
+    (ζ := ζ) _ hlaw
+  exact ⟨fun _ _ _ _ => rfl, fun a => (countable_range_eighNodeAt hunifc hnormalc n signFuel R₀ β
+    a _).mono (by rintro _ ⟨ω, rfl⟩; exact ⟨_, rfl⟩),
+    fun a y => measurableSet_eighNodeAt_eq hunifm hunifc hnormalm hnormalc hζ a _ y,
+    fun a y => indepFun_eighNodeAt_eq hunifm hunifc hnormalm hnormalc hζ hind a _ y,
+    fun _ _ _ _ _ => Or.inl rfl⟩
 
 -- A docstring line exceeds 100 characters.
 set_option linter.style.longLine false in

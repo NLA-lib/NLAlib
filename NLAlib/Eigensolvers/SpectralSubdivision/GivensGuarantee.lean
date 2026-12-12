@@ -22,6 +22,7 @@ namespace NLAlib.SpectralSubdivision
 open Ops MeasureTheory ProbabilityTheory
 open scoped Matrix
 
+/-- Embed scalar arithmetic in the sampled scalar and index instruction set. -/
 local instance : Has ScalarOp ScalarOperation :=
   Has.sumLeft ScalarOp (ScalarOp ⊕ SampleOp) IndexOp inferInstance
 
@@ -59,19 +60,23 @@ private theorem scalarTyped :
 private theorem mem_map_id (m : Mem ℝ) : m.mapWords id = m := by
   simp [Mem.mapWords]
 
+private def isCachedSquare : DenseOp → Bool
+  | .matrix .hermitianSquare => true
+  | _ => false
+
 private theorem linked_simulates (M : Machine ℝ) (mm : MatMulMap (ℝ × ℝ))
     (solve : RightUpperSolve ℝ (ℝ × ℝ)) (zero : M.lit 0 = 0) (one : M.lit 1 = 1)
     (mulRuns : IsMatrixMul (EntryCodec.pair ℝ) mm ((realScalarInterp M).link scalarTable))
     (solveRuns : IsMatrixTrsm (EntryCodec.pair ℝ) solve ((realScalarInterp M).link scalarTable)) :
-    (denseInterp M id (EntryCodec.pair ℝ) mm (GivensQR.wordMap M) solve).MapsWords id
-      ((realScalarInterp M).link scalarTable) := by
+    (denseInterp M id (EntryCodec.pair ℝ) mm (GivensQR.wordMap M) solve).MapsWordsOn
+      isCachedSquare id ((realScalarInterp M).link scalarTable) := by
   have sc : IsScalar M (realScalarInterp M) := fun o =>
     Interp.ofFns_isFn (Tst := ScalarIndex.Queries) (scalarFunctions M) .total
       (.inl (.inl o)) AnyOperands
   have cq : IsCmp id (realScalarInterp M) := (ScalarIndex.interp_contracts M id).2.2.1
   have qrRuns := FullQR.linked_isMatrixQR sc cq zero one
   constructor
-  · intro o d xs ys τ m m' hc
+  · intro o used d xs ys τ m m' hc
     rw [mem_map_id, mem_map_id]
     change ((realScalarInterp M).link scalarTable).call o d xs ys τ m = some m'
     cases o with
@@ -80,6 +85,7 @@ private theorem linked_simulates (M : Machine ℝ) (mm : MatMulMap (ℝ × ℝ))
     | sample o => cases o; exact hc
     | matrix o =>
       cases o with
+      | hermitianSquare => contradiction
       | mul => exact (Interp.callS_eq_some_iff.mp (mulRuns.callS_eq trivial hc)).2.1
       | qr => exact (Interp.callS_eq_some_iff.mp (qrRuns.callS_eq trivial hc)).2.1
       | trsm => exact (Interp.callS_eq_some_iff.mp (solveRuns.callS_eq trivial hc)).2.1
@@ -178,6 +184,6 @@ theorem conservativeSchur_scalar_success {W Ωs : Type} [Countable W] [Measurabl
   rw [if_pos ⟨wellTyped_schurProgram w w, by simp [Problem.initial]⟩] at run ⊢
   have sim := linked_simulates M mm solve hm.zero one mulRuns solveRuns
   have tape_id (τ : Tape ℝ) : τ.mapWords id = τ := rfl
-  simpa only [mem_map_id, tape_id] using sim.eval _ _ _ run
+  simpa only [mem_map_id, tape_id] using sim.eval _ schurProgram.body (by rfl) _ run
 
 end NLAlib.SpectralSubdivision

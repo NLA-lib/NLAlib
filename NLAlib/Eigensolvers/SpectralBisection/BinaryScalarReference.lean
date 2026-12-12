@@ -10,8 +10,8 @@ public import NLAlib.Eigensolvers.SpectralBisection.BinaryKernelReference
 /-!
 # Numerical reference for bisection with scalar dense kernels
 
-The closed routine supplies both dense algorithms. A reference on packed matrices can be
-used on a particular run if each multiplication or QR call returns its reference words.
+The closed routine supplies classical multiplication, Hermitian square, and Givens QR. A
+reference on packed matrices applies when each visited kernel call returns its reference words.
 This condition applies to the actual dimensions and operands reached on that run.
 
 ## Main results
@@ -28,6 +28,7 @@ open Ops ScalarArithmetic
 
 variable {K : Type}
 
+/-- Embed scalar arithmetic in the sampled scalar and index instruction set. -/
 local instance : Has ScalarOp SpectralSubdivision.ScalarOperation :=
   Has.sumLeft ScalarOp (ScalarOp ⊕ SampleOp) IndexOp inferInstance
 
@@ -53,7 +54,7 @@ noncomputable def scalarKernelGuard [Inhabited K] (F : WordFormat K) (mm : MatMu
     (qr : QRMap (K × K)) (τ : Tape K) : PrimitiveRange.Guard AutomaticOp K := fun o d xs ys m =>
   match o with
   | .inl (.matrix .trsm) | .inr _ => False
-  | .inl (.matrix .mul) | .inl (.matrix .qr) =>
+  | .inl (.matrix .mul) | .inl (.matrix .qr) | .inl (.matrix .hermitianSquare) =>
     ∀ t, (kernelReference F mm qr).call o d xs ys τ m = some t →
       ((SampledBinary.interp F).link (automaticScalarTable.comp scheduleTable)).call
         o d xs ys τ m = some t
@@ -84,7 +85,7 @@ theorem scalarKernelGuard_qr_iff [Inhabited K] (F : WordFormat K) (mm : MatMulMa
           (Env.frame [m, n] [a, q, r]) s = some t := by rfl
 
 /-- The normalized solver only calls scalar instructions, sampling, index conversion,
-matrix multiplication and QR. -/
+matrix multiplication, Hermitian square, and QR. -/
 theorem inner_uses_supported_kernels :
     (bisectionProgram (Op := AutomaticOp) (Tst := ScalarIndex.Queries)).body.allOps
       (fun o => match o with | .inl (.matrix .trsm) | .inr _ => false | _ => true) = true := by rfl
@@ -112,8 +113,8 @@ private theorem scalarReference_call [Inhabited K] (F : WordFormat K)
       cases a <;> exact rr
 
 /-- On each visited reference call, scalar results and indices must fit. The actual closed
-classical multiplication and Givens QR routines must satisfy the supplied numerical maps on the
-operands of that call. Under these local conditions the closed inner solver returns the
+classical multiplication, Hermitian square, and Givens QR routines must satisfy their reference
+maps on the operands of that call. Under these local conditions the closed inner solver returns the
 reference eigenpair. -/
 theorem scalarSolve_writes [Inhabited K] (F : WordFormat K)
     (mm : MatMulMap (K × K)) (qr : QRMap (K × K))

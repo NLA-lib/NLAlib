@@ -66,6 +66,18 @@ def hermShift {k : ℕ} (X : Matrix (Fin k) (Fin k) (F × F)) (c : F) :
     Matrix (Fin k) (Fin k) (F × F) :=
   M.hermFrom (fun i j => X i j) fun i => M.sub (X i i).1 c
 
+/-- The stored shift used by Newton–Schulz already discards the unused triangle and
+diagonal imaginary part. Completing its input explicitly gives the same output words. -/
+theorem hermShift_completeUpper {F Su Sg : Type*} (M : FloatMachine F Su Sg)
+    {n : ℕ} (X : Matrix (Fin n) (Fin n) (F × F)) (c : F) :
+    M.hermShift (M.hermFrom (fun i j => X i j) (fun i => (X i i).1)) c = M.hermShift X c := by
+  apply Matrix.ext
+  intro i j
+  rcases lt_trichotomy i j with h | rfl | h
+  · simp [FloatMachine.hermShift, FloatMachine.hermFrom, h]
+  · simp [FloatMachine.hermShift, FloatMachine.hermFrom]
+  · simp [FloatMachine.hermShift, FloatMachine.hermFrom, h, h.asymm]
+
 /-- **Division by a stored scalar**, $\mathbf{X}/c$ stored Hermitian: every part of the upper
 triangle and every diagonal real part divided by $c$ and rounded. -/
 def hermScale {k : ℕ} (X : Matrix (Fin k) (Fin k) (F × F)) (c : F) :
@@ -196,6 +208,20 @@ theorem isHermitian_decodeMatrix_hermFrom (hM : M.IsArithAccurate dec u τ Ω μ
   · apply Complex.ext <;> simp [FloatMachine.hermFrom, decodeMatrix, decodeComplex, hM.dec_zero]
   · apply Complex.ext <;>
       simp [FloatMachine.hermFrom, decodeMatrix, decodeComplex, h, lt_asymm h, hM.dec_neg]
+
+/-- Decoding the copied and conjugated triangle is mathematical Hermitian completion. -/
+theorem decodeMatrix_completeUpper (hM : M.IsArithAccurate dec u τ Ω μM) {n : ℕ}
+    (X : Matrix (Fin n) (Fin n) (F × F)) :
+    decodeMatrix dec (M.hermFrom (fun i j => X i j) (fun i => (X i i).1)) =
+      completeHermitianUpper (decodeMatrix dec X) := by
+  apply Matrix.ext
+  intro i j
+  rcases lt_trichotomy i j with h | rfl | h
+  · simp [completeHermitianUpper, FloatMachine.hermFrom, decodeMatrix, h]
+  · apply Complex.ext <;> simp [completeHermitianUpper, FloatMachine.hermFrom, decodeMatrix,
+      decodeComplex, hM.dec_zero]
+  · apply Complex.ext <;> simp [completeHermitianUpper, FloatMachine.hermFrom, decodeMatrix,
+      decodeComplex, h, h.asymm, hM.dec_neg]
 
 /-- Entrywise negation is exact: the decoding of `NLAlib.FloatMachine.negMat` $\mathbf{X}$ is
 $-\bar{\mathbf{X}}$. -/

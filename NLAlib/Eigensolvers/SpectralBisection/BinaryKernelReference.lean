@@ -56,6 +56,12 @@ noncomputable def kernelReference [Inhabited K] (F : WordFormat K) (mm : MatMulM
   let D := denseInterp F.machine F.decode (EntryCodec.pair K) mm qr
   { A with call := Sum.elim D.call (fun o => A.call (.inr o)) }
 
+/-- The reference executes its supplied product on the two copies of a square operand. -/
+noncomputable instance [Inhabited K] (F : WordFormat K) (mm : MatMulMap (K × K))
+    (qr : QRMap (K × K)) : Sign.HasCachedSquare mm (kernelReference F mm qr) :=
+  Sign.HasCachedSquare.ofMul
+    (denseInterp_isMatrixSquare F.machine F.decode (EntryCodec.pair K) mm qr _ _)
+
 private theorem round_in {F : WordFormat K} {x : ℝ} (h : F.inRange x) :
     F.round x = some (F.nearest x) := by
   exact if_pos h

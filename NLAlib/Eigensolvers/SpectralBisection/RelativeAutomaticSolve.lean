@@ -38,6 +38,7 @@ word-level bisection and the componentwise machine products with the stored scal
 theorem solveTail_writes (M : Machine ℝ) (mm : MatMulMap (ℝ × ℝ)) (qr : QRMap (ℝ × ℝ))
     {I : Interp DenseOp ScalarIndex.Queries ℝ} (hS : IsScalar M I)
     (hL : DimensionLiterals M I) (hC : IsCmp id I)
+    [Sign.HasCachedSquare mm I]
     (hMM : IsMatrixMul (EntryCodec.pair ℝ) mm I) (hQR : IsMatrixQR (EntryCodec.pair ℝ) qr I)
     (hQ : IndexQueries id I) (hSample : IsSample I) {n a b : ℕ} {m : Mem ℝ} {τ : Tape ℝ}
     (B : Matrix (Fin n) (Fin n) (ℝ × ℝ)) {radius ε β l c s : ℝ}

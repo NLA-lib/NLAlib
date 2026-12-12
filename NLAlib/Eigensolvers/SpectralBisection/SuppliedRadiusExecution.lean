@@ -45,6 +45,7 @@ theorem bisectionWithRadius_eq_eigh
     (M : Machine ℝ) (mm : MatMulMap (ℝ × ℝ)) (qr : QRMap (ℝ × ℝ))
     {I : Interp DenseOp (CmpTst ⊕ IdxTst) ℝ} (hS : IsScalar M I)
     (hL : DimensionLiterals M I) (hC : IsCmp id I)
+    [Sign.HasCachedSquare mm I]
     (hMM : IsMatrixMul (EntryCodec.pair ℝ) mm I) (hQR : IsMatrixQR (EntryCodec.pair ℝ) qr I)
     (hQ : IndexQueries id I) (hSample : IsSample I)
     (matrixWork matrixWorkspace : MatrixOp → List ℕ → ℕ) (d : Fin 3 → ℕ) (τ : Tape ℝ)

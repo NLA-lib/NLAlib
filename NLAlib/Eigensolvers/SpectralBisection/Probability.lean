@@ -97,4 +97,18 @@ theorem measureReal_not_isApproxDiagonalization_tapeMachine_le
 
 end Numerical
 
+/-- The law of a supplied word tape for unit-radius bisection. For each deterministic
+initial configuration, its reached nodes admit fresh ideal uniform and Gaussian samples,
+with one normwise perturbation budget per active sketch. -/
+def HasSketchTapeLaw {Ω : Type} [MeasurableSpace Ω] (P : Measure Ω) (word : Ω → Tape ℝ)
+    (M : Machine ℝ) (mm : MatMulMap (ℝ × ℝ)) (qr : QRMap (ℝ × ℝ)) (n : ℕ) (rU : ℝ → ℝ)
+    (u cN : ℝ) : Prop :=
+  ∀ (fuel ell : ℕ) (A : Matrix (Fin n) (Fin n) (ℝ × ℝ)) (ε β : ℝ),
+    ∃ (uniform : Ω → ℕ → ℝ) (ideal : List Bool → Ω → EighSample ℝ ℂ n),
+      (∀ ω i, word ω (0 + uniformPosition n i) Stream.unif = rU (uniform ω i)) ∧
+      (∀ a, HasLaw (ideal a) (eighSampleLaw n) P) ∧
+      EighSketchCoupling (M.toFloatMachine id mm qr (M.uniformSample rU)
+        (fun z : ℂ => (z.re, z.im))) id u cN fuel 1 β ⟨n, A, 1, ε, ell⟩ P ideal
+        (fun a ω => storedSketchTree M mm qr (word ω) (uniform ω) fuel ell A 1 ε β a)
+
 end NLAlib.SpectralBisection

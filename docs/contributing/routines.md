@@ -55,6 +55,26 @@ are about to state the same run twice (a judgment and an operand-form lemma), st
 has one statement ([programs](programs.md), "Proving programs as mathematics", item 6, lists
 the three exceptions).
 
+### Data-dependent stopping
+
+Use a bounded loop when the iteration cap is part of the interface or follows from the
+supplied dimensions. For a loop that tests stored data until it is ready to return, an
+`Ops.AdaptiveProgram` can embed existing bounded Ops blocks and pass its completed
+iteration count as an index to the next block. The finite simulator takes a test allowance.
+The program's public interface and resource theorem can omit that allowance.
+
+A total-correctness theorem has the form “for every admitted input there exists a returned
+state satisfying the postcondition.” In Lean its conclusion includes
+`∃ st, p.Executes I R formats τ d m (some st) ∧ Post st`. For randomized success, quantify
+over admitted inputs and put both the successful return and the accuracy predicate inside
+the probability event. An implication from a successful run suffices for a cost upper
+bound and carries no termination guarantee by itself.
+
+Shah's two request searches illustrate the distinction. Each search returns on every
+positive request under its rounding assumptions. The solver's accuracy theorem bounds
+the probability of returning an accurate diagonalization. The independent resource theorem
+bounds every returning execution. [Design and proof rules](../design/Ops-Adaptive.md)
+
 ## 2. The example
 
 The example is `sum2`: sum two vectors of length `n` by two calls of a summation routine and

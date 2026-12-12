@@ -128,14 +128,18 @@ private theorem specNorm_mul_self_sub_one_sub_decodeMatrix_le
     specNorm ((decodeMatrix dec X * decodeMatrix dec X - 1) -
       decodeMatrix dec (M.hermShift (M.mm X X) M.one)) ≤ 2 * (8 + μ n) * u := by
   set Xd := decodeMatrix dec X
-  set P := decodeMatrix dec (M.mm X X)
+  let square := M.mm X X
+  let gram := M.hermFrom (fun i j => square i j) (fun i => (square i i).1)
+  set P := decodeMatrix dec gram
+  have completed : P = completeHermitianUpper (decodeMatrix dec square) :=
+    hM.decodeMatrix_completeUpper square
   have hX₀ := specNorm_nonneg Xd
   have hsq : specNorm Xd * specNorm Xd ≤ 121 / 100 := by nlinarith
   have hE₁ : specNorm (Xd * Xd - P) ≤ μ n * u * (121 / 100) := by
-    have h := hM.isMatMulErr.specNorm_mul_sub_le X X (le_trans hsq (by linarith))
-    simp only [max_self] at h
+    have h := hM.isMatMulErr.specNorm_square_sub_complete_le X hX (le_trans hsq (by linarith))
+    rw [completed]
     exact h.trans (mul_le_mul_of_nonneg_left (max_le hsq (by linarith)) (by positivity))
-  have hPH : P.IsHermitian := hM.isMatMulErr.isHermitian_of_map_eq_conjTranspose X X hX.symm
+  have hPH : P.IsHermitian := hM.isHermitian_decodeMatrix_hermFrom _ _
   have hX₁ : specNorm (Xd * Xd - 1) ≤ 1 :=
     specNorm_mul_self_sub_one_le hX zero_le_one fun x hx => by
       have := (hX.abs_le_specNorm_of_mem_spectrum hx).trans hXn
@@ -147,7 +151,8 @@ private theorem specNorm_mul_self_sub_one_sub_decodeMatrix_le
     nlinarith
   have hE₂ := hM.specNorm_sub_decodeMatrix_hermShift_le hu₀ hPH M.one
     (by rw [hM.dec_one, one_smul]; linarith)
-  rw [hM.dec_one, one_smul] at hE₂
+  rw [hM.dec_one, one_smul, show M.hermShift gram M.one = M.hermShift (M.mm X X) M.one from
+    M.hermShift_completeUpper square _] at hE₂
   have hE₂' : specNorm ((P - 1) - decodeMatrix dec (M.hermShift (M.mm X X) M.one)) ≤ 2 * u :=
     hE₂.trans (by nlinarith [mul_le_mul_of_nonneg_left (max_le hP₁ (by linarith : τ ≤ 2)) hu₀])
   have : (Xd * Xd - 1) - decodeMatrix dec (M.hermShift (M.mm X X) M.one) =

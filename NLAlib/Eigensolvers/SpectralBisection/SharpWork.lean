@@ -35,8 +35,8 @@ private abbrev selectedSlot : Stmt DenseOp (CmpTst ⊕ IdxTst) :=
 
 private theorem selectedSlot_countPoly :
     selectedSlot.instrument.countPoly ((List.range 19).map CountPoly.var) =
-      [(1547, [18, 18]), (688, [18]), (222, [2]), (362, [2, 18, 18]),
-        (146, [2, 18]), (1949, [])] := by
+      [(1547, [18, 18]), (688, [18]), (218, [2]), (362, [2, 18, 18]),
+        (146, [2, 18]), (1945, [])] := by
   kernel_rfl
 
 /-- On a successful slot visit whose stored size decodes to `k`, non-kernel operations,
@@ -90,7 +90,8 @@ loop entry and its round instructions. -/
 theorem downNodes_operationCount_sum_le_of_exec {K : Type} [Inhabited K]
     (M : Machine K) (dec : K → ℝ) (mm : MatMulMap (K × K)) (qr : QRMap (K × K))
     {I : Interp DenseOp (CmpTst ⊕ IdxTst) K} (hS : IsScalar M I) (hL : DimensionLiterals M I)
-    (hC : IsCmp dec I) (hMM : IsMatrixMul (EntryCodec.pair K) mm I)
+    (hC : IsCmp dec I) [Sign.HasCachedSquare mm I]
+    (hMM : IsMatrixMul (EntryCodec.pair K) mm I)
     (hQR : IsMatrixQR (EntryCodec.pair K) qr I) (hQ : IndexQueries dec I)
     {τ : Tape K} {μ : Mem K} {n L fuel d : ℕ}
     {par lv su sg ma ua qa ea sz kd kp c t : ℕ × ℕ}
@@ -162,7 +163,8 @@ The following slot scan retains its sizes individually. -/
 theorem downLevelBody_operationCount_sum_le_of_exec {K : Type} [Inhabited K]
     (M : Machine K) (dec : K → ℝ) (mm : MatMulMap (K × K)) (qr : QRMap (K × K))
     {I : Interp DenseOp (CmpTst ⊕ IdxTst) K} (hS : IsScalar M I) (hL : DimensionLiterals M I)
-    (hC : IsCmp dec I) (hMM : IsMatrixMul (EntryCodec.pair K) mm I)
+    (hC : IsCmp dec I) [Sign.HasCachedSquare mm I]
+    (hMM : IsMatrixMul (EntryCodec.pair K) mm I)
     (hQR : IsMatrixQR (EntryCodec.pair K) qr I) (hQ : IndexQueries dec I) (hSample : IsSample I)
     {τ : Tape K} {μ : Mem K} {n L fuel d : ℕ}
     {par lv su sg ma ua qa ea sz kd kp c t : ℕ × ℕ}
@@ -269,7 +271,8 @@ local notation "nodes" => (fun lo => nodeAtSlot F n fuel R0 beta root d lo)
 and linear in the per-node Newton–Schulz cap. All control and framing instructions of
 the canonical executor are included. -/
 theorem downLevel_operationCount_le_of_exec (hS : IsScalar M I) (hL : DimensionLiterals M I)
-    (hC : IsCmp dec I) (hMM : IsMatrixMul (EntryCodec.pair K) mm I)
+    (hC : IsCmp dec I) [Sign.HasCachedSquare mm I]
+    (hMM : IsMatrixMul (EntryCodec.pair K) mm I)
     (hQR : IsMatrixQR (EntryCodec.pair K) qr I) (hQ : IndexQueries dec I) (hSample : IsSample I)
     (hexact : IsExactNatLit dec M (max n 4))
     (hl : μ.Live [par, lv, su, sg, ma, ua, qa, ea, sz, kd, kp, c])
@@ -347,6 +350,7 @@ matrix order and linear in the depth and Newton–Schulz caps. The statement inc
 entry, iteration and frame instructions at their actual execution multiplicities. -/
 theorem downwardPass_operationCount_le_of_exec
     (hS : IsScalar M I) (hL : DimensionLiterals M I) (hC : IsCmp dec I)
+    [Sign.HasCachedSquare mm I]
     (hMM : IsMatrixMul (EntryCodec.pair K) mm I) (hQR : IsMatrixQR (EntryCodec.pair K) qr I)
     (hQ : IndexQueries dec I) (hSample : IsSample I)
     (hexact : IsExactNatLit dec M (max n 4))

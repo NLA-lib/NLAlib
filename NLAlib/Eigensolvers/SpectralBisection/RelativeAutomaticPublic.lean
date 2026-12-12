@@ -31,14 +31,14 @@ structure ParameterPrecision (n a b : ℕ) (δ p u bound cN : ℝ) (muM muQ : �
   /-- Precision required by the smallest possible stored shift probability. -/
   shift : let L : ℝ := n + a + 32
     146 * n * L * (L + 1) * (4 * muM n + 10 + 10 * √(n : ℝ)) * u ≤
-      p * ((2 : ℝ) ^ (16 * (n + a + b + 16)))⁻¹
+      p * ((2 : ℝ) ^ (thresholdBits n a b))⁻¹
   /-- Precision required by the largest allowed iteration count. -/
   iterations : let C : ℝ := 16 * a + 32 * n + 8 * b + 512
     2048 * (n + C + 1) * (4 * muM n + 10 + 10 * √(n : ℝ)) * u ≤
-      ((2 : ℝ) ^ (16 * (n + a + b + 16)))⁻¹
+      ((2 : ℝ) ^ (thresholdBits n a b))⁻¹
   /-- Accuracy of a single QR/subspace extraction step. -/
   subspace : 16 * (4 * muQ n + 4 * √(n : ℝ) * (cN + 1) + 2 * muM n + 1) * u ≤
-    ((2 : ℝ) ^ (16 * (n + a + b + 16)))⁻¹
+    ((2 : ℝ) ^ (thresholdBits n a b))⁻¹
   /-- Range on which the kernel accuracy and sampling laws must hold. -/
   magnitude : let L : ℝ := n + a + 32
     16 * (2 + n + 2 * L + 2 * √2 * √(n : ℝ) + √(Real.log (96 * n * n / p))) ≤ bound
@@ -48,7 +48,7 @@ theorem ParameterPrecision.solver {n a b : ℕ} {δ p u bound cN ε β l c : ℝ
     {muM muQ : ℕ → ℝ} (h : ParameterPrecision n a b δ p u bound cN muM muQ)
     (hn : 2 ≤ n) (hp : 0 < p) (hu : 0 ≤ u)
     (fits : LimitsFit n a b l c) (sc : ScheduleAccuracy n δ p ε β l c)
-    (hβ : ((2 : ℝ) ^ (16 * (n + a + b + 16)))⁻¹ ≤ β) :
+    (hβ : ((2 : ℝ) ^ (thresholdBits n a b))⁻¹ ≤ β) :
     (BisectionSchedule.mk ⌊l⌋₊ β
       (newtonSchulzSteps (p / (12 * n * (⌊l⌋₊ : ℝ) * (⌊l⌋₊ + 1))) (β / (16 * n)))).Precision
         n ε p u 0 bound cN muM muQ := by
@@ -142,7 +142,7 @@ theorem exists_parameterPrecision {n a b : ℕ} {δ p bound cN : ℝ} {muM muQ :
   let S := n + a + b + 16
   let L : ℝ := n + a + 32
   let C : ℝ := 16 * a + 32 * n + 8 * b + 512
-  let g := ((2 : ℝ) ^ (16*S))⁻¹
+  let g := ((2 : ℝ) ^ (thresholdBits n a b))⁻¹
   let m := 4 * muM n + 10 + 10 * √(n : ℝ)
   have hg : 0 < g := by dsimp [g]; positivity
   have small (k : ℝ) {r : ℝ} (hr : 0 < r) :

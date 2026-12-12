@@ -78,24 +78,55 @@ def IsRoundingOf (u τ Ω a z : ℝ) : Prop :=
 
 variable {K 𝕜 : Type*} [RCLike 𝕜]
 
+/-- Hermitian completion keeps the strict upper triangle and the real diagonal. -/
+def completeHermitianUpper {n : ℕ} (X : Matrix (Fin n) (Fin n) 𝕜) :
+    Matrix (Fin n) (Fin n) 𝕜 :=
+  Matrix.of fun i j => if i < j then X i j else if j < i then star (X j i) else RCLike.re (X i i)
+
+/-- Completion fixes every Hermitian matrix. -/
+theorem completeHermitianUpper_eq {n : ℕ} {X : Matrix (Fin n) (Fin n) 𝕜}
+    (h : X.IsHermitian) : completeHermitianUpper X = X := by
+  apply Matrix.ext
+  intro i j
+  rcases lt_trichotomy i j with hlt | rfl | hgt
+  · simp [completeHermitianUpper, hlt]
+  · simpa [completeHermitianUpper] using RCLike.conj_eq_iff_re.mp (h.apply i i)
+  · simpa [completeHermitianUpper, hgt, hgt.asymm] using h.apply i j
+
 /-- `IsMatMulErr dec u τ Ω μ mm`: **the routine `mm` multiplies with normwise error
 $\mu(d)\,u$**, read through the decoding `dec` of stored entries: for stored $\mathbf{A}$,
 $\mathbf{B}$ with decodings $\bar{\mathbf{A}}$, $\bar{\mathbf{B}}$,
 $\|\bar{\mathbf{A}}\|_2\|\bar{\mathbf{B}}\|_2 \le \Omega$ and $d$ the largest dimension,
 $$\|\bar{\mathbf{A}}\bar{\mathbf{B}} - \overline{\mathrm{mm}(\mathbf{A}, \mathbf{B})}\|_2 \le
 \mu(d)\,u\max(\|\bar{\mathbf{A}}\|_2\|\bar{\mathbf{B}}\|_2, \tau) \,,$$
-and when $\bar{\mathbf{B}} = \bar{\mathbf{A}}^{\mathsf{H}}$ the decoded product is exactly
-Hermitian. [Shah2024, Definition 1.1], with the identity decoding, $\tau = 0$ and no range
-there. -/
+and the same bound holds after completing the upper triangle of a Hermitian square.
+This completion supplies the Hermitian product required by [Shah2024, Definition 1.1]. -/
 structure IsMatMulErr (dec : K → 𝕜) (u τ Ω : ℝ) (μ : ℕ → ℝ) (mm : MatMulMap K) : Prop where
   /-- The normwise error bound in range. -/
   specNorm_mul_sub_le : ∀ {l m n : ℕ} (A : Matrix (Fin l) (Fin m) K)
     (B : Matrix (Fin m) (Fin n) K), specNorm (A.map dec) * specNorm (B.map dec) ≤ Ω →
       specNorm (A.map dec * B.map dec - (mm A B).map dec) ≤
         μ (max l (max m n)) * u * max (specNorm (A.map dec) * specNorm (B.map dec)) τ
-  /-- A product with its own conjugate transpose is computed exactly Hermitian. -/
-  isHermitian_of_map_eq_conjTranspose : ∀ {m n : ℕ} (A : Matrix (Fin m) (Fin n) K)
-    (B : Matrix (Fin n) (Fin m) K), B.map dec = (A.map dec)ᴴ → ((mm A B).map dec).IsHermitian
+  /-- The separately completed Hermitian square obeys the same numerical envelope. -/
+  specNorm_square_sub_complete_le : ∀ {n : ℕ} (A : Matrix (Fin n) (Fin n) K),
+    (A.map dec).IsHermitian → specNorm (A.map dec) * specNorm (A.map dec) ≤ Ω →
+      specNorm (A.map dec * A.map dec - completeHermitianUpper ((mm A A).map dec)) ≤
+        μ n * u * max (specNorm (A.map dec) * specNorm (A.map dec)) τ
+
+/-- A product implementation preserving Hermitian Gram matrices needs no extra
+error allowance for upper-triangle completion. -/
+theorem IsMatMulErr.of_hermitian {dec : K → 𝕜} {u τ Ω : ℝ} {μ : ℕ → ℝ} {mm : MatMulMap K}
+    (product : ∀ {l m n : ℕ} (A : Matrix (Fin l) (Fin m) K) (B : Matrix (Fin m) (Fin n) K),
+      specNorm (A.map dec) * specNorm (B.map dec) ≤ Ω →
+      specNorm (A.map dec * B.map dec - (mm A B).map dec) ≤
+        μ (max l (max m n)) * u * max (specNorm (A.map dec) * specNorm (B.map dec)) τ)
+    (hermitian : ∀ {m n : ℕ} (A : Matrix (Fin m) (Fin n) K) (B : Matrix (Fin n) (Fin m) K),
+      B.map dec = (A.map dec)ᴴ → ((mm A B).map dec).IsHermitian) :
+    IsMatMulErr dec u τ Ω μ mm where
+  specNorm_mul_sub_le := product
+  specNorm_square_sub_complete_le A h hΩ := by
+    rw [completeHermitianUpper_eq (hermitian A A h.eq.symm)]
+    simpa only [max_self] using product A A hΩ
 
 /-- `IsQRErr dec u τ Ω μ qr`: **the routine `qr` computes a backward-stable QR factorization**,
 read through the decoding `dec`: for stored $\mathbf{A}$ with decoding $\bar{\mathbf{A}}$,
@@ -280,11 +311,12 @@ private lemma isRounding_exact {u τ Ω a z : ℝ} (h : a = z) (hu : u = 0) :
   fun _ => by simp [h, hu]
 
 private lemma exactMachine_isMatMulErr (u τ Ω : ℝ) (μ : ℕ → ℝ) (hu : 0 ≤ u)
-    (hμ : ∀ d, 0 ≤ μ d) : IsMatMulErr (decodeComplex id) u τ Ω μ exactMachine.mm where
-  specNorm_mul_sub_le A B _ := by
+    (hμ : ∀ d, 0 ≤ μ d) : IsMatMulErr (decodeComplex id) u τ Ω μ exactMachine.mm := by
+  apply IsMatMulErr.of_hermitian
+  · intro l m n A B hΩ
     rw [exactMachine_mm_decode, sub_self, specNorm_zero]
     exact mul_nonneg (mul_nonneg (hμ _) hu) (le_max_of_le_left (by positivity))
-  isHermitian_of_map_eq_conjTranspose A B hB := by
+  · intro m n A B hB
     rw [exactMachine_mm_decode, hB]
     exact Matrix.isHermitian_mul_conjTranspose_self _
 
@@ -382,7 +414,10 @@ theorem exists_floatMachine_isAccurate_binaryFloatRound (fmt : Float.Model.Forma
     refine (hM₀.isMatMulErr.specNorm_mul_sub_le A B hAB).trans ?_
     rw [mul_zero, zero_mul]
     exact mul_nonneg (mul_nonneg (hμM _) hu) (hmax _)
-  · exact hM₀.isMatMulErr.isHermitian_of_map_eq_conjTranspose
+  · intro n A hA hΩ
+    refine (hM₀.isMatMulErr.specNorm_square_sub_complete_le A hA hΩ).trans ?_
+    rw [mul_zero, zero_mul]
+    exact mul_nonneg (mul_nonneg (hμM _) hu) (hmax _)
   · intro m n A hA
     obtain ⟨h1, Q', hQ', h2, h3⟩ := hM₀.isQRErr A hA
     refine ⟨h1, Q', hQ', h2.trans ?_, h3.trans ?_⟩
@@ -441,7 +476,7 @@ theorem IsMatMulErr.of_specNorm_mul_sub_le_add {K 𝕜 : Type*} [RCLike 𝕜] {d
       B.map dec = (A.map dec)ᴴ → ((mm A B).map dec).IsHermitian)
     (hμu : ∀ d, 0 ≤ μ d * u) (hη : ∀ d, η ≤ μ d * u * τ) :
     IsMatMulErr dec u τ Ω (fun d => 2 * μ d) mm := by
-  refine ⟨fun {l m n} A B hΩ => ?_, fun {m n} A B hB => hherm A B hB⟩
+  refine IsMatMulErr.of_hermitian (fun {l m n} A B hΩ => ?_) hherm
   have h1 := hmix A B hΩ
   have hx := mul_le_mul_of_nonneg_left
     (le_max_left (specNorm (A.map dec) * specNorm (B.map dec)) τ) (hμu (max l (max m n)))

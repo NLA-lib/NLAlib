@@ -72,6 +72,8 @@ theorem AutomaticProfile.run_success
   have ⟨hS, hL, hMM, hQR, hSample, hC, hQ⟩ :=
     Dense.laws_functionalModel M id (EntryCodec.pair ℝ) mm qr
       (Dense.resources F.matrixWork F.matrixSpace) d x I (hI x)
+  let _ : Sign.HasCachedSquare mm I :=
+    Sign.HasCachedSquare.ofMul ((hI x).1 (.matrix .hermitianSquare))
   have hu' : u ≤ 1 / 4 := by
     nlinarith [mul_nonneg (sq_nonneg (n : ℝ)) hu]
   have ⟨hDepth, hCap⟩ := relativeBisectionSchedule_dims_le

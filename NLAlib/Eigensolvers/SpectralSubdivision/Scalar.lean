@@ -5,6 +5,7 @@ Authors: NLAlib contributors
 -/
 module
 
+public import NLAlib.Ops.Blas.Gram
 public import NLAlib.Eigensolvers.SpectralSubdivision.OutputCheck
 public import NLAlib.Matrix.Factorizations.GivensQR.Routine
 public import NLAlib.Matrix.FinitePrecision.StoredProducts
@@ -72,9 +73,10 @@ def packedRightSolve [Has CmpTst Q] : Stmt O Q := ops% [r, n] (R, B) → (X, bad
 local instance scalarInjection : Has ScalarOp ScalarOperation :=
   Has.sumLeft ScalarOp (ScalarOp ⊕ SampleOp) IndexOp inferInstance
 
-/-- Replace the three matrix kernels by scalar bodies. Scalar, index and sample calls retain
+/-- Replace the matrix kernels by scalar bodies. Scalar, index and sample calls retain
 their original operands and streams. -/
 def scalarTable : Table DenseOp ScalarOperation ScalarIndex.Queries
+  | .matrix .hermitianSquare => .inl ⟨1, 1, 1, PairMatrix.hermitianSquare.body⟩
   | .matrix .mul => .inl ⟨3, 2, 1, packedMultiply⟩
   | .matrix .qr => .inl ⟨2, 1, 2, fullGivensQR⟩
   | .matrix .trsm => .inl ⟨2, 2, 2, packedRightSolve⟩

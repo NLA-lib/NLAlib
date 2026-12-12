@@ -5,6 +5,7 @@ Authors: NLAlib contributors
 -/
 module
 
+public import NLAlib.Eigensolvers.SpectralSubdivision.CachedSquare
 public import NLAlib.Eigensolvers.SpectralBisection.RelativeAutomaticCappedEntry
 public import NLAlib.Eigensolvers.SpectralBisection.RelativeAutomaticCompositionWork
 public import NLAlib.Eigensolvers.SpectralBisection.RelativeAutomaticLinkedWorkBound
@@ -55,6 +56,7 @@ theorem run_partition_work {u : ℝ} (F : Arithmetic u) {n a b : ℕ} (hn : 2 �
     have scalarLaw : IsScalar F.machine (interp F) := fun op => hS op
     have cmpLaw : IsCmp id (interp F) := hC
     have hMM := SpectralSubdivision.linked_isMatrixMul scalarLaw
+    let _ := SpectralSubdivision.linked_hasCachedSquare_of_isMatrixMul scalarLaw F.accurate hMM
     have qr := FullQR.linked_isMatrixQR scalarLaw cmpLaw F.accurate.zero one
     obtain ⟨L, c, B, ε, β, frame, depth, steps, live, mat, pars⟩ :=
       firstEntry_capped F hS hC hL hQ A lit hn hδ hp hp1 prec entry

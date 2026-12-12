@@ -36,24 +36,26 @@ stopping flag. The three control constants are outside the written footprint. Th
 literal and unused matrix scratch require capacity but no initial contents.
 A fragment of `NLAlib.Sign.signRoutine`. -/
 theorem round_writes {I : Interp Op Tst K} (hS : IsScalar M I) (hC : IsCmp dec I)
-    (hMM : IsMatrixMul (EntryCodec.pair K) mm I) {τ : Tape K} {n : ℕ}
+    (hMM : IsMatrixMul (EntryCodec.pair K) mm I) {gram : GramKernel Op Tst}
+    (hG : CachedSquareContract (M.toFloatMachine dec mm qr unif normal) I gram)
+    {τ : Tape K} {n : ℕ}
     (A : Matrix (Fin n) (Fin n) (K × K)) (η : K) {x w v t : ℕ × ℕ} {m : Mem K}
-    (hState : LoopState (M.toFloatMachine dec mm qr unif normal) x w t η A m.store)
+    (hState : LoopState (M.toFloatMachine dec mm qr unif normal) hG.squareMap x w t η A m.store)
     (hl : m.Live [x, w, v, t])
     (hAP : Fp.Apart [x, w, v, t] [2 * (n * n), 2 * (n * n), 2 * (n * n), 5])
     (hx : x.2 + 2 * (n * n) ≤ m.store.len x.1)
     (hw : w.2 + 2 * (n * n) ≤ m.store.len w.1)
     (hv : v.2 + 2 * (n * n) ≤ m.store.len v.1) (ht : t.2 + 5 ≤ m.store.len t.1) :
-    Writes .total I τ (round (Has.inj MatrixOp.mul))
+    Writes .total I τ (round gram (Has.inj MatrixOp.mul))
       (Env.frame [n] [x, w, v, t, x, w, v, t]) (loopFootprint n x w v t)
-      (fun μ => LoopState (M.toFloatMachine dec mm qr unif normal) x w t η
+      (fun μ => LoopState (M.toFloatMachine dec mm qr unif normal) hG.squareMap x w t η
         (newtonSchulzRounded (M.toFloatMachine dec mm qr unif normal) A) μ.store ∧
         μ.pos = m.pos) m := by
   generalize hB : newtonSchulzRounded (M.toFloatMachine dec mm qr unif normal) A = B
   have hn : n * n * 2 = 2 * (n * n) := Nat.mul_comm _ _
   have hLS : m.Live [x, w, v, (t.1, t.2 + 2)] := by simpa [Mem.Live] using hl
   have hs := step_writes (dec := dec) (mm := mm) (qr := qr) (unif := unif) (normal := normal)
-    (τ := τ) hS hMM A hLS (apart_step hAP)
+    (τ := τ) hS hMM hG A hLS (apart_step hAP)
     (by simpa only [hn] using hState.matrix)
     (by simpa only [hn, Machine.toFloatMachine] using hState.square)
     hx hw hv (by dsimp; omega)
@@ -93,7 +95,7 @@ theorem round_writes {I : Interp Op Tst K} (hS : IsScalar M I) (hC : IsCmp dec I
       hdis 2 0 (by simp)⟩, hTX.mono
         (Fp.inBlock_le_inBlock (by simp) (by simp)) le_rfl⟩
   have htest := (test_writes (dec := dec) (mm := mm) (qr := qr)
-    (unif := unif) (normal := normal) (τ := τ) hS hC hMM _ η hlTest hAPtest hp.2
+    (unif := unif) (normal := normal) (τ := τ) hS hC hG _ η hlTest hAPtest hp.2
     hconst.2.1 hconst.2.2 hconst.1 hw' hv' hz').keep
       ((Store.readsOnly_readBlock x.1 x.2 (2 * (n * n)) _).and hread)
       (Fp.disj_sup_right.mpr ⟨hkeepX,

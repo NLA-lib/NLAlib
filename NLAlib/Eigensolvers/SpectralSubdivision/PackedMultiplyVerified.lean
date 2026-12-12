@@ -21,6 +21,7 @@ public import NLAlib.Ops.Blas.MatrixCorrect
 namespace NLAlib.SpectralSubdivision
 
 open Ops
+/-- Embed scalar arithmetic in the sampled scalar and index instruction set. -/
 local instance packedMultiplyScalarOps : Has ScalarOp ScalarOperation :=
   Has.sumLeft ScalarOp (ScalarOp ⊕ SampleOp) IndexOp inferInstance
 

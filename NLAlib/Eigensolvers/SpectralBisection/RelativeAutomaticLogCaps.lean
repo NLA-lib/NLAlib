@@ -171,8 +171,8 @@ theorem parameters_logCaps {M : Machine ℝ} {u δ p : ℝ} {n a b : ℕ}
   obtain ⟨v₂, r₂, v₂lo, v₂hi⟩ := threshold_log_capacity (a := a) (n := n) hM hu l0 hp
     (by nlinarith)
   let β := thresholdWord M n l ε p v₂
-  have βlo : ((2 : ℝ) ^ (16 * m))⁻¹ ≤ β := thresholdWord_lower hM u4 (by omega) l6 lhi
-    v₂lo v₂hi hδ hp hp1
+  have βlo : ((2 : ℝ) ^ (16 * m))⁻¹ ≤ β := (thresholdFuel_lower n a b).trans
+    (thresholdWord_lower hM u4 (by omega) l6 lhi v₂lo v₂hi hδ hp hp1)
   obtain ⟨v₃, r₃, v₃lo, v₃hi⟩ := shift_log_capacity hM hu l0 lhi hp (by nlinarith)
   obtain ⟨t, w, r₄, r₅, -, wlo, whi⟩ := nested_log_capacity hM hu
     (show n ≤ m by dsimp [m]; omega) mp βlo prec

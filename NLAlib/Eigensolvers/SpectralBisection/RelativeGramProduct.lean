@@ -10,9 +10,8 @@ public import NLAlib.Matrix.FinitePrecision.StoredProducts
 /-!
 # Hermiticity of a stored Gram product
 
-Exact Hermiticity is a separate hypothesis of the dense multiplication kernel in Shah's
-analysis. The componentwise relative scalar laws alone allow the two triangles of a
-classically accumulated Gram product to differ.
+Under componentwise relative rounding, independently accumulated triangles of a Gram
+product can differ. This example motivates the Hermitian completion in the Shah analysis.
 -/
 
 @[expose] public section

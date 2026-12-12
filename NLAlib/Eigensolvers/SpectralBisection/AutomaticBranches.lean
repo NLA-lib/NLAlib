@@ -98,7 +98,8 @@ theorem automaticSolveRescale_writes {Op Tst : Type} [Has ScalarOp Op] [Has Inde
     [Has SampleOp Op] [Has MatrixOp Op] [Has ParameterOp Op] [Has CmpTst Tst] [Has IdxTst Tst]
     (M : Machine ℝ) (mm : MatMulMap (ℝ × ℝ)) (qr : QRMap (ℝ × ℝ))
     {I : Interp Op Tst ℝ} (hS : IsScalar M I) (hL : DimensionLiterals M I)
-    (hC : IsCmp id I) (hMM : IsMatrixMul (EntryCodec.pair ℝ) mm I)
+    (hC : IsCmp id I) [Sign.HasCachedSquare mm I]
+    (hMM : IsMatrixMul (EntryCodec.pair ℝ) mm I)
     (hQR : IsMatrixQR (EntryCodec.pair ℝ) qr I) (hQ : IndexQueries id I) (hSample : IsSample I)
     (hMul : I.IsFn .total (Has.inj (ParameterOp.binary .mul))
       (.bin fun u v => some (u * v)) AnyOperands)
@@ -182,6 +183,7 @@ theorem automaticNonzero_writes {Op Tst : Type} [Has ParameterOp Op] [Has Scalar
     (M : Machine ℝ) (mm : MatMulMap (ℝ × ℝ)) (qr : QRMap (ℝ × ℝ))
     {I : Interp Op Tst ℝ} {round : ℝ → ℝ} (hc : ParameterContracts I round)
     (hS : IsScalar M I) (hL : DimensionLiterals M I) (hC : IsCmp id I)
+    [Sign.HasCachedSquare mm I]
     (hMM : IsMatrixMul (EntryCodec.pair ℝ) mm I) (hQR : IsMatrixQR (EntryCodec.pair ℝ) qr I)
     (hQ : IndexQueries id I) (hSample : IsSample I)
     {n a b L c : ℕ} {τ : Tape ℝ} {m : Mem ℝ} {s eps beta : ℝ} (A : Matrix (Fin n) (Fin n) ℂ)

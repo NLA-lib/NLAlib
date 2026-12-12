@@ -22,8 +22,8 @@ namespace NLAlib.DenseRelative
 
 variable {K E : Type} {𝕜 : Type*} [RCLike 𝕜]
 
-/-- Normwise relative forward error for a rectangular product, with exact
-Hermitian symmetry on Gram products. [Shah2024, Definition 1.1] -/
+/-- Relative forward error for the rectangular product and for a Hermitian
+square reconstructed from its upper triangle. [Shah2024, Definition 1.1] -/
 abbrev mul (dec : E → 𝕜) (u Ω : ℝ) (μ : ℕ → ℝ) (mm : MatMulMap E) : Prop :=
   IsMatMulErr dec u 0 Ω μ mm
 

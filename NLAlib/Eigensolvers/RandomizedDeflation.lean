@@ -39,8 +39,9 @@ private lemma FloatMachine.IsArithAccurate.of_u_eq_zero {F : Type*} {M : FloatMa
           have := hM.isMatMulErr.specNorm_mul_sub_le A B h
           rw [mul_zero, zero_mul] at this ⊢
           exact this
-        isHermitian_of_map_eq_conjTranspose :=
-          hM.isMatMulErr.isHermitian_of_map_eq_conjTranspose } }
+        specNorm_square_sub_complete_le := fun A hA hΩ => by
+          simpa only [mul_zero, zero_mul] using
+            hM.isMatMulErr.specNorm_square_sub_complete_le A hA hΩ } }
 
 /-- With range $\Omega \ge 1$ the contract forces $u \ge 0$, and $\mu_{\mathrm{MM}}(n) \ge 0$ when
 $u > 0$ and $n \ge 1$ (the stored identity times itself). -/
@@ -194,7 +195,7 @@ $\|\mathbf{U}\mathbf{W} - \mathsf{deflate}(\widetilde{\mathbf{A}}, r)\|_2 \le
 private lemma FloatMachine.IsArithAccurate.exists_specNorm_mul_sub_deflate_le_of_good_of_mul_le
     {F : Type*} {M : FloatMachine F ℝ ℂ} {dec : F → ℝ} {u τ Ω cN β t x : ℝ} {μM μQ : ℕ → ℝ}
     (hM : M.IsArithAccurate dec u τ Ω μM) (hqr : IsQRErr (decodeComplex dec) u τ Ω μQ M.qr)
-    (hnormal : IsNormalSampler (decodeComplex dec) u cN τ Ω M.normal) {n r : ℕ} (hr : r ≤ n)
+    {n r : ℕ} (hr : r ≤ n)
     {U V : Matrix (Fin n) (Fin r) ℂ} (hU : HasOrthonormalCols U) (hV : HasOrthonormalCols V)
     {S : Matrix (Fin r) (Fin r) ℂ} (hS : IsUnit S) {A : Matrix (Fin n) (Fin n) ℂ}
     {A' : Matrix (Fin n) (Fin n) (F × F)} (hA : A = U * S * Vᴴ)
@@ -202,12 +203,16 @@ private lemma FloatMachine.IsArithAccurate.exists_specNorm_mul_sub_deflate_le_of
     (hmβ : (1 + 2 * β + specNorm S / 8) * specNorm S⁻¹ * (2 * √2 * √(n : ℝ) + t) / x * β ≤
       1 / 64)
     (hu : 16 * (4 * μQ n + 4 * √(n : ℝ) * cN + 2 * μM n) * u ≤ β) (hτ : τ ≤ specNorm S * x)
-    (hτN : τ * √(n : ℝ) ≤ x)
     (hΩ : 2 * (specNorm S + 1) * (2 * √2 * √(n : ℝ) + t) ≤ Ω)
-    {Gm : Matrix (Fin n) (Fin n) ℂ} (hGB : specNorm Gm < 2 * √2 * √(n : ℝ) + t)
+    {Gs : Matrix (Fin n) (Fin n) (F × F)} {Gm : Matrix (Fin n) (Fin n) ℂ}
+    (herr : x ≤ specNorm Gm → specNorm Gm ≤ Ω →
+      0 ≤ cN * u ∧ specNorm (Gm - decodeMatrix dec Gs) ≤
+        2 * (√(n : ℝ) * cN * u) * specNorm Gm)
+    (hGB : specNorm Gm < 2 * √2 * √(n : ℝ) + t)
     (hσ : r ≠ 0 → x < singularValues (Vᴴ * Gm.submatrix id (Fin.castLE hr)) (r - 1)) :
     ∃ W : Matrix (Fin r) (Fin r) ℂ, HasOrthonormalCols W ∧
-      specNorm (U * W - decodeMatrix dec (deflate M r A' Gm)) ≤
+      specNorm (U * W - ((M.qr (M.mm A' Gs)).1.map (decodeComplex dec)).submatrix id
+        (Fin.castLE hr)) ≤
         3 / 2 * ((1 + 2 * β + specNorm S / 8) * specNorm S⁻¹ * (2 * √2 * √(n : ℝ) + t) / x) *
           β := by
   have hβ0 : 0 ≤ β := (specNorm_nonneg _).trans hβ
@@ -236,10 +241,10 @@ private lemma FloatMachine.IsArithAccurate.exists_specNorm_mul_sub_deflate_le_of
   have hΩ' : 2 * (specNorm S + β) * specNorm Gm ≤ Ω := by
     nlinarith [mul_le_mul h2 hGB.le (specNorm_nonneg _) (by positivity)]
   have hΩG : specNorm Gm ≤ Ω := by nlinarith [mul_nonneg hσ0 hB0, hGB.le]
-  obtain ⟨W, hW, hWb⟩ := hM'.exists_hasOrthonormalCols_specNorm_mul_sub_deflate_le_of_mul_le hqr
-    hnormal hμ' hu0 hr hU hV hS hA hβ hGu rfl (mul_le_mul_of_nonneg_right hmval hβ0 |>.trans hmβ)
-    (by linarith) (hτ.trans (mul_le_mul_of_nonneg_left hxG hσ0)) (hτN.trans hxG)
-    hΩ' hΩG
+  obtain ⟨hcu, hEG⟩ := herr hxG hΩG
+  obtain ⟨W, hW, hWb⟩ := hM'.deflate_storedSketch_le hqr
+    hcu hμ' hu0 hr hU hV hS hA hβ hGu rfl (mul_le_mul_of_nonneg_right hmval hβ0 |>.trans hmβ)
+    (by linarith) (hτ.trans (mul_le_mul_of_nonneg_left hxG hσ0)) hEG hΩ' hΩG
   exact ⟨W, hW, hWb.trans (by gcongr)⟩
 
 -- The declaration name exceeds 100 characters.
@@ -305,6 +310,67 @@ theorem
     (add_le_add hE1 ((measureReal_rank_deflate_le_min hr hV hG hx.le).trans
       (mul_le_mul_of_nonneg_right (min_le_left _ _) (sq_nonneg x)))))
 
+/-- Componentwise relative errors in a sketch imply a single normwise perturbation
+bound, including when all entries are rounded jointly. -/
+theorem specNorm_sub_sketch_le_of_entrywise {n : ℕ} {G B : Matrix (Fin n) (Fin n) ℂ}
+    {η : ℝ} (hη : 0 ≤ η) (h : ∀ i j, ‖G i j - B i j‖ ≤ η * ‖G i j‖) :
+    specNorm (G - B) ≤ η * (√(n : ℝ) * specNorm G) := by
+  have hf : frobNorm (G - B) ≤ η * frobNorm G := by
+    apply (sq_le_sq₀ (frobNorm_nonneg _) (mul_nonneg hη (frobNorm_nonneg _))).mp
+    simp only [mul_pow, frobNorm_sq_eq_sum, Finset.mul_sum, Matrix.sub_apply]
+    exact Finset.sum_le_sum fun i _ => Finset.sum_le_sum fun j _ => by
+      simpa only [mul_pow] using pow_le_pow_left₀ (norm_nonneg _) (h i j) 2
+  apply (specNorm_le_frobNorm _).trans (hf.trans _)
+  exact mul_le_mul_of_nonneg_left (by simpa using frobNorm_le_sqrt_card_mul_specNorm G) hη
+
+/-- Shah's sharp one-sketch deflation tail bound for an arbitrary coupled stored matrix.
+Only the ideal matrix has a Gaussian law. On the admitted magnitude range the whole
+stored perturbation must satisfy the spectral-norm budget. -/
+theorem FloatMachine.IsArithAccurate.measureReal_deflate_storedSketch_le
+    {F : Type*} {M : FloatMachine F ℝ ℂ} {dec : F → ℝ} {u τ Ω cN β t x : ℝ} {μM μQ : ℕ → ℝ}
+    (hM : M.IsArithAccurate dec u τ Ω μM) (hqr : IsQRErr (decodeComplex dec) u τ Ω μQ M.qr)
+    {n r : ℕ} (hr : r ≤ n)
+    {U V : Matrix (Fin n) (Fin r) ℂ} (hU : HasOrthonormalCols U) (hV : HasOrthonormalCols V)
+    {S : Matrix (Fin r) (Fin r) ℂ} (hS : IsUnit S) {A : Matrix (Fin n) (Fin n) ℂ}
+    {A' : Matrix (Fin n) (Fin n) (F × F)} (hA : A = U * S * Vᴴ)
+    (hβ : specNorm (A - decodeMatrix dec A') ≤ β) (hβ₁ : β ≤ 1) (ht : 0 ≤ t) (hx : 0 < x)
+    (hmβ : (1 + 2 * β + specNorm S / 8) * specNorm S⁻¹ * (2 * √2 * √(n : ℝ) + t) / x * β ≤
+      1 / 64)
+    (hu : 16 * (4 * μQ n + 4 * √(n : ℝ) * cN + 2 * μM n) * u ≤ β) (hτ : τ ≤ specNorm S * x)
+    (hΩ : 2 * (specNorm S + 1) * (2 * √2 * √(n : ℝ) + t) ≤ Ω)
+    {Ω' : Type*} {mΩ' : MeasurableSpace Ω'} {μ : Measure Ω'} {G : Ω' → Matrix (Fin n) (Fin n) ℂ}
+    (stored : Ω' → Matrix (Fin n) (Fin n) (F × F))
+    (herr : ∀ ω, x ≤ specNorm (G ω) → specNorm (G ω) ≤ Ω →
+      0 ≤ cN * u ∧ specNorm (G ω - decodeMatrix dec (stored ω)) ≤
+        2 * (√(n : ℝ) * cN * u) * specNorm (G ω))
+    (hG : HasLaw G (complexGaussianMatrix (Fin n) (Fin n)) μ) :
+    μ.real {ω | ¬ ∃ W : Matrix (Fin r) (Fin r) ℂ, HasOrthonormalCols W ∧
+      specNorm (U * W - ((M.qr (M.mm A' (stored ω))).1.map (decodeComplex dec)).submatrix id
+        (Fin.castLE hr)) ≤
+        3 / 2 * ((1 + 2 * β + specNorm S / 8) * specNorm S⁻¹ * (2 * √2 * √(n : ℝ) + t) / x) *
+          β} ≤
+      Real.exp (-t ^ 2) + min ((r : ℝ) ^ 2) (Real.exp 1 * r) * x ^ 2 := by
+  have : IsProbabilityMeasure μ := hG.isProbabilityMeasure
+  have hE1 : μ.real {ω | 2 * √2 * √(n : ℝ) + t ≤ specNorm (G ω)} ≤ Real.exp (-t ^ 2) := by
+    refine le_trans (measureReal_mono fun ω hω => ?_)
+      (measureReal_specNorm_ge_add_le_of_hasLaw_complexGaussianMatrix hG ht)
+    simp only [Set.mem_ofPred_eq, Fintype.card_fin] at hω ⊢
+    linarith
+  have hsub : {ω | ¬ ∃ W : Matrix (Fin r) (Fin r) ℂ, HasOrthonormalCols W ∧
+      specNorm (U * W - ((M.qr (M.mm A' (stored ω))).1.map (decodeComplex dec)).submatrix id
+        (Fin.castLE hr)) ≤
+        3 / 2 * ((1 + 2 * β + specNorm S / 8) * specNorm S⁻¹ * (2 * √2 * √(n : ℝ) + t) / x) *
+          β} ⊆
+      {ω | 2 * √2 * √(n : ℝ) + t ≤ specNorm (G ω)} ∪
+        {ω | r ≠ 0 ∧ singularValues (Vᴴ * (G ω).submatrix id (Fin.castLE hr)) (r - 1) ≤ x} := by
+    intro ω hω
+    by_contra hcon
+    simp only [Set.mem_union, Set.mem_ofPred_eq, not_or, not_le, not_and] at hcon hω
+    exact hω (hM.exists_specNorm_mul_sub_deflate_le_of_good_of_mul_le hqr hr hU hV hS hA hβ
+      hβ₁ ht hx hmβ hu hτ hΩ (herr ω) hcon.1 hcon.2)
+  exact (measureReal_mono hsub).trans ((measureReal_union_le _ _).trans
+    (add_le_add hE1 (measureReal_rank_deflate_le_min hr hV hG hx.le)))
+
 -- The declaration name and a docstring line exceed 100 characters.
 set_option linter.style.longLine false in
 /-- **Randomized deflation with sharp tails** (Theorem 3.3): under the arithmetic contract
@@ -351,24 +417,15 @@ theorem
         3 / 2 * ((1 + 2 * β + specNorm S / 8) * specNorm S⁻¹ * (2 * √2 * √(n : ℝ) + t) / x) *
           β} ≤
       Real.exp (-t ^ 2) + min ((r : ℝ) ^ 2) (Real.exp 1 * r) * x ^ 2 := by
-  have : IsProbabilityMeasure μ := hG.isProbabilityMeasure
-  have hE1 : μ.real {ω | 2 * √2 * √(n : ℝ) + t ≤ specNorm (G ω)} ≤ Real.exp (-t ^ 2) := by
-    refine le_trans (measureReal_mono fun ω hω => ?_)
-      (measureReal_specNorm_ge_add_le_of_hasLaw_complexGaussianMatrix hG ht)
-    simp only [Set.mem_ofPred_eq, Fintype.card_fin] at hω ⊢
+  simp_rw [deflate_eq_submatrix M hr, decodeMatrix]
+  apply hM.measureReal_deflate_storedSketch_le hqr hr hU hV hS hA hβ hβ₁ ht hx hmβ hu hτ hΩ
+    (fun ω => (G ω).map M.normal) _ hG
+  intro ω hxG hΩG
+  have hne : G ω ≠ 0 := by
+    intro hz
+    rw [hz, specNorm_zero] at hxG
     linarith
-  have hsub : {ω | ¬ ∃ W : Matrix (Fin r) (Fin r) ℂ, HasOrthonormalCols W ∧
-      specNorm (U * W - decodeMatrix dec (deflate M r A' (G ω))) ≤
-        3 / 2 * ((1 + 2 * β + specNorm S / 8) * specNorm S⁻¹ * (2 * √2 * √(n : ℝ) + t) / x) *
-          β} ⊆
-      {ω | 2 * √2 * √(n : ℝ) + t ≤ specNorm (G ω)} ∪
-        {ω | r ≠ 0 ∧ singularValues (Vᴴ * (G ω).submatrix id (Fin.castLE hr)) (r - 1) ≤ x} := by
-    intro ω hω
-    by_contra hcon
-    simp only [Set.mem_union, Set.mem_ofPred_eq, not_or, not_le, not_and] at hcon hω
-    exact hω (hM.exists_specNorm_mul_sub_deflate_le_of_good_of_mul_le hqr hnormal hr hU hV hS hA hβ
-      hβ₁ ht hx hmβ hu hτ hτN hΩ hcon.1 hcon.2)
-  exact (measureReal_mono hsub).trans ((measureReal_union_le _ _).trans
-    (add_le_add hE1 (measureReal_rank_deflate_le_min hr hV hG hx.le)))
+  have hcu := hnormal.normalConst_mul_nonneg hne hΩG
+  exact ⟨hcu, specNorm_sub_map_normal_le hnormal (G ω) hcu (hτN.trans hxG) hΩG⟩
 
 end NLAlib

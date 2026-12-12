@@ -14,6 +14,7 @@ public import NLAlib.Matrix.Factorizations.GivensQR.EliminationExecution
 namespace NLAlib.SpectralSubdivision.FullQR
 open Ops GivensQR
 
+/-- Embed scalar arithmetic in the sampled scalar and index instruction set. -/
 local instance : Has ScalarOp ScalarOperation :=
   Has.sumLeft ScalarOp (ScalarOp ⊕ SampleOp) IndexOp inferInstance
 

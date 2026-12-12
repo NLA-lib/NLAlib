@@ -409,13 +409,16 @@ private theorem FloatMachine.IsAccurate.exists_hasOrthonormalCols_specNorm_sub_d
     (hμM : 0 ≤ μM n) (hu₀ : 0 ≤ u)
     {V : Matrix (Fin n) (Fin r) ℂ} (hV : HasOrthonormalCols V) {P : Matrix (Fin n) (Fin n) (F × F)}
     (hP : specNorm (V * Vᴴ - decodeMatrix dec P) ≤ β) (hβ0 : 0 ≤ β) (hβ1 : β ≤ 1 / 115200)
-    {G : Matrix (Fin n) (Fin n) ℂ} (hGt : specNorm G < t) (hx : 0 < x)
+    {G Bstored : Matrix (Fin n) (Fin n) ℂ} (hcN : 0 ≤ cN) (hpair : G = Bstored ∨
+      specNorm (G - decodeMatrix dec (Bstored.map M.normal)) ≤
+        2 * (√(n : ℝ) * cN * u) * specNorm G)
+    (hGt : specNorm G < t) (hx : 0 < x)
     (hσ : x < singularValues (Vᴴ * G.submatrix id (Fin.castLE hr)) (r - 1))
     (htx : 2 * t / x * β ≤ η) (hη : η ≤ 1 / 800)
     (hu : 16 * (4 * μQ n + 4 * √(n : ℝ) * cN + 2 * μM n) * u ≤ β) (hτ0 : 0 ≤ τ)
     (hτ : τ * √(n : ℝ) ≤ x) (hΩ : 16 * t ≤ Ω) :
     ∃ W : Matrix (Fin r) (Fin r) ℂ, HasOrthonormalCols W ∧
-      specNorm (V * W - decodeMatrix dec (deflate M r P G)) ≤ 17 / 20 * η := by
+      specNorm (V * W - decodeMatrix dec (deflate M r P Bstored)) ≤ 17 / 20 * η := by
   set B := Vᴴ * G.submatrix id (Fin.castLE hr)
   obtain ⟨hGu, hinv⟩ := isUnit_and_specNorm_inv_le_of_forall_mul_norm_le hx fun z =>
     (mul_le_mul_of_nonneg_right hσ.le (norm_nonneg _)).trans
@@ -445,10 +448,17 @@ private theorem FloatMachine.IsAccurate.exists_hasOrthonormalCols_specNorm_sub_d
     rw [mul_assoc]; exact mul_le_mul_of_nonneg_left htxβ (by linarith)
   have hmβ' := (mul_le_mul_of_nonneg_right hmval hβ0).trans hmβ
   have hu' : 16 * (4 * μQ n + 4 * √(n : ℝ) * cN + 2 * μM n) * u ≤ β := hu
-  obtain ⟨W, hW, hWb⟩ := hM.exists_hasOrthonormalCols_specNorm_mul_sub_deflate_le_of_mul_le
-    hM.isQRErr hM.isNormalSampler hμM hu₀ hr hV hV isUnit_one (by rw [Matrix.mul_one]) hP hGu rfl
+  have hcu := mul_nonneg hcN hu₀
+  have hEG : specNorm (G - decodeMatrix dec (Bstored.map M.normal)) ≤
+      2 * (√(n : ℝ) * cN * u) * specNorm G := by
+    rcases hpair with rfl | herr
+    · exact specNorm_sub_map_normal_le hM.isNormalSampler _ hcu (hτ.trans hxG) (by linarith)
+    · exact herr
+  obtain ⟨W, hW, hWb⟩ := hM.deflate_storedSketch_le
+    hM.isQRErr hcu hμM hu₀ hr hV hV isUnit_one (by rw [Matrix.mul_one]) hP hGu rfl
     (hmβ'.trans (by nlinarith)) hu'
-    (by rw [hS1, one_mul]; nlinarith) (hτ.trans hxG) (by rw [hS1]; nlinarith) (by linarith)
+    (by rw [hS1, one_mul]; nlinarith) hEG (by rw [hS1]; nlinarith) (by linarith)
+  rw [deflate_eq_submatrix M hr]
   refine ⟨W, hW, hWb.trans ?_⟩
   change 3 / 2 * ((1 + 2 * β + specNorm (1 : Matrix (Fin r) (Fin r) ℂ) / 8) *
     specNorm (1 : Matrix (Fin r) (Fin r) ℂ)⁻¹ * specNorm G * specNorm B⁻¹) * β ≤ _
@@ -468,18 +478,21 @@ private theorem FloatMachine.IsAccurate.exists_hasOrthonormalCols_deflate_compre
     (hAh : (decodeMatrix dec As).IsHermitian) (hAR : specNorm (decodeMatrix dec As) ≤ R)
     {two : F} (htwo : |dec two - 2| ≤ 3 * u) {V : Matrix (Fin k) (Fin r) ℂ}
     (hV : HasOrthonormalCols V) {P : Matrix (Fin k) (Fin k) (F × F)}
-    (hP : specNorm (V * Vᴴ - decodeMatrix dec P) ≤ β) {G : Matrix (Fin k) (Fin k) ℂ}
+    (hP : specNorm (V * Vᴴ - decodeMatrix dec P) ≤ β) {G Bstored : Matrix (Fin k) (Fin k) ℂ}
+    (hcN : 0 ≤ cN) (hpair : G = Bstored ∨
+      specNorm (G - decodeMatrix dec (Bstored.map M.normal)) ≤
+        2 * (√(k : ℝ) * cN * u) * specNorm G)
     (hGt : specNorm G < t)
     (hσ : x < singularValues (Vᴴ * G.submatrix id (Fin.castLE hrk)) (r - 1))
     {s : F} (hs : |dec s| ≤ R) :
     ∃ W : Matrix (Fin r) (Fin r) ℂ, HasOrthonormalCols W ∧
-      specNorm (V * W - decodeMatrix dec (deflate M r P G)) ≤ η ∧
+      specNorm (V * W - decodeMatrix dec (deflate M r P Bstored)) ≤ η ∧
       specNorm (decodeMatrix dec (M.hermShift (M.hermAvg (M.mm (M.mm (M.conjTransposeMat
-        (deflate M r P G)) As) (deflate M r P G)) two) s) -
+        (deflate M r P Bstored)) As) (deflate M r P Bstored)) two) s) -
         (Wᴴ * (Vᴴ * decodeMatrix dec As * V) * W - dec s • (1 : Matrix (Fin r) (Fin r) ℂ))) ≤
           (2 + 2 * η) * R * η := by
   obtain ⟨W, hW, hWb⟩ := hM.exists_hasOrthonormalCols_specNorm_sub_deflate_le_of_mul_le hr0 hrk
-    hμM hu hV hP hβ0 hβ1 hGt hx hσ htx hη1 hdefl hτ₀ hτx hΩt
+    hμM hu hV hP hβ0 hβ1 hcN hpair hGt hx hσ htx hη1 hdefl hτ₀ hτx hΩt
   exact ⟨W, hW, hWb.trans (by linarith), hM.specNorm_decodeMatrix_compress_sub_le hk1 hrk hu huβ
     hμM hμ hsk hβ0 hβ1 hβη hη0 hη1 hR0 hτ₀ hkτ hΩ hAh hAR hV hW hWb htwo hs⟩
 
@@ -614,7 +627,8 @@ theorem FloatMachine.IsAccurate.exists_hasOrthonormalCols_specNorm_sub_le_of_isE
     (hM : M.IsAccurate dec u τ Ω μM μQ cN)
     (hB : M.IsEighNodeBudget dec u τ Ω μM μQ cN R₀ β signFuel w x t y)
     {smp : EighSample ℝ ℂ N}
-    (hgood : 2 ≤ y.k → M.le y.R (M.mul y.ε R₀) = false → IsEighGoodSample dec w x t y smp)
+    (hgood : 2 ≤ y.k → M.le y.R (M.mul y.ε R₀) = false →
+      IsEighGoodStoredSample M dec u cN w x t y smp)
     {kp : ℕ} {hkp : kp ≤ y.k} {Qp : Matrix (Fin y.k) (Fin kp) (F × F)}
     {Qm : Matrix (Fin y.k) (Fin (y.k - kp)) (F × F)} {Ap : Matrix (Fin kp) (Fin kp) (F × F)}
     {Am : Matrix (Fin (y.k - kp)) (Fin (y.k - kp)) (F × F)} {σ : F}
@@ -641,7 +655,7 @@ theorem FloatMachine.IsAccurate.exists_hasOrthonormalCols_specNorm_sub_le_of_isE
             (2 + 2 * ((1 - 1 / (y.ℓ : ℝ)) * dec y.ε / (5 * y.ℓ))) * dec y.R *
               ((1 - 1 / (y.ℓ : ℝ)) * dec y.ε / (5 * y.ℓ))) := by
   obtain ⟨hk2, hint⟩ := two_le_and_le_eq_false_of_eighStep_eq_split hsplit
-  obtain ⟨⟨hv, hI⟩, hII⟩ := hgood hk2 hint
+  obtain ⟨_, ⟨⟨hv, hI⟩, hII⟩, herr⟩ := hgood hk2 hint
   have hR0 : 0 < dec y.R := hB.pos_w.trans_le hB.w_le
   have hu := hB.nonneg_u
   have hτ₀ := hB.nonneg_τ
@@ -681,7 +695,8 @@ theorem FloatMachine.IsAccurate.exists_hasOrthonormalCols_specNorm_sub_le_of_isE
     rw [specNorm_sub_comm, ← hVV] at hPp
     exact ⟨V, hV, hVV, hsp, hM.exists_hasOrthonormalCols_deflate_compress_le_of_mul_le (by omega)
       hr0 hrk.le hB.nonneg_μM hu huβ hμ hsk hB.pos_β.le hβ1 hβη hη0 hη1 hR0 hτ₀ hkτR hΩ4
-      hB.pos_x hB.defl_tol hdefl hτx hΩt hB.isHermitian hB.specNorm_le htwo hV hPp hGt
+      hB.pos_x hB.defl_tol hdefl hτx hΩt hB.isHermitian hB.specNorm_le htwo hV hPp
+      hB.nonneg_cN (herr true) hGt
       (hσG hrk.le) hhalf⟩
   · -- the negative side
     obtain ⟨V, hV, hVV, hsp⟩ := exists_frame_neg hB.isHermitian hB.specNorm_le hc hkpr.symm
@@ -693,7 +708,8 @@ theorem FloatMachine.IsAccurate.exists_hasOrthonormalCols_specNorm_sub_le_of_isE
     rw [specNorm_sub_comm, ← hVV] at hPm
     obtain ⟨W, hW, hWb, hC⟩ := hM.exists_hasOrthonormalCols_deflate_compress_le_of_mul_le
       (by omega) hr0 hrk.le hB.nonneg_μM hu huβ hμ hsk hB.pos_β.le hβ1 hβη hη0 hη1 hR0 hτ₀
-      hkτR hΩ4 hB.pos_x hB.defl_tol hdefl hτx hΩt hB.isHermitian hB.specNorm_le htwo hV hPm hGt
+      hkτR hΩ4 hB.pos_x hB.defl_tol hdefl hτx hΩt hB.isHermitian hB.specNorm_le htwo hV hPm
+      hB.nonneg_cN (herr false) hGt
       (hσG hrk.le) (s := M.neg (M.div y.R (M.ofNat 2))) (by rw [hM.dec_neg, abs_neg]; exact hhalf)
     rw [hM.dec_neg, neg_smul, sub_neg_eq_add] at hC
     exact ⟨V, hV, hVV, hsp, W, hW, hWb, hC⟩

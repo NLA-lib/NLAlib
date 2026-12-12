@@ -535,14 +535,15 @@ theorem FloatMachine.IsAccurate.isHermitian_and_specNorm_le_of_isEighNodeBudget
     (hM : M.IsAccurate dec u τ Ω μM μQ cN)
     (hB : M.IsEighNodeBudget dec u τ Ω μM μQ cN R₀ β signFuel w x t y)
     {smp : EighSample ℝ ℂ N}
-    (hgood : 2 ≤ y.k → M.le y.R (M.mul y.ε R₀) = false → IsEighGoodSample dec w x t y smp)
+    (hgood : 2 ≤ y.k → M.le y.R (M.mul y.ε R₀) = false →
+      IsEighGoodStoredSample M dec u cN w x t y smp)
     {b : Bool} {y' : EighNode F} (hy' : eighChild M N signFuel R₀ β y smp b = some y') :
     (decodeMatrix dec y'.A).IsHermitian ∧ specNorm (decodeMatrix dec y'.A) ≤ dec y'.R := by
   have hk : 2 ≤ y.k := by
     by_contra hk
     simp [eighChild, eighStep, show y.k ≤ 1 by omega] at hy'
   have hint := (le_eq_false_and_le_and_eq_of_eighChild_eq_some hy').2.1
-  obtain ⟨⟨hv, hI⟩, -⟩ := hgood hk hint
+  obtain ⟨_, ⟨⟨hv, hI⟩, -⟩, -⟩ := hgood hk hint
   obtain ⟨hhalf, hr, hrη, hmΩ⟩ := hM.child_numerics_of_isEighNodeBudget hB hk hint
   have hkp := hM.min_toNat_eq_inertiaPos_of_isEighNodeBudget hB hk hint hv hI
   have hA := hB.isHermitian

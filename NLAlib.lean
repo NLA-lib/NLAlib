@@ -21,6 +21,7 @@ public import NLAlib.Eigensolvers.Schur.DenseParameters
 public import NLAlib.Eigensolvers.Schur.EigCertification
 public import NLAlib.Eigensolvers.Schur.EigSolver
 public import NLAlib.Eigensolvers.Schur.Eigenvectors
+public import NLAlib.Eigensolvers.Schur.ElementarySampling
 public import NLAlib.Eigensolvers.Schur.NormEstimate
 public import NLAlib.Eigensolvers.Schur.OriginalInput
 public import NLAlib.Eigensolvers.Schur.Pipeline
@@ -346,6 +347,7 @@ public import NLAlib.Eigensolvers.SpectralBisection.Relative
 public import NLAlib.Eigensolvers.SpectralBisection.RelativeAdaptive
 public import NLAlib.Eigensolvers.SpectralBisection.RelativeAdaptiveAccuracy
 public import NLAlib.Eigensolvers.SpectralBisection.RelativeAdaptiveResources
+public import NLAlib.Eigensolvers.SpectralBisection.RelativeAdaptiveSupport
 public import NLAlib.Eigensolvers.SpectralBisection.RelativeAdaptiveWork
 public import NLAlib.Eigensolvers.SpectralBisection.RelativeAdaptiveZero
 public import NLAlib.Eigensolvers.SpectralBisection.RelativeAutomatic
@@ -1852,6 +1854,8 @@ public import NLAlib.Ops.Profiles.Dense
 public import NLAlib.Ops.Profiles.DenseInteger
 public import NLAlib.Ops.Profiles.DenseWeight
 public import NLAlib.Ops.Profiles.DenseWork
+public import NLAlib.Ops.Profiles.Elementary
+public import NLAlib.Ops.Profiles.ElementaryTape
 public import NLAlib.Ops.Profiles.ExactBlas
 public import NLAlib.Ops.Profiles.ExactLinear
 public import NLAlib.Ops.Profiles.ExactLinearScalar
@@ -1869,6 +1873,7 @@ public import NLAlib.Ops.Profiles.ScalarArithmetic
 public import NLAlib.Ops.Profiles.ScalarIndex
 public import NLAlib.Ops.Profiles.ScalarInteger
 public import NLAlib.Ops.Profiles.ScalarOnly
+public import NLAlib.Ops.Profiles.SignedIndex
 public import NLAlib.Ops.Profiles.Standard
 public import NLAlib.Ops.Profiles.StandardOracles
 public import NLAlib.Ops.Profiles.StdModelCalls

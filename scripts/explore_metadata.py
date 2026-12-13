@@ -47,6 +47,8 @@ def operation_models(path, root, declarations):
         tuple(TopologicalSorter(imports).static_order())
     refs = {dense["signature"], dense["resources"], dense["cost_example"]}
     families = {group for profile in profiles.values() for group in profile["operations"] + profile["queries"]}
+    # The theorem kernel whitelist is validated even without a catalog profile for its signature.
+    families.add(dense["signature"])
     refs.update(families)
     for key, profile in profiles.items():
         if registry.get("schema_version", 1) >= 2:

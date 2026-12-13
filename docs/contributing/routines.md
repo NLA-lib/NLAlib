@@ -330,6 +330,13 @@ hypothesis. An input that no buffer holds (the matrix of a matrix-free solver) i
 
 ### 2.5 The certificate
 
+When a routine imports a library operation model, state its execution and work results using
+the model’s resource definition. For a composition of real operation families, `Family.sum`
+preserves each component’s contracts and prices. Define the composition in `Ops.Profiles`
+so implementations can refer to it directly. For example, `ElementaryTape.resources`
+takes the elementary-function price schedule declared by the model, inherits index prices
+from `ScalarIndex.resources`, and obtains the tape-read price from `ElementaryTape.tapeReads`.
+
 ```lean
 noncomputable abbrev sum2Model (M : Machine ℝ) : AccessModel ScalarOp CmpTst sum2Problem :=
   RoundedScalarBlas.model sum2Problem M

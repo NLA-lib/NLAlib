@@ -160,6 +160,25 @@ theorem AdaptiveStmt.allOps_callsSatisfy (p : Op → Bool) (s : AdaptiveStmt Op 
         apply ih cn last
         simpa [Allowed, released, charge, original_dims, original_args, core] using hm
 
+/-- A structural allowlist gives zero calls at every shape for each excluded primitive,
+for every backend and every successfully returned execution. -/
+theorem AdaptiveProgram.count_eq_zero_of_allOps {r b : ℕ} {p : AdaptiveProgram Op Tst r b}
+    {allows : Op → Bool} (checked : p.body.allOps allows = true)
+    {I : Interp Op Tst K} {R : ResourceModel Op Tst} {formats : Fin b → StorageFormat}
+    {τ : Tape K} {d : Fin r → ℕ} {m : Mem K} {st : State Op Tst K}
+    (ran : p.Executes I R formats τ d m (some st)) {o : Op} (excluded : allows o = false)
+    (ds : List ℕ) : st.cost (.inl (.inl o), ds) = 0 := by
+  obtain ⟨n, hr⟩ := ran
+  unfold AdaptiveProgram.execFor at hr
+  split at hr
+  · obtain ⟨z, rz, ez⟩ := Option.map_eq_some_iff.mp hr
+    obtain ⟨mid, rfl, rfl⟩ := Option.map_eq_some_iff.mp ez
+    have support := p.body.allOps_callsSatisfy allows checked (by simp [St.init]) rz
+    by_contra hn
+    have bad := support o ds (by simpa [Count.original_apply, St.reserveQueries] using hn)
+    simp [excluded] at bad
+  · cases hr
+
 /-- Every original call in a successfully returned adaptive run belongs to a checked group. -/
 theorem StdModel.callsSatisfy_of_adaptive_exec {r b : ℕ} {p : AdaptiveProgram Op Tst r b}
     (groups : StdModel.CallGroups Op) (check : StdModel.checkAdaptiveCalls p groups = true)

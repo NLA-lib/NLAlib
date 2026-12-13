@@ -141,7 +141,7 @@ private theorem nested_word_le {M : Machine ℝ} {u x t w : ℝ} {m : ℕ}
 count bounded by the two input-only logarithmic caps. -/
 theorem parameters_logCaps {M : Machine ℝ} {u δ p : ℝ} {n a b : ℕ}
     (hM : StdModel u id M) (hu : 0 ≤ u) (hn : 2 ≤ n)
-    (hδ : ((2 : ℝ) ^ a)⁻¹ ≤ δ) (hp : ((2 : ℝ) ^ b)⁻¹ ≤ p) (hp1 : p ≤ 1)
+    (hδ : ((2 : ℝ) ^ a)⁻¹ ≤ δ) (hp : ((2 : ℝ) ^ b)⁻¹ ≤ p)
     (prec : (32 * ((n + a + b + 16 : ℕ) : ℝ) + 10) * u ≤ 1 / 64) :
     ∃ w l c, Request.compute M n a b δ p = some w ∧
       w .depth = some l ∧ w .steps = some c ∧
@@ -172,7 +172,7 @@ theorem parameters_logCaps {M : Machine ℝ} {u δ p : ℝ} {n a b : ℕ}
     (by nlinarith)
   let β := thresholdWord M n l ε p v₂
   have βlo : ((2 : ℝ) ^ (16 * m))⁻¹ ≤ β := (thresholdFuel_lower n a b).trans
-    (thresholdWord_lower hM u4 (by omega) l6 lhi v₂lo v₂hi hδ hp hp1)
+    (thresholdWord_lower hM u4 (by omega) l6 lhi v₂lo v₂hi hδ hp)
   obtain ⟨v₃, r₃, v₃lo, v₃hi⟩ := shift_log_capacity hM hu l0 lhi hp (by nlinarith)
   obtain ⟨t, w, r₄, r₅, -, wlo, whi⟩ := nested_log_capacity hM hu
     (show n ≤ m by dsimp [m]; omega) mp βlo prec
@@ -192,13 +192,13 @@ theorem parameters_logCaps {M : Machine ℝ} {u δ p : ℝ} {n a b : ℕ}
 /-- The index conversions used by a successful run satisfy the logarithmic input bounds. -/
 theorem index_logCaps_of_compute {M : Machine ℝ} {u δ p l c : ℝ} {n a b : ℕ}
     {w : Request.Words} (hM : StdModel u id M) (hu : 0 ≤ u) (hn : 2 ≤ n)
-    (hδ : ((2 : ℝ) ^ a)⁻¹ ≤ δ) (hp : ((2 : ℝ) ^ b)⁻¹ ≤ p) (hp1 : p ≤ 1)
+    (hδ : ((2 : ℝ) ^ a)⁻¹ ≤ δ) (hp : ((2 : ℝ) ^ b)⁻¹ ≤ p)
     (prec : (32 * ((n + a + b + 16 : ℕ) : ℝ) + 10) * u ≤ 1 / 64)
     (run : Request.compute M n a b δ p = some w) (depth : w .depth = some l)
     (steps : w .steps = some c) :
     ⌊l⌋₊ ≤ requestDepthCap n a ∧ ⌊c⌋₊ ≤ requestStepCap n a b := by
   obtain ⟨w', l', c', hw, hl, hc, boundL, boundC⟩ :=
-    parameters_logCaps hM hu hn hδ hp hp1 prec
+    parameters_logCaps hM hu hn hδ hp prec
   obtain rfl := Option.some.inj (hw.symm.trans run)
   obtain rfl := Option.some.inj (hl.symm.trans depth)
   obtain rfl := Option.some.inj (hc.symm.trans steps)

@@ -89,9 +89,10 @@ noncomputable def denseFactors (cost : Standard.Costing) (vw vs : LevelTwoOp →
     (w s : ProductOp → List ℕ → ℕ) (v t : FactorOp → List ℕ → ℕ) :=
   (dense cost vw vs w s).sum (factorizations v t)
 
-/-- Exact spectral oracles extend dense products independently of direct factorizations. -/
+/-- Exact spectral oracles extend dense products and direct factorizations. -/
 noncomputable def denseSpectral (cost : Standard.Costing) (vw vs : LevelTwoOp → List ℕ → ℕ)
-    (w s : ProductOp → List ℕ → ℕ) (v t : SpectralOp → List ℕ → ℕ) :=
-  (dense cost vw vs w s).sum (spectral v t)
+    (w s : ProductOp → List ℕ → ℕ) (fw fs : FactorOp → List ℕ → ℕ)
+    (v t : SpectralOp → List ℕ → ℕ) :=
+  (denseFactors cost vw vs w s fw fs).sum (spectral v t)
 
 end NLAlib.Ops.RealKernels

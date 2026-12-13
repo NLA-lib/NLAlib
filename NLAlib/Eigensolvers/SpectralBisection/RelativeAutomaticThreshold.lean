@@ -57,13 +57,14 @@ noncomputable def thresholdWord (M : Machine ℝ) (n : ℕ) (l ε p v : ℝ) : �
     (thresholdDen M n l v))
 
 private theorem below_sqrt {M : Machine ℝ} {u x : ℝ} {k : ℕ} (hM : StdModel u id M)
-    (hu : u ≤ 1 / 4) (h : Below k x) : Below (k + 1) (M.sqrt x) := by
+    (hu : u ≤ 1 / 4) (h : Below k x) : Below ((k+1)/2 + 1) (M.sqrt x) := by
   have r := relative_interval (x := √x) (z := M.sqrt x)
     (by simpa only [id_eq, abs_of_nonneg (Real.sqrt_nonneg _)] using hM.sqrt x h.1)
     (Real.sqrt_nonneg _) hu
-  have one : (1 : ℝ) ≤ 2 ^ k := one_le_pow₀ one_le_two
-  have hroot : √x ≤ 2 ^ k := (Real.sqrt_le_iff.mpr ⟨by positivity,
-    by nlinarith [h.2, mul_nonneg (sub_nonneg.mpr one) (by positivity : 0 ≤ (2 : ℝ) ^ k)]⟩)
+  have exponent : k ≤ (k+1)/2 * 2 := by omega
+  have sq := pow_le_pow_right₀ (by norm_num : (1:ℝ) ≤ 2) exponent
+  rw [pow_mul] at sq
+  have hroot := Real.sqrt_le_iff.mpr ⟨by positivity, h.2.trans sq⟩
   exact ⟨le_trans (by positivity) r.1, by rw [pow_succ]; linarith [r.2]⟩
 
 private theorem below_add {M : Machine ℝ} {u x y : ℝ} {i j : ℕ} (hM : StdModel u id M)
@@ -78,13 +79,13 @@ private theorem below_add {M : Machine ℝ} {u x y : ℝ} {i j : ℕ} (hM : StdM
 def orderBits (n a b : ℕ) : ℕ := Nat.clog 2 (2*n + a + b + 64)
 
 /-- A lower bound of two to the negative of this exponent suffices for the stored threshold. -/
-def thresholdBits (n a b : ℕ) : ℕ := a + b + 8 * orderBits n a b + 64
+def thresholdBits (n a b : ℕ) : ℕ := a + (b+1)/2 + 6 * orderBits n a b + 60
 
 /-- The threshold denominator is polynomial in the order and the two request bit counts. -/
 theorem thresholdDen_below {M : Machine ℝ} {u l v : ℝ} {n a b : ℕ}
     (hM : StdModel u id M) (hu : u ≤ 1 / 4) (hl : 6 ≤ l) (hl' : l ≤ (n : ℝ) + a + 33)
     (hv : 1 ≤ v) (hv' : v ≤ 2 * (n : ℝ) + b + 18) :
-    Below (7 * orderBits n a b + 35) (thresholdDen M n l v) := by
+    Below (5 * orderBits n a b + 31) (thresholdDen M n l v) := by
   let q : ℕ := orderBits n a b
   have env : (2:ℝ)*n+a+b+64 ≤ 2^q := by
     exact_mod_cast Nat.le_pow_clog (by decide : 1 < 2) (2*n+a+b+64)
@@ -124,7 +125,7 @@ theorem thresholdDen_below {M : Machine ℝ} {u l v : ℝ} {n a b : ℕ}
   have den := below_mul hM hu (below_mul hM hu (below_mul hM hu
     (below_mul hM hu C52 (below_mul hM hu L L)) Z) dim) S
   refine ⟨den.1, den.2.trans (pow_le_pow_right₀ one_le_two ?_)⟩
-  change _ ≤ 7*q+35
+  change _ ≤ 5*q+31
   omega
 
 private theorem rounded_pos {u x y : ℝ} (h : |y - x| ≤ u * |x|) (hx : 0 < x) (hu : u ≤ 1 / 4) :
@@ -177,7 +178,7 @@ theorem toleranceWord_lower {M : Machine ℝ} {u δ : ℝ} {a n e : ℕ} (hM : S
 theorem thresholdWord_lower {M : Machine ℝ} {u l v δ p : ℝ} {n a b : ℕ}
     (hM : StdModel u id M) (hu : u ≤ 1 / 4) (hn : 0 < n)
     (hl : 6 ≤ l) (hl' : l ≤ (n : ℝ) + a + 33) (hv : 1 ≤ v) (hv' : v ≤ 2 * (n : ℝ) + b + 18)
-    (hδ : ((2 : ℝ) ^ a)⁻¹ ≤ δ) (hp : ((2 : ℝ) ^ b)⁻¹ ≤ p) (hp' : p ≤ 1) :
+    (hδ : ((2 : ℝ) ^ a)⁻¹ ≤ δ) (hp : ((2 : ℝ) ^ b)⁻¹ ≤ p) :
     ((2 : ℝ) ^ (thresholdBits n a b))⁻¹ ≤ thresholdWord M n l (toleranceWord M n δ) p v := by
   let ε := toleranceWord M n δ
   let D := thresholdDen M n l v
@@ -185,7 +186,7 @@ theorem thresholdWord_lower {M : Machine ℝ} {u l v δ p : ℝ} {n a b : ℕ}
   have e0 : 0 < ε := (toleranceWord_bounds hM hu hδ).1
   have p0 : 0 < p := lt_of_lt_of_le (by positivity) hp
   have D0 : 0 < D := thresholdDen_pos hM hu hn hl (by linarith)
-  have DH : D ≤ (2 : ℝ) ^ (7 * orderBits n a b + 35) := (thresholdDen_below hM hu hl hl' hv hv').2
+  have DH : D ≤ (2 : ℝ) ^ (5 * orderBits n a b + 31) := (thresholdDen_below hM hu hl hl' hv hv').2
   have C := lit_interval hM hu (3 / 4) (by norm_num)
   have one := lit_interval hM hu 1 (by norm_num)
   norm_num at C one
@@ -199,20 +200,25 @@ theorem thresholdWord_lower {M : Machine ℝ} {u l v δ p : ℝ} {n a b : ℕ}
   have S := (relative_interval (x := √p) (z := M.sqrt p)
     (by simpa only [id_eq, abs_of_nonneg (Real.sqrt_nonneg _)] using hM.sqrt p p0.le)
     (Real.sqrt_nonneg _) hu).1
-  have ps : p ≤ √p := by nlinarith [Real.sq_sqrt p0.le, Real.sqrt_nonneg p]
-  have s' : p / 2 ≤ M.sqrt p := by linarith
+  have expBound : b ≤ (b+1)/2 * 2 := by omega
+  have shift := inv_anti₀ (by positivity : 0 < (2:ℝ)^b)
+    (pow_le_pow_right₀ one_le_two expBound)
+  rw [pow_mul, ← inv_pow] at shift
+  have root : ((2:ℝ)^((b+1)/2))⁻¹ ≤ √p :=
+    (Real.le_sqrt (by positivity) p0.le).mpr (shift.trans hp)
+  have rp := Real.sqrt_pos.mpr p0
   let num := M.mul (M.mul (M.mul d d) ε) (M.sqrt p)
   have nd := (relative_interval (rel_mul hM (M.mul (M.mul d d) ε) (M.sqrt p))
     (mul_nonneg (by linarith) (by linarith)) hu).1
-  have n' : ε * p / 16 ≤ num := by
+  have n' : ε * √p / 16 ≤ num := by
     dsimp [num]
-    nlinarith [mul_le_mul d3' s' (by positivity) (by linarith)]
+    nlinarith [mul_le_mul d3' S (by positivity) (by linarith)]
   have n0 : 0 < num := lt_of_lt_of_le (by positivity) n'
   have r := (relative_interval (rel_div hM num D D0.ne') (div_nonneg n0.le D0.le) hu).1
   have rr : 0 ≤ M.div num D := le_trans (by positivity) r
   have β := (relative_interval (rel_mul hM (M.lit (3 / 4)) (M.div num D))
     (mul_nonneg (by linarith) rr) hu).1
-  have β' : ε * p / (256 * D) ≤ thresholdWord M n l ε p v := by
+  have β' : ε * √p / (256 * D) ≤ thresholdWord M n l ε p v := by
     change _ ≤ M.mul (M.lit (3 / 4)) (M.div num D)
     have R : num / D ≤ 2 * M.div num D := by linarith
     have R' := (div_le_iff₀ D0).mp R
@@ -225,9 +231,9 @@ theorem thresholdWord_lower {M : Machine ℝ} {u l v δ p : ℝ} {n a b : ℕ}
   have order : n+1 ≤ 2^(orderBits n a b) :=
     le_trans (by omega : n+1 ≤ 2*n+a+b+64) (Nat.le_pow_clog (by decide) _)
   have e := toleranceWord_lower hM hu hδ order
-  apply le_trans _ (mul_le_mul e hp (by positivity) e0.le)
+  apply le_trans _ (mul_le_mul e root (by positivity) e0.le)
   calc
-    _ ≤ ((2 : ℝ) ^ (thresholdBits n a b))⁻¹ * (256 * (2 : ℝ) ^ (7 * orderBits n a b + 35)) := by
+    _ ≤ ((2 : ℝ) ^ (thresholdBits n a b))⁻¹ * (256 * (2 : ℝ) ^ (5 * orderBits n a b + 31)) := by
       gcongr
     _ ≤ _ := by
       rw [← mul_inv, ← pow_add, inv_mul_eq_div, inv_eq_one_div,

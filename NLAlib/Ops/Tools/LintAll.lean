@@ -38,6 +38,7 @@ public import NLAlib.Ops.Logic.ViewBlock
 public import NLAlib.Ops.Profiles.SampledBinary
 public import NLAlib.Ops.Profiles.ScalarArithmetic
 public import NLAlib.Ops.Profiles.ScalarIndex
+public import NLAlib.Ops.Profiles.SignedIndex
 public import NLAlib.Ops.RoutineFramed
 public import NLAlib.Ops.Catalog.GuardedScalar
 public import NLAlib.Ops.Blas.BlockCopy
@@ -172,6 +173,7 @@ public import NLAlib.Ops.Profiles.RCLikeScalar
 public import NLAlib.Ops.Profiles.StoredCOO
 public import NLAlib.Ops.Profiles.StoredDense
 public import NLAlib.Ops.Profiles.ContextLinear
+public import NLAlib.Ops.Profiles.Elementary
 public import NLAlib.Ops.Profiles.ExactBlas
 public import NLAlib.Ops.Profiles.RealStar
 public import NLAlib.Ops.Profiles.ScalarInteger

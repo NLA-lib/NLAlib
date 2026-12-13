@@ -150,7 +150,7 @@ theorem parameters {M : Machine ℝ} {u δ p : ℝ} {n a b : ℕ}
     (by nlinarith)
   let β := thresholdWord M n l ε p v₂
   have hlo : ((2 : ℝ) ^ (thresholdBits n a b))⁻¹ ≤ β :=
-    thresholdWord_lower hM quarter (by omega) hl hl' v₂lo v₂hi hδ hp hp1
+    thresholdWord_lower hM quarter (by omega) hl hl' v₂lo v₂hi hδ hp
   have hhi : β ≤ signThresholdBound n ⌊l⌋₊ ε p :=
     thresholdWord_upper (fuel := fuel) hM hu tight (by dsimp [fuel]; push_cast; nlinarith)
       (by omega) hl0 hd he0 hp0 hp1 rv₂

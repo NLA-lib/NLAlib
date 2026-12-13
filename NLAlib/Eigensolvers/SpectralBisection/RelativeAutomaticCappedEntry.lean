@@ -46,7 +46,7 @@ theorem firstEntry_capped {u : ℝ} (F : Arithmetic u) {I : Interp DenseOp Scala
     Request.schedule_writes hS hC hL run rad he hb hl hc len hδ' hp' hpar hlim
   obtain ⟨frame, B, length, mat, par⟩ := firstEntry_inputs hS hC hQ A writes fits hit
   obtain ⟨ld, cs⟩ :=
-    index_logCaps_of_compute F.accurate F.nonnegative hn hδ hp hp1 prec run hl hc
+    index_logCaps_of_compute F.accurate F.nonnegative hn hδ hp prec run hl hc
   exact ⟨_, _, B.map (fun z => (z.re, z.im)), ε, β, frame, ld, cs,
     by simp [Mem.Live, length], mat, par⟩
 

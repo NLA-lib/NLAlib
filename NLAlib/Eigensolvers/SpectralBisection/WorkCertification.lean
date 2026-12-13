@@ -58,6 +58,7 @@ noncomputable def matrixWorkBisectionAlgorithm
   rcases Dense.laws_functionalModel M dec (EntryCodec.pair K) mm qr
     (Dense.resources matrixWork matrixWorkspace) d x I hI with
     ⟨hS, hL, hMM, hQR, hSample, hC, hQ⟩
+  let _ : Sign.HasCachedSquare mm I := Sign.HasCachedSquare.ofMul (hI.1 (.matrix .hermitianSquare))
   have hKernel := bisectionProgram_kernelWeight_le_of_exec M dec mm qr
     hS hL hC hMM hQR hQ hSample d x (hLit d hd) T hT hadd
     (Dense.resources matrixWork matrixWorkspace) hr

@@ -378,9 +378,9 @@ theorem exists_hasOrthonormalCols_rotateTo {η : ℝ} (hη : 0 ≤ η) (hnη : n
 /-- **One-sided chain, right multiplications**: if $\mathbf{X}_{j+1}$ is within
 $e_j$ of $\mathbf{X}_j\mathbf{U}_j$ for unitaries $\mathbf{U}_j$, then $\mathbf{X}_k$ is within
 $\sum_j e_j$ of $\mathbf{X}_0\mathbf{P}_k$, $\mathbf{P}_k = \mathbf{U}_0\cdots\mathbf{U}_{k-1}$. -/
-theorem specNorm_sub_mul_le_sum {m : Type*} [Fintype m] [DecidableEq m]
+theorem specNorm_sub_mul_le_sum {m r : Type*} [Fintype r] [Fintype m] [DecidableEq m]
     {U P : ℕ → Matrix m m ℂ} (hU : ∀ j, HasOrthonormalCols (U j)) (hP0 : P 0 = 1)
-    (hP : ∀ j, P (j + 1) = P j * U j) (X : ℕ → Matrix m m ℂ) (k : ℕ) :
+    (hP : ∀ j, P (j + 1) = P j * U j) (X : ℕ → Matrix r m ℂ) (k : ℕ) :
     specNorm (X k - X 0 * P k) ≤
       ∑ j ∈ Finset.range k, specNorm (X (j + 1) - X j * U j) := by
   induction k with
@@ -396,9 +396,9 @@ theorem specNorm_sub_mul_le_sum {m : Type*} [Fintype m] [DecidableEq m]
 
 /-- **One-sided chain, left multiplications**: the mirror of `NLAlib.specNorm_sub_mul_le_sum`,
 with $\mathbf{P}_{j+1} = \mathbf{U}_j\mathbf{P}_j$. -/
-theorem specNorm_sub_mul_left_le_sum {m : Type*} [Fintype m] [DecidableEq m]
+theorem specNorm_sub_mul_left_le_sum {m r : Type*} [Fintype r] [Fintype m] [DecidableEq m]
     {U P : ℕ → Matrix m m ℂ} (hU : ∀ j, HasOrthonormalCols (U j)ᴴ) (hP0 : P 0 = 1)
-    (hP : ∀ j, P (j + 1) = U j * P j) (X : ℕ → Matrix m m ℂ) (k : ℕ) :
+    (hP : ∀ j, P (j + 1) = U j * P j) (X : ℕ → Matrix m r ℂ) (k : ℕ) :
     specNorm (X k - P k * X 0) ≤
       ∑ j ∈ Finset.range k, specNorm (X (j + 1) - U j * X j) := by
   induction k with
@@ -413,5 +413,30 @@ theorem specNorm_sub_mul_left_le_sum {m : Type*} [Fintype m] [DecidableEq m]
     rw [Matrix.conjTranspose_conjTranspose] at hUk
     rw [hUk.specNorm_mul_left]
     linarith
+
+/-- A single unitary witnesses the backward errors in both factors of rectangular Givens
+QR. Each local row error includes writing zero at the eliminated position. Each column
+error is measured against the adjoint of the same exact rotation. -/
+theorem exists_qr_unitary_of_rotation_errors {m r : Type*} [Fintype m] [DecidableEq m]
+    [Fintype r] (G P Q : ℕ → Matrix m m ℂ) (R : ℕ → Matrix m r ℂ)
+    (hG : ∀ j, HasOrthonormalCols (G j)) (hp : P 0 = 1)
+    (next : ∀ j, P (j + 1) = G j * P j) (init : Q 0 = 1) (k : ℕ) :
+    ∃ V : Matrix m m ℂ, HasOrthonormalCols V ∧
+      specNorm (V - Q k) ≤ ∑ j ∈ Finset.range k, specNorm (Q (j + 1) - Q j * (G j)ᴴ) ∧
+      specNorm (R 0 - V * R k) ≤ ∑ j ∈ Finset.range k, specNorm (R (j + 1) - G j * R j) := by
+  have unit : ∀ j, HasOrthonormalCols (P j) := by
+    intro j
+    induction j with
+    | zero => simp [hp, HasOrthonormalCols]
+    | succ j ih => rw [next]; exact (hG j).mul ih
+  have adj : ∀ j, HasOrthonormalCols (G j)ᴴ := fun j => (hG j).conjTranspose
+  refine ⟨(P k)ᴴ, (unit k).conjTranspose, ?_, ?_⟩
+  · have h := specNorm_sub_mul_le_sum (P := fun j => (P j)ᴴ) adj (by simp [hp])
+      (fun j => by simp [next, Matrix.conjTranspose_mul]) Q k
+    rwa [init, Matrix.one_mul, specNorm_sub_comm] at h
+  · have eq : R 0 - (P k)ᴴ * R k = (P k)ᴴ * (P k * R 0 - R k) := by
+      rw [Matrix.mul_sub, ← Matrix.mul_assoc, (unit k).conjTranspose_mul_self, Matrix.one_mul]
+    rw [eq, (unit k).conjTranspose.specNorm_mul_left, specNorm_sub_comm]
+    exact specNorm_sub_mul_left_le_sum adj hp next R k
 
 end NLAlib

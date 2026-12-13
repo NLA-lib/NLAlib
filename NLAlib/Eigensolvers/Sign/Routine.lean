@@ -61,9 +61,12 @@ premise. -/
 theorem signRoutine_meets {M : Machine K} (dec : K → ℝ) (mm : MatMulMap (K × K))
     (qr : QRMap (K × K)) (unif : K → Su → K) (normal : Sg → K × K) {I : Interp Op Tst K}
     (hS : IsScalar M I) (hC : IsCmp dec I)
-    (hMM : IsMatrixMul (EntryCodec.pair K) mm I) (hIndex : IsDimensionCast M I)
+    (hMM : IsMatrixMul (EntryCodec.pair K) mm I) {gram : GramKernel Op Tst}
+    (hG : CachedSquareContract (M.toFloatMachine dec mm qr unif normal) I gram)
+    (hIndex : IsDimensionCast M I)
     (h01 : dec (M.lit 0) ≠ dec (M.lit 1)) :
-    (signRoutine (Op := Op) (Tst := Tst) (Has.inj MatrixOp.mul)).Meets I
+    (signRoutine (Op := Op) (Tst := Tst)
+      gram (Has.inj MatrixOp.mul)).Meets I
       (signSpec M dec mm qr unif normal) := by
   routine_intro [n, cap] (a, par, x) reads (aw, pw)
   have hlen' : aw.length = n * n * (EntryCodec.pair K).width := by
@@ -82,7 +85,8 @@ theorem signRoutine_meets {M : Machine K} (dec : K → ℝ) (mm : MatMulMap (K �
     simpa using hblocks.2.1
   have hxa := hxs.1.symm
   have hxp := hxs.2.symm
-  have hw : Writes .total I τ (program (Has.inj MatrixOp.mul))
+  have hw : Writes .total I τ (program
+      gram (Has.inj MatrixOp.mul))
       (Env.frame [n, cap] [a, par, x]) (Store.inBlock x.1 x.2 (2 * (n * n)))
       (fun m' => m'.pos = m.pos ∧ m'.store.readBlock x.1 x.2 (2 * (n * n)) =
         some ((EntryCodec.pair K).packFinMatrix
@@ -101,7 +105,7 @@ theorem signRoutine_meets {M : Machine K} (dec : K → ℝ) (mm : MatMulMap (K �
     have hv : store.len (m.store.length + 2) = 2 * (n * n) := by
       simpa using hlens 2 (by simp)
     refine (writes_frame rfl rfl ?_ (initialized_writes (dec := dec) (mm := mm) (qr := qr)
-      (unif := unif) (normal := normal) hS hC hMM hIndex A (vec pw 0) (vec pw 1) h01
+      (unif := unif) (normal := normal) hS hC hMM hG hIndex A (vec pw 0) (vec pw 1) h01
       (by room) (by disjoint) ?_ (by kept) (by kept) (by room) (by room) (by room)
       (by room))).mono (by fp_sub) (fun _ _ h => h)
     · room

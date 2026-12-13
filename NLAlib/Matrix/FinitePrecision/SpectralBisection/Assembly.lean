@@ -153,7 +153,7 @@ private theorem specNorm_one_sub_mul_conjTranspose_le {n : Type*} [Fintype n]
     abel
 
 /-- (A) The diagonal of an approximate diagonalization is bounded by the norm. -/
-private theorem abs_le_specNorm_mul_diagonal_mul_div {n : Type*} [Fintype n]
+theorem abs_le_specNorm_mul_diagonal_mul_div {n : Type*} [Fintype n]
     [DecidableEq n] {U : Matrix n n ℂ} {d : n → ℝ} {κ : ℝ} (hκ1 : κ < 1)
     (hU : (1 - κ) ^ 2 • (1 : Matrix n n ℂ) ≤ Uᴴ * U) (i : n) :
     |d i| ≤ specNorm (U * Matrix.diagonal (fun j => (d j : ℂ)) * Uᴴ) / (1 - κ) ^ 2 := by

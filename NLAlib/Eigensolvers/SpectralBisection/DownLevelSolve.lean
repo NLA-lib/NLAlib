@@ -50,6 +50,7 @@ local notation "scanRegion" => (Fp.loopPrefix
 The geometry premise describes arbitrary fresh storage, independently of all numeric words.
 A fragment of `NLAlib.SpectralBisection.bisectionRoutine`. -/
 theorem downLevel_writes (hS : IsScalar M I) (hL : DimensionLiterals M I) (hC : IsCmp dec I)
+    [Sign.HasCachedSquare mm I]
     (hMM : IsMatrixMul (EntryCodec.pair K) mm I) (hQR : IsMatrixQR (EntryCodec.pair K) qr I)
     (hQ : IndexQueries dec I) (hSample : IsSample I)
     (hexact : IsExactNatLit dec M (max n 4))

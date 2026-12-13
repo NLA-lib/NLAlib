@@ -1,3 +1,4 @@
+import NLAlibTools.BinaryBisectionSmoke
 import NLAlibTools.Blas.GemmAccuracy
 import NLAlibTools.Blas.GemmBound
 import NLAlibTools.Blas.GemmExecution
@@ -99,6 +100,7 @@ import NLAlibTools.Fortran.TrsmFactorSolve
 import NLAlibTools.Fortran.TrsmMemory
 import NLAlibTools.Fortran.TrsmRoundedExample
 import NLAlibTools.Fortran.TrsmRoundedRun
+import NLAlibTools.GramOpsSmoke
 import NLAlibTools.IntegerPivotSmoke
 import NLAlibTools.LDLOpsSmoke
 import NLAlibTools.LDLSolveOpsSmoke

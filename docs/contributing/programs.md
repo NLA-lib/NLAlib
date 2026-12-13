@@ -56,6 +56,30 @@ numerical hypothesis. Cite the contract the result actually requires, together w
 prices and workspace. A certificate can name the model directly as `Algorithm M S`. For a
 conditional execution theorem, give its signature and success or acceptance hypotheses.
 
+Name a library-defined model by its Lean declaration, such as `ScalarIndex.model`. A work
+theorem that needs only its prices and formats can name `ScalarIndex.resources` directly in
+both execution and work. State any numerical assumptions on the selected machine separately.
+When a theorem leaves prices or kernels as arguments, identify those arguments and the named
+model supplying the other operations and charges.
+
+Put reusable scalar routines built from these primitives in `Ops/Scalar`, beside `Ops/Blas`.
+A power, logarithm, or other scalar routine implemented there is counted through its executed
+instructions. State any exactness or range assumptions needed to replace a supplied primitive.
+
+For a program described as using standard scalar arithmetic, state the numerical hypothesis
+`StdModel u dec M` and verify the linked tree with `StdModel.checkCalls program groups = true`.
+Use `#lint_std_calls program using groups` for the same check during development. The groups
+identify existing catalog embeddings, including any tape or index instructions. The check
+rejects a surviving caller-supplied kernel or elementary parameter operation. Give comparison,
+index-query and tape contracts separately.
+
+Define independent scalar operation families once and publish named profiles for common
+combinations. `ScalarArithmetic.Family.sum` preserves each family's word functions and
+per-call prices. The four-operation, binary and elementary profiles use the same word
+format and exact comparisons. A routine should use the smallest signature that contains
+its calls. State any index or sampling interface separately. A stored input is already
+a word of that format. Charge conversion only if the program executes a conversion.
+
 A restriction or composition of existing contracts keeps their established meanings. To claim
 a custom result under a preferred model, provide the implementation or proof relating their
 contracts, with the resource bounds claimed. When extending the preferred dense list, specify
@@ -73,6 +97,22 @@ only by a contract proved for it; shifted partial overlap must not inherit that 
 BLAS reductions require their output apart from inputs, while supported maps permit either
 exact aliasing or separation. Stored matrix operators make the actual data operand explicit;
 dense and coordinate representations require their own packing and validity conditions.
+
+### Reporting the cost of a routine
+
+Use the following order in a cost theorem's documentation and its Explorer Main theorem. Keep the program, model, parameter choices and execution scope fixed across the rows.
+
+1. **Model.** Identify the operation signature, data access (stored or oracle), active link table, arithmetic contracts, and resource weights. These are independent choices. For example, the same BLAS signature supports exact and rounded arithmetic. State the scope of the bound (every run, successful returns, expectation or a stated probability). Identify a static manifest as an upper budget for execution.
+2. **Call counts.** For each surviving abstract kernel or oracle give its name, full operand dimensions and multiplicity. Use equality for an exact count and an inequality for a bound. At a fixed shape $s$, write “at most $N$ calls at $s$.” For varying shapes define $N_K(s)$ as the number of calls to kernel $K$ at shape $s$. A level, node or loop index may describe these multiplicities when the shape sequence depends on the input or tape. Give the local count and the proved constraint on the sizes. Report the distribution symbolically when only a bound is available.
+3. **Work.** Price one call at $s$ by $w_K(s)$ in named units. Its whole-run contribution is $\sum_s N_K(s)w_K(s)$. Give the bound on this sum, with its assumptions. A certified fixed-shape bound simplifies to $N w_K(s)$. An unpriced kernel stays in calls. If several kernels have independent prices, keep them symbolic or report the count vector. A bound on the largest shape alone supports the coarser count-times-maximum bound when the price is monotone.
+4. **Hierarchy.** For a matvec oracle, report the number of calls plus the work outside the oracle. Count distinct access operations separately and state the prices assumed by the other-work bound. Under Algorithm, nest operation guarantees by the same families and primitives as the cost breakdown. Give their actual model contracts, including domains, inequalities and exact cases. Define schedule parameters and machine restrictions in the theorem hypotheses before its conclusion. State a derived driver guarantee as a separate corollary. A weighted table starts with total work. Define each symbolic price where its primitive cost is expanded. Its children partition the charged events into surviving kernels/oracles (one row per operation) and the instructions executed outside them. Expand the latter into arithmetic, data movement/indexing, draws/queries and control where distinguished by the certificate. A linked routine contributes its internal events at their actual prices. Its former call count can explain the algorithm but carries no second charge. A proof giving only an aggregate gets one scoped aggregate. Individual upper bounds inherited from it overlap and must be identified as such. Keep call counts, source instructions, sequential span and peak workspace in their own units.
+5. **Flops.** Use “real flops” only for a stated real-arithmetic convention backed by a counted implementation or an explicit kernel flop price. In the Explorer convention a real addition, subtraction, multiplication or division counts as one flop. A real fused multiply-add counts as two flops and one FMA instruction. Report square roots, other special functions and sign changes by name in separate counts. Expand complex arithmetic using the actual implementation. Give separate subtotals by precision for mixed arithmetic. If a source uses another convention, label that count and state the conversion before combining it with an Explorer subtotal. A hypothetical backend price gives a conditional estimate. Word copies, queries, samples, index operations and control retain their own charges. Report a flop subtotal alongside those resources unless the entire claimed quantity is measured in flops.
+
+Write the unit beside every term of a cost bound. When matvec and vector primitives survive, report their call counts separately and give the remaining scalar and control instructions. One active ordinary CG round uses one matvec and seven vector calls (two dot products, three AXPYs and two copies). Include initialization in the whole-run bounds. When a kernel has a declared flop bound, write its price with units, for example $T_{\mathrm{MM}}(n)$ flops per matrix product.
+
+**Fixed-size example.** Guarded Lanczos with cap $k$ has at most $2k$ AXPY calls on vectors of length $n$. Their contribution at price $w_{\mathrm{axpy}}(n)$ is at most $2k w_{\mathrm{axpy}}(n)$. Under a concrete real implementation with one multiply and one add per entry at one flop each, that component costs at most $4kn$ real flops. The scalar-linked model counts the resulting additions and multiplications in its arithmetic rows. [Lanczos budget](../../NLAlib/Krylov/Lanczos/Cost.lean)
+
+**Variable-size example.** In Shah's bisection, let $b_{h,j}$ count order-$j$ nodes at depth $h$ that take the two-child split. Each makes two full QR calls on $j\times j$ matrices. The count at order $j$ is $2\sum_{h=0}^L b_{h,j}$. The disjoint slots give $\sum_j j b_{h,j}\le n$. If one QR costs at most $T(j)$ with $T$ monotone and superadditive, the QR work is at most $2\sum_{h,j} b_{h,j} T(j)\le 2(L+1)T(n)$. The last expression measures work. Preserve the call distribution when specializing the price. [Node program](../../NLAlib/Eigensolvers/SpectralBisection/NodeWork.lean) and [level bound](../../NLAlib/Eigensolvers/SpectralBisection/SlotWork.lean)
 
 ## Proving programs as mathematics
 

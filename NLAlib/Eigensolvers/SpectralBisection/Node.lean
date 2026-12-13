@@ -15,9 +15,9 @@ public import NLAlib.Ops.Catalog.Matrix
 # Spectral bisection node programs
 
 Deflation and compression are ordinary subprograms, expanded by frames into scalar operations
-and multiplication/QR calls. Node sizes and split metadata are stored by dimension-literal
-operations and read by bounded index queries. Samples are visible stored inputs drawn by the
-level traversal. No primitive computes a bisection node or supplies its numerical conclusion.
+and calls for multiplication, Hermitian squares and QR. Dimension literals store node sizes
+and split metadata. Bounded index queries read them. The level traversal draws the samples.
+No primitive computes a bisection node or supplies its numerical conclusion.
 
 The constants buffer contains one, two, one half, negative one and square root of one half,
 in that order. They are computed by the outer program. Matrix arenas use word offset
@@ -130,7 +130,8 @@ def signParameters : Stmt Op Tst := ops% [d] (Lv, par, two) → (sp) {
 /-- Construct both rounded spectral projectors from the actual capped sign iteration.
 The supplied B and T scratch buffers retain the same ownership and operation order as the node. -/
 def nodeProjectors : Stmt Op Tst := ops% [k, F] (W, sp, c) → (B, T, Pp, Pm) {
-  run (Sign.signRoutine (Has.inj MatrixOp.mul)) [k, F] (W, sp, B);
+  run (Sign.signRoutine
+      Sign.cachedSquare (Has.inj MatrixOp.mul)) [k, F] (W, sp, B);
   run Hermitian.shift [k] (B, c[3], T);
   run Hermitian.scale [k] (T, c[1], Pp);
   run Hermitian.shiftNegate [k] (B, c, T);

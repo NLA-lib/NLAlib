@@ -33,7 +33,9 @@ variable {K Op Tst Su Sg : Type} [Inhabited K] [Has ScalarOp Op] [Has MatrixOp O
 /-- Execute the initial test and the capped iteration on the same actual matrix.
 A fragment of `NLAlib.Sign.signRoutine`. -/
 theorem start_writes {I : Interp Op Tst K} (hS : IsScalar M I) (hC : IsCmp dec I)
-    (hMM : IsMatrixMul (EntryCodec.pair K) mm I) {τ : Tape K} {n cap : ℕ}
+    (hMM : IsMatrixMul (EntryCodec.pair K) mm I) {gram : GramKernel Op Tst}
+    (hG : CachedSquareContract (M.toFloatMachine dec mm qr unif normal) I gram)
+    {τ : Tape K} {n cap : ℕ}
     (B : Matrix (Fin n) (Fin n) (K × K)) (η : K) {x w v t : ℕ × ℕ} {m : Mem K}
     (h01 : dec (M.lit 0) ≠ dec (M.lit 1)) (hl : m.Live [x, w, v, t])
     (hAP : Fp.Apart [x, w, v, t] [2 * (n * n), 2 * (n * n), 2 * (n * n), 5])
@@ -45,7 +47,7 @@ theorem start_writes {I : Interp Op Tst K} (hS : IsScalar M I) (hC : IsCmp dec I
     (hx : x.2 + 2 * (n * n) ≤ m.store.len x.1)
     (hw : w.2 + 2 * (n * n) ≤ m.store.len w.1)
     (hv : v.2 + 2 * (n * n) ≤ m.store.len v.1) (ht : t.2 + 5 ≤ m.store.len t.1) :
-    Writes .total I τ (start (Has.inj MatrixOp.mul))
+    Writes .total I τ (start gram (Has.inj MatrixOp.mul))
       (Env.frame [n, cap] [x, w, v, t, x, w, v, t]) (loopFootprint n x w v t)
       (fun μ => μ.pos = m.pos ∧ μ.store.readBlock x.1 x.2 (2 * (n * n)) =
         some ((EntryCodec.pair K).packFinMatrix
@@ -58,7 +60,7 @@ theorem start_writes {I : Interp Op Tst K} (hS : IsScalar M I) (hC : IsCmp dec I
   have hlTest : m.Live [x, (t.1, t.2 + 3), (t.1, t.2 + 4), t, w, v, (t.1, t.2 + 1)] := by
     simpa [Mem.Live, and_assoc, and_left_comm, and_comm] using hl
   have htest := test_writes (dec := dec) (mm := mm) (qr := qr)
-    (unif := unif) (normal := normal) (τ := τ) hS hC hMM B η hlTest (apart_test hAP)
+    (unif := unif) (normal := normal) (τ := τ) hS hC hG B η hlTest (apart_test hAP)
     hX hone hlo hη hw hv (by dsimp; omega)
   have hsub : Store.inBlock w.1 w.2 (2 * (n * n)) ⊔
       Store.inBlock v.1 v.2 (2 * (n * n)) ⊔ Store.inBlock t.1 (t.2 + 1) 1 ≤
@@ -76,7 +78,7 @@ theorem start_writes {I : Interp Op Tst K} (hS : IsScalar M I) (hC : IsCmp dec I
       ((Store.readsOnly_get t.1 (t.2 + 3) (M.lit 1)).and
         (Store.readsOnly_get t.1 (t.2 + 4) (M.neg η))))
     ((disj_loopFootprint_constantsFootprint hAP).mono hsub le_rfl) ⟨hη, hone, hlo⟩
-  have hState : LoopState (M.toFloatMachine dec mm qr unif normal) x w t η B ψ.store :=
+  have hState : LoopState (M.toFloatMachine dec mm qr unif normal) hG.squareMap x w t η B ψ.store :=
     ⟨by simpa only [hn] using hX',
       by simpa only [hn, Machine.toFloatMachine] using htested.2.1,
       hconst.1, hconst.2.1, hconst.2.2, htested.2.2⟩
@@ -84,7 +86,7 @@ theorem start_writes {I : Interp Op Tst K} (hS : IsScalar M I) (hC : IsCmp dec I
   have hlFrame : ψ.Live [x, w, v, t, x, w, v, t] :=
     (Mem.live_append ψ _ _).mpr ⟨hlψ, hlψ⟩
   have hloop := loop_writes (cap := cap) (dec := dec) (mm := mm) (qr := qr)
-    (unif := unif) (normal := normal) (τ := τ) hS hC hMM B η hState h01 hlψ hAP
+    (unif := unif) (normal := normal) (τ := τ) hS hC hMM hG B η hState h01 hlψ hAP
     (by rw [hfr.len_eq]; exact hx) (by rw [hfr.len_eq]; exact hw)
     (by rw [hfr.len_eq]; exact hv) (by rw [hfr.len_eq]; exact ht)
   exact (writes_frame rfl rfl hlFrame hloop).mono le_rfl fun _ _ h =>

@@ -47,6 +47,7 @@ this layout; no per-level execution or geometry callback is assumed.
 A fragment of `NLAlib.SpectralBisection.bisectionRoutine`. -/
 theorem downwardPass_writes_of_arenas (hS : IsScalar M I) (hL : DimensionLiterals M I)
     (hC : IsCmp dec I)
+    [Sign.HasCachedSquare mm I]
     (hMM : IsMatrixMul (EntryCodec.pair K) mm I) (hQR : IsMatrixQR (EntryCodec.pair K) qr I)
     (hQ : IndexQueries dec I) (hSample : IsSample I)
     (hexact : IsExactNatLit dec M (max n 4))

@@ -6,6 +6,10 @@ Authors: NLAlib contributors
 module
 
 public meta import NLAlib.Ops.Tools.Lint
+public import NLAlib.Ops.AdaptiveExecution
+public import NLAlib.Ops.Profiles.AdaptiveCallSupport
+public import NLAlib.Ops.Profiles.NearestMachine
+public import NLAlib.Ops.Profiles.RealKernels
 public import NLAlib.Ops.Profiles.DecodedScalarInteger
 public import NLAlib.Ops.TypedValueMap
 public import NLAlib.Ops.Profiles.DenseInteger
@@ -17,6 +21,7 @@ public import NLAlib.Ops.Blas.MatrixMultiplyExact
 public import NLAlib.Ops.Blas.MatrixCopy
 public import NLAlib.Ops.Blas.MatrixSubtract
 public import NLAlib.Ops.Blas.Guarded
+public import NLAlib.Ops.Blas.HermitianSquareResources
 public import NLAlib.Ops.Blas.CopyAlias
 public import NLAlib.Ops.Blas.MatrixUpdate
 public import NLAlib.Ops.Blas.DiagonalCopy
@@ -30,7 +35,10 @@ public import NLAlib.Ops.Logic.MatrixViewUpdate
 public import NLAlib.Ops.Logic.EntryDiagonal
 public import NLAlib.Ops.Logic.IndexLog
 public import NLAlib.Ops.Logic.ViewBlock
+public import NLAlib.Ops.Profiles.SampledBinary
+public import NLAlib.Ops.Profiles.ScalarArithmetic
 public import NLAlib.Ops.Profiles.ScalarIndex
+public import NLAlib.Ops.Profiles.SignedIndex
 public import NLAlib.Ops.RoutineFramed
 public import NLAlib.Ops.Catalog.GuardedScalar
 public import NLAlib.Ops.Blas.BlockCopy
@@ -59,7 +67,8 @@ public import NLAlib.Ops.Blas.Matrix
 public import NLAlib.Ops.Blas.MatrixCorrect
 public import NLAlib.Ops.Blas.Mixed
 public import NLAlib.Ops.Blas.NormSq
-public import NLAlib.Ops.Blas.Power
+public import NLAlib.Ops.Scalar.LogTwo
+public import NLAlib.Ops.Scalar.Power
 public import NLAlib.Ops.Blas.Pair
 public import NLAlib.Ops.Blas.Sampling
 public import NLAlib.Ops.Catalog.Dense
@@ -164,6 +173,7 @@ public import NLAlib.Ops.Profiles.RCLikeScalar
 public import NLAlib.Ops.Profiles.StoredCOO
 public import NLAlib.Ops.Profiles.StoredDense
 public import NLAlib.Ops.Profiles.ContextLinear
+public import NLAlib.Ops.Profiles.ElementaryTape
 public import NLAlib.Ops.Profiles.ExactBlas
 public import NLAlib.Ops.Profiles.RealStar
 public import NLAlib.Ops.Profiles.ScalarInteger

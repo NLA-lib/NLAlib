@@ -192,15 +192,16 @@ private theorem isMatMulErr_binaryFloatMachine
     (Ω : ℝ) :
     IsMatMulErr (decodeComplex id) ((2 : ℝ)⁻¹ ^ fmt.mantissaBits)
       ((2 : ℝ) ^ (fmt.minExponent + fmt.mantissaBits - 1)) Ω (fun d => 2 * d)
-      (binaryFloatMachine fmt r).mm where
-  specNorm_mul_sub_le {l m n} A B _ := by
+      (binaryFloatMachine fmt r).mm := by
+  apply IsMatMulErr.of_hermitian
+  · intro l m n A B hΩ
     rw [decode_mm_binaryFloatMachine]
     refine (specNorm_sub_map_le (by positivity) (by positivity)
       (Computation.abs_sub_binaryFloatRound_le fmt hr) (le_max_left l (max m n))
       ((le_max_right m n).trans (le_max_right _ _)) _).trans ?_
     gcongr
     exact specNorm_mul_le _ _
-  isHermitian_of_map_eq_conjTranspose {m n} A B hB := by
+  · intro m n A B hB
     rw [decode_mm_binaryFloatMachine, hB]
     set P := A.map (decodeComplex id) * (A.map (decodeComplex id))ᴴ
     have hP : P.IsHermitian := Matrix.isHermitian_mul_conjTranspose_self _

@@ -45,6 +45,7 @@ The model, stored inputs and finite arena capacities are ordinary semantic assum
 the counted execution starts from arbitrary prior history. -/
 theorem downwardPass_kernelWeight_le_of_exec
     (hS : IsScalar M I) (hL : DimensionLiterals M I) (hC : IsCmp dec I)
+    [Sign.HasCachedSquare mm I]
     (hMM : IsMatrixMul (EntryCodec.pair K) mm I) (hQR : IsMatrixQR (EntryCodec.pair K) qr I)
     (hQ : IndexQueries dec I) (hSample : IsSample I)
     (hexact : IsExactNatLit dec M (max n 4))

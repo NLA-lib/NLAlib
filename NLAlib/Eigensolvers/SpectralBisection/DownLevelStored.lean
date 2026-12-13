@@ -53,6 +53,7 @@ local notation "scratchRegion" => (downPrepareFp n d lv su sg t ⊔
 All execution assumptions concern primitive contracts, actual input words and bounded storage.
 A fragment of `NLAlib.SpectralBisection.bisectionRoutine`. -/
 theorem downLevel_writes_stored (hS : IsScalar M I) (hL : DimensionLiterals M I) (hC : IsCmp dec I)
+    [Sign.HasCachedSquare mm I]
     (hMM : IsMatrixMul (EntryCodec.pair K) mm I) (hQR : IsMatrixQR (EntryCodec.pair K) qr I)
     (hQ : IndexQueries dec I) (hSample : IsSample I)
     (hexact : IsExactNatLit dec M (max n 4))

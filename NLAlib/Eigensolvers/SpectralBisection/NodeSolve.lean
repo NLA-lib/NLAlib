@@ -36,6 +36,7 @@ theorem node_writes {K Op Tst : Type} [Inhabited K] [Has ScalarOp Op] [Has Index
     [Has MatrixOp Op] [Has CmpTst Tst] [Has IdxTst Tst]
     (M : Machine K) (dec : K → ℝ) (mm : MatMulMap (K × K)) (qr : QRMap (K × K))
     {I : Interp Op Tst K} (hS : IsScalar M I) (hL : DimensionLiterals M I) (hC : IsCmp dec I)
+    [Sign.HasCachedSquare mm I]
     (hMM : IsMatrixMul (EntryCodec.pair K) mm I) (hQR : IsMatrixQR (EntryCodec.pair K) qr I)
     (hQ : IsScalarFloor dec I) {τ : Tape K} {μ : Mem K} {n L fuel d lo k : ℕ}
     {par lv su sg ma ua qa ea sz kd ks c : ℕ × ℕ}

@@ -918,10 +918,12 @@ public import NLAlib.LowRank.Structural.FilteredResidual
 public import NLAlib.LowRank.Structural.RangeFinder
 public import NLAlib.LowRank.Structural.RitzValues
 public import NLAlib.LowRank.Structural.SingularValueDeficit
+public import NLAlib.LowRank.Structural.SketchedLowRankRoutine
 public import NLAlib.LowRank.Structural.SmallBlock
 public import NLAlib.LowRank.Structural.Truncation
 public import NLAlib.LowerBounds.Eigensolvers.Precision
 public import NLAlib.LowerBounds.Krylov.LinearSystems
+public import NLAlib.LowerBounds.LowRank.Adaptive
 public import NLAlib.LowerBounds.LowRank.BlockSize
 public import NLAlib.LowerBounds.LowRank.EarlyTruncation
 public import NLAlib.LowerBounds.LowRank.EarlyTruncationBlock
@@ -930,9 +932,13 @@ public import NLAlib.LowerBounds.LowRank.FewPasses
 public import NLAlib.LowerBounds.LowRank.FiniteSpectrum
 public import NLAlib.LowerBounds.LowRank.Minimax
 public import NLAlib.LowerBounds.LowRank.NuclearMinimax
+public import NLAlib.LowerBounds.LowRank.Posterior
 public import NLAlib.LowerBounds.LowRank.RangeRecovery
 public import NLAlib.LowerBounds.LowRank.RotationInvariant
+public import NLAlib.LowerBounds.LowRank.SketchedLowRank
 public import NLAlib.LowerBounds.LowRank.TruncatedGeneralizedNystrom
+public import NLAlib.LowerBounds.LowRank.TwoSided
+public import NLAlib.LowerBounds.LowRank.Wishart
 public import NLAlib.LowerBounds.QueryModel.Basic
 public import NLAlib.LowerBounds.QueryModel.DeferredDecision
 public import NLAlib.LowerBounds.QueryModel.GaussianCoupling

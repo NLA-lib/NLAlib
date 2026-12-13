@@ -78,7 +78,7 @@ private theorem queries_transcript_gramSimulation {β : Type*}
   · exact ⟨⟨l, by omega⟩, Or.inr (by rw [hl, queryAt_gramSimulation_two_mul_add_one])⟩
 
 /-- The left query span of the Gram simulation is the span of the queries $\mathbf{x}_l$. -/
-private theorem range_leftQueryMatrix_gramSimulation {β : Type*}
+theorem range_leftQueryMatrix_gramSimulation {β : Type*}
     (alg : QueryAlgorithm (d → ℝ) (d → ℝ) q β) (Y : Matrix d k ℝ) :
     LinearMap.range ((alg.gramSimulation k).leftQueryMatrix
         ((alg.gramSimulation k).transcript (twoSidedMulVec Y))).mulVecLin =
@@ -94,7 +94,7 @@ private theorem range_leftQueryMatrix_gramSimulation {β : Type*}
 
 /-- The right query span of the Gram simulation is the span of the
 $\mathbf{Y}^{\mathsf{H}}\mathbf{x}_l$. -/
-private theorem range_rightQueryMatrix_gramSimulation {β : Type*}
+theorem range_rightQueryMatrix_gramSimulation {β : Type*}
     (alg : QueryAlgorithm (d → ℝ) (d → ℝ) q β) (Y : Matrix d k ℝ) :
     LinearMap.range ((alg.gramSimulation k).rightQueryMatrix
         ((alg.gramSimulation k).transcript (twoSidedMulVec Y))).mulVecLin =

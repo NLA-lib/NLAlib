@@ -71,12 +71,11 @@ theorem stmtPeak_compress_zero_le (k r : ℕ) (offs : List ℕ) (hr : r ≤ k) :
   have hrr := Nat.mul_le_mul hr hr
   nlinarith
 
-omit [Has MatrixOp Op] in
 /-- Matrix sign reserves two square pair matrices and five scalar cells. Neither the
 stopping loop nor its cap changes this allocation peak. Primitive workspace is excluded. -/
 theorem stmtPeak_sign_zero [Has IndexOp Op] [Has CmpTst Tst]
     (mm : Op) (n cap : ℕ) (offs : List ℕ) :
-    stmtPeak (fun (_ : Op) _ => 0) (Sign.program (Tst := Tst) mm)
+    stmtPeak (fun (_ : Op) _ => 0) (Sign.program (Tst := Tst) Sign.cachedSquare mm)
       ([n, cap] ++ offs) = 4 * (n * n) + 5 := by
   simp only [Sign.program, stmtPeak_alloc]
   rw [stmtPeak_zero_of_allocationFree (by rfl)]

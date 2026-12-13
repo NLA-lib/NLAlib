@@ -162,18 +162,22 @@ private theorem specNorm_sub_decodeMatrix_negMat_hermShift_le
         decodeMatrix dec (M.negMat (M.hermShift (M.mm A A) (M.ofNat 3)))) ≤
       121 / 100 * μ n * u + 15 / 2 * u := by
   set a := decodeMatrix dec A
-  set x := decodeMatrix dec (M.mm A A)
+  let square := M.mm A A
+  let gram := M.hermFrom (fun i j => square i j) (fun i => (square i i).1)
+  set x := decodeMatrix dec gram
+  have completed : x = completeHermitianUpper (decodeMatrix dec square) :=
+    hM.decodeMatrix_completeUpper square
   set t := dec (M.ofNat 3)
   have ht : |3 - t| ≤ 3 * u := by
     have h := abs_sub_dec_ofNat_le (k := 3) hM (by norm_num; linarith) (by norm_num; linarith)
     simpa only [Nat.cast_ofNat] using h
-  have hx : x.IsHermitian := hM.isMatMulErr.isHermitian_of_map_eq_conjTranspose A A hA.eq.symm
+  have hx : x.IsHermitian := hM.isHermitian_decodeMatrix_hermFrom _ _
   have ha0 := specNorm_nonneg a
   have hsq : specNorm a * specNorm a ≤ 121 / 100 := by nlinarith
   have hw : μ n * u ≤ 1 / 10 := by nlinarith
   have e1 : specNorm (a * a - x) ≤ μ n * u * (121 / 100) := by
-    have h := hM.isMatMulErr.specNorm_mul_sub_le A A (hsq.trans (by linarith))
-    simp only [max_self] at h
+    have h := hM.isMatMulErr.specNorm_square_sub_complete_le A hA (hsq.trans (by linarith))
+    rw [completed]
     exact h.trans (mul_le_mul_of_nonneg_left (max_le hsq (by linarith)) (mul_nonneg hμ hu₀))
   have h1 := specNorm_one_le (n := Fin n) (𝕜 := ℂ)
   have hK : specNorm (x - t • (1 : Matrix (Fin n) (Fin n) ℂ)) ≤ 9 / 2 := by
@@ -186,6 +190,8 @@ private theorem specNorm_sub_decodeMatrix_negMat_hermShift_le
       by linarith [(abs_le.mp ht).1]⟩
     nlinarith [abs_nonneg t, specNorm_nonneg (1 : Matrix (Fin n) (Fin n) ℂ)]
   have e2 := hM.specNorm_sub_decodeMatrix_hermShift_le hu₀ hx (M.ofNat 3) (hK.trans (by linarith))
+  rw [show M.hermShift gram (M.ofNat 3) = M.hermShift (M.mm A A) (M.ofNat 3) from
+    M.hermShift_completeUpper square _] at e2
   rw [hM.decodeMatrix_negMat]
   have heq : ((3 : ℝ) • (1 : Matrix (Fin n) (Fin n) ℂ) - a * a) -
       -decodeMatrix dec (M.hermShift (M.mm A A) (M.ofNat 3)) =

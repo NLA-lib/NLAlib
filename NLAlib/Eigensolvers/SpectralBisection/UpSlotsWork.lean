@@ -5,6 +5,7 @@ Authors: NLAlib contributors
 -/
 module
 
+public import NLAlib.Eigensolvers.SpectralBisection.UpOperationCount
 public import NLAlib.Eigensolvers.SpectralBisection.UpNodes
 public import NLAlib.Eigensolvers.SpectralBisection.UpWork
 public import NLAlib.Ops.Logic.WeightedLoop
@@ -132,6 +133,38 @@ private theorem round_writes (lo : ℕ) (hlo : lo < n) (m' : Mem K)
       (steps lo) (children lo) hStep hChild hLit (by have := hBound lo hlo; omega)
       (by room) ht' ((hRoom lo hlo).congr hfr.len_eq) (hApart lo hlo))).mono
       le_rfl (fun _ _ _ => trivial)
+
+local notation "Work" => ResourceModel.work (Dense.resources (fun _ _ => 0) (fun _ _ => 0))
+
+include mm qr unif normal hS hQ hMM hl hSizes hDecode hBound hSteps hChildren hLit ht
+  hRoom hApart hSizesProtect hShiftsProtect hForward hChildProtect in
+/-- Instrumented reconstruction visits a slot of order `k` at a cost bounded by
+`40 k² + 48 k + 453` in unit-cost non-matrix instructions, including the loop round. -/
+theorem upNodes_operationCount_le_of_exec (R : ResourceModel DenseOp (CmpTst ⊕ IdxTst))
+    {a b : Reference.State DenseOp (CmpTst ⊕ IdxTst) K} (hmem : a.mem = m) (ha : a.cur ≤ a.peak)
+    (hr : Reference.instrumented I R τ upNodes
+      (Env.frame [n, d] [ua, qa, ea, sz, kd, kp, t]) a = some b) :
+    Work b.cost ≤ Work a.cost + 2 +
+      ∑ lo ∈ Finset.range n, (40 * (ks lo) ^ 2 + 48 * ks lo + 453) := by
+  subst m
+  let region := fun lo => Fp.blocks (resultOperands n d lo ua ea) (resultLengths (ks lo))
+  have hb := instrumented_loop_weight_of_writes (I := I) (R := R) (a := a) (b := b)
+    (ρ := Env.frame [n, d] [ua, qa, ea, sz, kd, kp, t]) (n := .var 0) (body := upSlotsBody)
+    rfl (Fp.loopPrefix region) (fun i _ b x ⟨j, hj, hx⟩ => ⟨j, by omega, hx⟩)
+    (fun _ _ => True) trivial ?_ Work (fun lo => 40 * (ks lo) ^ 2 + 48 * ks lo + 452) ?_ ha hr
+  · have hcost (k : Bookkeeping) : Work (Reference.core k) = 1 := by
+      simp [Reference.core, ResourceModel.work, Count.one, Count.lift_single, Dense.resources]
+    simpa [Reference.index, hcost, Nat.add_comm 1, Nat.add_assoc] using hb
+  · intro lo hlo m' hfr _
+    exact (round_writes mm qr unif normal hS hQ hMM ks ws steps children
+      hl hSizes hDecode hBound hSteps hChildren hLit ht hRoom hApart
+      hSizesProtect hShiftsProtect hForward hChildProtect lo hlo m' hfr).mono
+      (fun b x hx => ⟨lo, by omega, hx⟩) (fun _ _ _ => trivial)
+  · intro lo hlo x y hfr _ hx hxy
+    have hfrAll : a.mem.store.EqOff (resultLevelFootprint n d ks ua ea) x.mem.store :=
+      hfr.mono (fun b i ⟨j, hj, h⟩ => ⟨j, hj.trans hlo, h⟩)
+    have hs := hfrAll.keep (Store.readsOnly_holdsVec _ _ _ _) hSizesProtect hSizes
+    exact upSlot_operationCount_le_of_exec hQ (hs lo hlo) (hDecode lo hlo) (hBound lo hlo) hx hxy
 
 include mm qr unif normal hS hQ hMM hl hSizes hDecode hBound hSteps hChildren hLit ht
   hRoom hApart hSizesProtect hShiftsProtect hForward hChildProtect in

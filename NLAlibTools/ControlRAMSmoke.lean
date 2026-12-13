@@ -5,8 +5,10 @@ Authors: NLAlib contributors
 -/
 import NLAlib.Matrix.Factorizations.TriangularSolve.Recursive
 import NLAlib.Matrix.FinitePrecision.WordAdd
+import NLAlib.Ops.AdaptiveExecution
 import NLAlib.Ops.Blas.PairwiseControl
 import NLAlib.Ops.Control.Bounded
+import NLAlib.Ops.Profiles.ScalarIndex
 import NLAlib.Ops.RAM.CopyReduction
 import NLAlib.Ops.Tools.Machines
 
@@ -87,6 +89,33 @@ private def checkControl (n : ℕ) (s : Control Unit Unit Bool) :=
 #guard match checkControl 5 (loop true) with | .returned m => m.pos == 3 | _ => false
 #guard match checkControl 50 (loop false) with | .exhausted => true | _ => false
 #guard match checkControl 5 (.invoke () [] []) with | .fault => true | _ => false
+
+-- Search in a temporary cell, then write the round index to the resident output.
+-- The two initial buffer offsets occupy index positions zero and one.
+private def doubling : AdaptiveProgram ScalarIndex.Operation ScalarIndex.Queries 0 2 :=
+  let x : Operand := ⟨0, .const 0⟩
+  let threshold : Operand := ⟨0, .const 1⟩
+  let out : Operand := ⟨1, .const 0⟩
+  let temp : Operand := ⟨2, .const 0⟩
+  ⟨.search .cell (.const 1) (.call (.inl .copy) [] [x] [temp])
+    (.inl .lt) [] [temp, threshold] (.call (.inl .add) [] [temp, temp] [temp])
+    (.block (.call (.inr .lit) [.var 2] [] [out]))⟩
+
+private def searchRun (depth : ℕ) (x : ℚ) (threshold : Option ℚ := some 1) :=
+  doubling.simulate (withQueries (ScalarIndex.functions ratMachine)) ScalarIndex.resources
+    (fun _ => .cell) (fun _ _ => 0) ![] ⟨[[some x, threshold], blank 1], 7⟩ depth
+
+-- Three doublings require a fourth, false guard. A larger allowance has the same outcome.
+#guard match searchRun 3 (1/8) with | .exhausted => true | _ => false
+#guard [4, 50].all fun depth =>
+  match searchRun depth (1/8) with
+  | .returned m => m.store == [vals [1/8, 1], vals [3]] && m.pos == 7
+  | _ => false
+#guard match searchRun 1 1 with
+  | .returned m => m.store == [vals [1, 1], vals [0]] && m.pos == 7
+  | _ => false
+#guard match searchRun 4 1 none with | .fault => true | _ => false
+#guard match searchRun 50 0 with | .exhausted => true | _ => false
 
 open NLAlib.RAM NLAlib.RAM.StridedCopy
 

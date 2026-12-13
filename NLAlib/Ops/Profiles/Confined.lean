@@ -119,16 +119,6 @@ instance ExactScalarLinear.uniform_model {𝕜 : Type} [RCLike 𝕜] [Inhabited 
     (ExactScalarLinear.model P dataLength matrix work workspace).Uniform :=
   ⟨fun _ _ _ _ _ => rfl, fun _ _ _ _ _ => rfl⟩
 
-instance ScalarOnly.confined_model {𝕜 : Type} [RCLike 𝕜] [Inhabited 𝕜] {r b : ℕ}
-    (P : Problem 𝕜 r b) (work workspace : ScalarOnly.Operation → List ℕ → ℕ) :
-    (ScalarOnly.model P work workspace).Confined :=
-  Functional.confined_modelWithAdm ..
-
-instance ScalarOnly.uniform_model {𝕜 : Type} [RCLike 𝕜] [Inhabited 𝕜] {r b : ℕ}
-    (P : Problem 𝕜 r b) (work workspace : ScalarOnly.Operation → List ℕ → ℕ) :
-    (ScalarOnly.model P work workspace).Uniform :=
-  ⟨fun _ _ _ _ _ => rfl, fun _ _ _ _ _ => rfl⟩
-
 /-! ### Rounded collections -/
 
 /-- The rounded sequential vector contracts are in operand form. -/

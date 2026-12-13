@@ -44,7 +44,8 @@ local notation "nodes" => (fun lo => nodeAtSlot F n fuel R0 beta root d lo)
 weight. Inputs are stored canonical level data and ordinary fresh-scratch geometry. The cost
 function is monotone and superadditive; no accuracy or distribution premise is needed. -/
 theorem downLevel_kernelWeight_le_of_exec (hS : IsScalar M I) (hL : DimensionLiterals M I)
-    (hC : IsCmp dec I) (hMM : IsMatrixMul (EntryCodec.pair K) mm I)
+    (hC : IsCmp dec I) [Sign.HasCachedSquare mm I]
+    (hMM : IsMatrixMul (EntryCodec.pair K) mm I)
     (hQR : IsMatrixQR (EntryCodec.pair K) qr I) (hQ : IndexQueries dec I) (hSample : IsSample I)
     (hexact : IsExactNatLit dec M (max n 4))
     (hl : μ.Live [par, lv, su, sg, ma, ua, qa, ea, sz, kd, kp, c])

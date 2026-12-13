@@ -12,7 +12,7 @@ public import NLAlib.Ops.Catalog.Sampling
 /-!
 # A standard signature for dense numerical programs
 
-The signature combines scalar arithmetic, index operations, multiplication/QR kernels and
+The signature combines scalar arithmetic, index operations, dense matrix kernels and
 visible scalar samples. Its queries are exact scalar comparisons and bounded natural-index
 conversion. Each group has an explicit injection and projection; no algorithm-specific
 primitive or global success predicate is included.
@@ -38,7 +38,7 @@ inductive DenseOp where
   | scalar (op : ScalarOp)
   /-- Writing a dimension literal or copying an index word. -/
   | index (op : IndexOp)
-  /-- Matrix multiplication and QR. -/
+  /-- Matrix products, Hermitian squares, factorizations and solves. -/
   | matrix (op : MatrixOp)
   /-- Explicit draws of stored words. -/
   | sample (op : SampleOp)
@@ -85,10 +85,12 @@ def denseFunctions (M : Machine K) (C : EntryCodec K E)
       Matrix (Fin l) (Fin n) E)
     (qr : ∀ {m n : ℕ}, Matrix (Fin m) (Fin n) E →
       Matrix (Fin m) (Fin m) E × Matrix (Fin m) (Fin n) E)
-    (op : DenseOp) (solve : RightUpperSolve K E := fun {_ _} _ _ => none) : BlockFn K :=
+    (op : DenseOp) (solve : RightUpperSolve K E := fun {_ _} _ _ => none)
+    (square : MatrixSquare E := fun {_} A => mm A A) : BlockFn K :=
   match op with
   | .scalar o => M.fn o
   | .index o => M.indexOperation o
+  | .matrix .hermitianSquare => matrixSquareFn C square
   | .matrix .mul => matrixMulFn C mm
   | .matrix .qr => matrixQRFn C qr
   | .matrix .trsm => matrixTrsmFn C solve
@@ -101,10 +103,11 @@ noncomputable def denseInterp (M : Machine K) (dec : K → ℝ) (C : EntryCodec 
       Matrix (Fin l) (Fin n) E)
     (qr : ∀ {m n : ℕ}, Matrix (Fin m) (Fin n) E →
       Matrix (Fin m) (Fin m) E × Matrix (Fin m) (Fin n) E)
-    (solve : RightUpperSolve K E := fun {_ _} _ _ => none) :
+    (solve : RightUpperSolve K E := fun {_ _} _ _ => none)
+    (square : MatrixSquare E := fun {_} A => mm A A) :
     Interp DenseOp (CmpTst ⊕ IdxTst) K where
   call op := (Interp.ofFns (Tst := CmpTst ⊕ IdxTst)
-    (denseFunctions M C mm qr (solve := solve))).call op
+    (denseFunctions M C mm qr (solve := solve) (square := square))).call op
   test q _ a m := match q with
     | .inl c => (m.readBlocks a c.lens).map (c.fn dec)
     | .inr _ => none
@@ -120,11 +123,12 @@ theorem denseInterp_contracts (M : Machine K) (dec : K → ℝ) (C : EntryCodec 
       Matrix (Fin l) (Fin n) E)
     (qr : ∀ {m n : ℕ}, Matrix (Fin m) (Fin n) E →
       Matrix (Fin m) (Fin m) E × Matrix (Fin m) (Fin n) E)
-    (solve : RightUpperSolve K E := fun {_ _} _ _ => none) :
-    let I := denseInterp M dec C mm qr solve
+    (solve : RightUpperSolve K E := fun {_ _} _ _ => none)
+    (square : MatrixSquare E := fun {_} A => mm A A) :
+    let I := denseInterp M dec C mm qr solve square
     IsScalar M I ∧ IsIndexLit M I ∧ IsMatrixMul C mm I ∧ IsMatrixQR C qr I ∧
       IsSample I ∧ IsCmp dec I ∧ IsToNat dec I := by
-  let F := denseFunctions M C mm qr (solve := solve)
+  let F := denseFunctions M C mm qr (solve := solve) (square := square)
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro o
     exact Interp.ofFns_isFn (Tst := CmpTst ⊕ IdxTst) F .total (.scalar o) AnyOperands
@@ -141,5 +145,17 @@ theorem denseInterp_contracts (M : Machine K) (dec : K → ℝ) (C : EntryCodec 
     change ((m.readBlocks a (a.map fun _ => 1)).bind fun xs => toNatFn dec xs.flatten) = _
     rw [h]
     rfl
+
+/-- The supplied cached-square routine acts on the same packed entries as the other kernels. -/
+theorem denseInterp_isMatrixSquare (M : Machine K) (dec : K → ℝ) (C : EntryCodec K E)
+    (mm : ∀ {l m n : ℕ}, Matrix (Fin l) (Fin m) E → Matrix (Fin m) (Fin n) E →
+      Matrix (Fin l) (Fin n) E)
+    (qr : ∀ {m n : ℕ}, Matrix (Fin m) (Fin n) E →
+      Matrix (Fin m) (Fin m) E × Matrix (Fin m) (Fin n) E)
+    (solve : RightUpperSolve K E) (square : MatrixSquare E) :
+    IsMatrixSquare C square (denseInterp M dec C mm qr solve square) :=
+  Interp.ofFns_isFn (Tst := CmpTst ⊕ IdxTst)
+    (denseFunctions M C mm qr (solve := solve) (square := square)) .total
+    (.matrix .hermitianSquare) AnyOperands
 
 end NLAlib.Ops

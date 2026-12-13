@@ -5,6 +5,7 @@ Authors: NLAlib contributors
 -/
 module
 
+public import NLAlib.Eigensolvers.Sign.CachedSquare
 public import NLAlib.Ops.FiniteCertificate
 public import NLAlib.Eigensolvers.Sign.Resources
 public import NLAlib.Eigensolvers.Sign.Routine
@@ -74,7 +75,10 @@ noncomputable def signAlgorithm (M : Machine K) (dec : K → ℝ)
     rcases Dense.laws_functionalModel M dec (EntryCodec.pair K) mm qr
       (Dense.resources matrixWork matrixWorkspace) d x I hI with
       ⟨hS, hL, hMM, _, _, hC, _⟩
-    exact signRoutine_meets dec mm qr unif normal hS hC hMM hL.scalar h01
+    let _ : HasCachedSquare mm I := HasCachedSquare.ofMul (hI.1 (.matrix .hermitianSquare))
+    exact signRoutine_meets dec mm qr unif normal hS hC hMM
+      (HasCachedSquare.contract (M.toFloatMachine dec mm qr unif normal) I
+        (h := ‹HasCachedSquare mm I›)) hL.scalar h01
   · intro d hd x _ _
     trivial
   · intro d hd x τ m' hfr hpos ys hys hrel c _

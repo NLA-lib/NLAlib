@@ -6,13 +6,15 @@ Authors: NLAlib contributors
 module
 
 public import NLAlib.Ops.Blas.Hermitian
+public import NLAlib.Ops.Catalog.Matrix
 public import NLAlib.Ops.Catalog.Index
 public import NLAlib.Ops.RoutineSyntax
 
 /-!
 # Newton–Schulz matrix sign over explicit scalar operations
 
-The matrix product is the only matrix-level primitive. Hermitian shifts, scaling, completion,
+The Hermitian Gram product and ordinary multiplication are selected independently.
+Hermitian shifts, scaling, completion,
 and entry tests expand to scalar calls and primitive scalar comparisons. Complex matrices use
 interleaved real/imaginary words in column-major order. The initial matrix, tolerance, and scale
 are stored inputs; the threshold and all literals are computed by the program.
@@ -44,14 +46,22 @@ open Ops
 
 variable {Op Tst : Type} [Has ScalarOp Op] [Has CmpTst Tst]
 
-/-- Square the current iterate, subtract the identity by scalar operations and test every
-real and imaginary word against stored bounds. The matrix product takes dimensions
-`[rows, inner, columns]` and interleaved input/output blocks. -/
-def test (mm : Op) : Stmt Op Tst := ops% [n] (X, one, lo, hi) → (W, V, flag) {
-  call mm [n, n, n] (X, X) → (W);
-  run Hermitian.shift [n] (W, one, V);
-  run Hermitian.boxTest [n, n] (V, lo, hi, flag)
-}
+/-- A square Hermitian iterate has one source block and one destination block. The kernel
+can issue a supplied operation or expand its scalar implementation. -/
+abbrev GramKernel (Op Tst : Type) := IExp → Operand → Operand → Stmt Op Tst
+
+/-- Execute the unary Hermitian-square operation on the current iterate. -/
+def cachedSquare [Has MatrixOp Op] : GramKernel Op Tst := fun n x w =>
+  .call (Has.inj MatrixOp.hermitianSquare) [n] [x] [w]
+
+/-- Compute the cached square, subtract the identity and test each stored component against
+the supplied lower and upper bounds. -/
+def test (gram : GramKernel Op Tst) : Stmt Op Tst :=
+  .seq (gram (.var 0) ⟨0, .var 1⟩ ⟨4, .var 5⟩)
+    (ops% [n] (X, one, lo, hi) → (W, V, flag) {
+      run Hermitian.shift [n] (W, one, V);
+      run Hermitian.boxTest [n, n] (V, lo, hi, flag)
+    })
 
 /-- One rounded Hermitian Newton–Schulz step, reusing the square left by the stopping test.
 The literal three is subtracted from the square, the difference is negated, and the product
@@ -66,25 +76,28 @@ def step (mm : Op) : Stmt Op Tst := ops% [n] (X, W, V, c) → (X, W, V, c) {
 }
 
 /-- One matrix step followed by its actual stopping test and refreshed square cache. -/
-def round (mm : Op) : Stmt Op Tst := ops% [n] (X, W, V, t) → (X, W, V, t) {
+def round (gram : GramKernel Op Tst) (mm : Op) : Stmt Op Tst :=
+    ops% [n] (X, W, V, t) → (X, W, V, t) {
   run (step mm) [n] (X, W, V, t[2], X, W, V, t[2]);
-  run (test mm) [n] (X, t[3], t[4], t, W, V, t[1])
+  run (test gram) [n] (X, t[3], t[4], t, W, V, t[1])
 }
 
 /-- The capped iteration from an initialized iterate, cached square, threshold and failure
 flag. It stops at the first passing test or returns the current iterate at the cap. -/
-def loop (mm : Op) : Stmt Op Tst := ops% [n, cap] (X, W, V, t) → (X, W, V, t) {
+def loop (gram : GramKernel Op Tst) (mm : Op) : Stmt Op Tst :=
+    ops% [n, cap] (X, W, V, t) → (X, W, V, t) {
   while k < cap, (Has.inj CmpTst.eq) [] (t[1], t[3]) {
-    run (round mm) [n] (X, W, V, t, X, W, V, t)
+    run (round gram mm) [n] (X, W, V, t, X, W, V, t)
   } then {
     skip
   }
 }
 
 /-- Compute the first stopping test, then execute the capped matrix loop. -/
-def start (mm : Op) : Stmt Op Tst := ops% [n, cap] (X, W, V, t) → (X, W, V, t) {
-  run (test mm) [n] (X, t[3], t[4], t, W, V, t[1]);
-  run (loop mm) [n, cap] (X, W, V, t, X, W, V, t)
+def start (gram : GramKernel Op Tst) (mm : Op) : Stmt Op Tst :=
+    ops% [n, cap] (X, W, V, t) → (X, W, V, t) {
+  run (test gram) [n] (X, t[3], t[4], t, W, V, t[1]);
+  run (loop gram mm) [n, cap] (X, W, V, t, X, W, V, t)
 }
 
 /-- Compute the threshold and its signed bounds by explicit scalar arithmetic. -/
@@ -95,12 +108,12 @@ def initialScalars : Stmt Op Tst := ops% [] (eps, den) → (t) {
 }
 
 /-- Initialize caller-owned workspace and execute the capped iteration. -/
-def initialized [Has IndexOp Op] (mm : Op) : Stmt Op Tst :=
+def initialized [Has IndexOp Op] (gram : GramKernel Op Tst) (mm : Op) : Stmt Op Tst :=
     ops% [n, cap] (A, par, X, W, V, t) → (X, W, V, t) {
   call (Has.inj IndexOp.toScalar) [4 * n] () → (t[2]);
   run initialScalars [] (par, t[2], t);
   run Hermitian.scale [n] (A, par[1], X);
-  run (start mm) [n, cap] (X, W, V, t, X, W, V, t)
+  run (start gram mm) [n, cap] (X, W, V, t, X, W, V, t)
 }
 
 /-- **Newton–Schulz sign iteration** with a finite cap. The matrix product is a parameter of the
@@ -113,18 +126,19 @@ Scratch is five scalar cells and two interleaved square matrices. An exhausted c
 current iterate; a convergence theorem needs a cap justified by the input and operation model.
 [Shah2024, Algorithm 1], with a cap and explicit Hermitian completion.
 Algorithm: newton-schulz-sign -/
-def program [Has IndexOp Op] (mm : Op) : Stmt Op Tst := ops% [n, cap] (A, par) → (X) {
+def program [Has IndexOp Op] (gram : GramKernel Op Tst) (mm : Op) : Stmt Op Tst :=
+    ops% [n, cap] (A, par) → (X) {
   let t ← alloc 5;
   let W ← alloc (2 * (n * n));
   let V ← alloc (2 * (n * n));
-  run (initialized mm) [n, cap] (A, par, X, W, V, t, X, W, V, t)
+  run (initialized gram mm) [n, cap] (A, par, X, W, V, t, X, W, V, t)
 }
 
 /-- The capped sign iteration with its interface:
 `[n, cap] (A : 2 n², par : 2) → (X : 2 n²)`, separated by block. The written matrix is apart from
 the matrix and the parameters, which may overlap each other; a caller may pass views of one
 workspace buffer. -/
-def signRoutine [Has IndexOp Op] (mm : Op) : Routine Op Tst :=
-  routine% [n, k] (A : 2 * (n * n), par : 2) → (X : 2 * (n * n)) by blocks := program mm
+def signRoutine [Has IndexOp Op] (gram : GramKernel Op Tst) (mm : Op) : Routine Op Tst :=
+  routine% [n, k] (A : 2 * (n * n), par : 2) → (X : 2 * (n * n)) by blocks := program gram mm
 
 end NLAlib.Sign

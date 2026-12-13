@@ -31,6 +31,7 @@ open Ops
 the root size. Other primitive groups impose no matrix-shape requirement. -/
 def MatrixShape (n : ℕ) : DenseOp → List ℕ → Prop
   | .matrix .mul, ds => ∃ l m k, ds = [l, m, k] ∧ l ≤ n ∧ m ≤ n ∧ k ≤ n
+  | .matrix .hermitianSquare, ds => ∃ k, ds = [k] ∧ k ≤ n
   | .matrix .qr, ds => ∃ m k, ds = [m, k] ∧ m ≤ n ∧ k ≤ n
   | .matrix .trsm, _ => False
   | _, _ => True
@@ -45,12 +46,13 @@ theorem matrixShapes_of_allOps (n : ℕ) (s : Stmt DenseOp (CmpTst ⊕ IdxTst))
 
 private theorem signTest_shape (n k : ℕ) (offs : List ℕ) (hk : k ≤ n) :
     (stmtCost (Sign.test (Op := DenseOp) (Tst := CmpTst ⊕ IdxTst)
-      (Has.inj MatrixOp.mul)) ([k] ++ offs)).CallsSatisfy (MatrixShape n) := by
+      Sign.cachedSquare)
+      ([k] ++ offs)).CallsSatisfy (MatrixShape n) := by
   refine (Count.callsSatisfy_add _ _ (MatrixShape n)).mpr ?_
   constructor
-  · change (Count.one (DenseOp.matrix .mul) [k, k, k] :
+  · change (Count.one (DenseOp.matrix .hermitianSquare) [k] :
         Count DenseOp (CmpTst ⊕ IdxTst)).CallsSatisfy (MatrixShape n)
-    exact (Count.callsSatisfy_one _ _ _).mpr ⟨k, k, k, rfl, hk, hk, hk⟩
+    exact (Count.callsSatisfy_one _ _ _).mpr ⟨k, rfl, hk⟩
   · exact matrixShapes_of_allOps n _ (by rfl) _
 
 private theorem signStep_shape (n k : ℕ) (offs : List ℕ) (hk : k ≤ n) :
@@ -69,7 +71,8 @@ private theorem signStep_shape (n k : ℕ) (offs : List ℕ) (hk : k ≤ n) :
 
 private theorem signRound_shape (n k : ℕ) (offs : List ℕ) (hk : k ≤ n) :
     (stmtCost (Sign.round (Op := DenseOp) (Tst := CmpTst ⊕ IdxTst)
-      (Has.inj MatrixOp.mul)) ([k] ++ offs)).CallsSatisfy (MatrixShape n) := by
+      Sign.cachedSquare (Has.inj MatrixOp.mul))
+      ([k] ++ offs)).CallsSatisfy (MatrixShape n) := by
   refine (Count.callsSatisfy_add _ _ (MatrixShape n)).mpr ⟨?_, ?_⟩
   · refine callsSatisfy_stmtCost_frame (d := [k]) (P := MatrixShape n) ?_ ?_
     · simp [IExp.evalList, IExp.eval]
@@ -80,7 +83,8 @@ private theorem signRound_shape (n k : ℕ) (offs : List ℕ) (hk : k ≤ n) :
 
 private theorem signLoop_shape (n k cap : ℕ) (offs : List ℕ) (hk : k ≤ n) :
     (stmtCost (Sign.loop (Op := DenseOp) (Tst := CmpTst ⊕ IdxTst)
-      (Has.inj MatrixOp.mul)) ([k, cap] ++ offs)).CallsSatisfy (MatrixShape n) := by
+      Sign.cachedSquare (Has.inj MatrixOp.mul))
+      ([k, cap] ++ offs)).CallsSatisfy (MatrixShape n) := by
   refine (Count.callsSatisfy_add _ _ (MatrixShape n)).mpr ⟨?_, ?_⟩
   · refine (Count.callsSatisfy_sum _ _ (MatrixShape n)).mpr ?_
     intro i hi
@@ -94,7 +98,8 @@ private theorem signLoop_shape (n k cap : ℕ) (offs : List ℕ) (hk : k ≤ n) 
 
 private theorem signStart_shape (n k cap : ℕ) (offs : List ℕ) (hk : k ≤ n) :
     (stmtCost (Sign.start (Op := DenseOp) (Tst := CmpTst ⊕ IdxTst)
-      (Has.inj MatrixOp.mul)) ([k, cap] ++ offs)).CallsSatisfy (MatrixShape n) := by
+      Sign.cachedSquare (Has.inj MatrixOp.mul))
+      ([k, cap] ++ offs)).CallsSatisfy (MatrixShape n) := by
   refine (Count.callsSatisfy_add _ _ (MatrixShape n)).mpr ⟨?_, ?_⟩
   · refine callsSatisfy_stmtCost_frame (d := [k]) (P := MatrixShape n) ?_ ?_
     · simp [IExp.evalList, IExp.eval]
@@ -105,7 +110,8 @@ private theorem signStart_shape (n k cap : ℕ) (offs : List ℕ) (hk : k ≤ n)
 
 private theorem signInitialized_shape (n k cap : ℕ) (offs : List ℕ) (hk : k ≤ n) :
     (stmtCost (Sign.initialized (Op := DenseOp) (Tst := CmpTst ⊕ IdxTst)
-      (Has.inj MatrixOp.mul)) ([k, cap] ++ offs)).CallsSatisfy (MatrixShape n) := by
+      Sign.cachedSquare (Has.inj MatrixOp.mul))
+      ([k, cap] ++ offs)).CallsSatisfy (MatrixShape n) := by
   refine (Count.callsSatisfy_add _ _ (MatrixShape n)).mpr
     ⟨matrixShapes_of_allOps n _ (by rfl) _, ?_⟩
   refine (Count.callsSatisfy_add _ _ (MatrixShape n)).mpr
@@ -120,7 +126,8 @@ private theorem signInitialized_shape (n k cap : ℕ) (offs : List ℕ) (hk : k 
 The cap and all operand offsets are independent of the matrix dimension bound. -/
 theorem sign_matrixShapes (n k cap : ℕ) (offs : List ℕ) (hk : k ≤ n) :
     (stmtCost (Sign.program (Op := DenseOp) (Tst := CmpTst ⊕ IdxTst)
-      (Has.inj MatrixOp.mul)) ([k, cap] ++ offs)).CallsSatisfy (MatrixShape n) := by
+      Sign.cachedSquare (Has.inj MatrixOp.mul))
+      ([k, cap] ++ offs)).CallsSatisfy (MatrixShape n) := by
   simp only [Sign.program]
   refine callsSatisfy_stmtCost_frame (d := [k, cap]) (P := MatrixShape n) ?_ ?_
   · simp [IExp.evalList, IExp.eval]
@@ -169,6 +176,9 @@ theorem workspace_le_envelope_of_matrixShape (W : MatrixOp → List ℕ → ℕ)
     | mul =>
       obtain ⟨l, m, k, rfl, hl, hm, hk⟩ := h
       exact MatrixOp.workspace_mul_le_envelope W hl hm hk
+    | hermitianSquare =>
+      obtain ⟨k, rfl, hk⟩ := h
+      exact MatrixOp.workspace_square_le_envelope W hk
     | trsm => exact False.elim h
     | qr =>
       obtain ⟨m, k, rfl, hm, hk⟩ := h

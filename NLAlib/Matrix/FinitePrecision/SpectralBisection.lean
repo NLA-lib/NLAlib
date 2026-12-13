@@ -306,4 +306,21 @@ def IsEighGoodSample {N : ℕ} (dec : F → ℝ) (w x t : ℝ) (y : EighNode F)
         ∀ h : r ≤ y.k,
           x < singularValues (Vᴴ * (leadingBlock y.k (s.2 b)).submatrix id (Fin.castLE h)) (r - 1)
 
+/-- A good ideal sample witnesses the actual pair of sketches at a node. Each
+active square block is either sampled entrywise or supplied with a single normwise
+perturbation bound. Both use the same uniform shift. -/
+def IsEighGoodStoredSample {N : ℕ} (M : FloatMachine F ℝ ℂ) (dec : F → ℝ)
+    (u cN w x t : ℝ) (y : EighNode F) (s : EighSample ℝ ℂ N) : Prop :=
+  ∃ g : Bool → Matrix (Fin N) (Fin N) ℂ, IsEighGoodSample dec w x t y (s.1, g) ∧ ∀ b : Bool,
+    let G := leadingBlock y.k (g b)
+    let B := leadingBlock y.k (s.2 b)
+    G = B ∨ specNorm (G - decodeMatrix dec (B.map M.normal)) ≤
+      2 * (√(y.k : ℝ) * cN * u) * specNorm G
+
+/-- The original entrywise sampler supplies the ideal witness directly. -/
+theorem IsEighGoodSample.stored {N : ℕ} {dec : F → ℝ} {w x t : ℝ} {y : EighNode F}
+    {s : EighSample ℝ ℂ N} (h : IsEighGoodSample dec w x t y s)
+    (M : FloatMachine F ℝ ℂ) (u cN : ℝ) : IsEighGoodStoredSample M dec u cN w x t y s :=
+  ⟨s.2, h, fun _ => Or.inl rfl⟩
+
 end NLAlib

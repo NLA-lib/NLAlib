@@ -26,10 +26,12 @@ namespace NLAlib.SpectralBisection
 
 open Ops
 
-private abbrev upLevelBody : Stmt DenseOp (CmpTst ⊕ IdxTst) :=
+/-- The reconstruction statement inside the level’s allocation of two shift words. -/
+abbrev upLevelBody : Stmt DenseOp (CmpTst ⊕ IdxTst) :=
   (upLevel (Op := DenseOp) (Tst := CmpTst ⊕ IdxTst)).splitAllocations.2
 
-private def shiftsIns : List (ScalarIns ScalarOp) :=
+/-- The pair of scalar instructions that computes the positive and negative shifts. -/
+def upLevelShiftInstructions : List (ScalarIns ScalarOp) :=
   [⟨.div, [⟨0, .var 2 + .const 2 * .var 1⟩, ⟨7, .var 9 + .const 1⟩], ⟨8, .const 0⟩⟩,
     ⟨.neg, [⟨8, .const 0⟩], ⟨8, .const 1⟩⟩]
 
@@ -83,12 +85,14 @@ private theorem body_weight (T : ℕ → ℕ) (W : DenseOp → List ℕ → ℕ)
   let ρ := Env.frame [n, d] [lv, ua, qa, ea, sz, kd, kp, c]
   let ρt : Env := ⟨ρ.idx, ρ.buf ++ [m.store.length]⟩
   let v : ℕ → K := fun i => if i = 0 then M.div R (M.lit 2) else M.neg (M.div R (M.lit 2))
-  let scalar : Stmt DenseOp (CmpTst ⊕ IdxTst) := Stmt.scalarBlock (shiftsIns.map ScalarIns.lift)
+  let scalar : Stmt DenseOp (CmpTst ⊕ IdxTst) :=
+    Stmt.scalarBlock (upLevelShiftInstructions.map ScalarIns.lift)
   have hR₀ := ((hBelow lv.1 hl.1).2 (lv.2 + 2 * d)).trans hR
   have hTwo₀ := ((hBelow c.1 hl.2.2.2.2.2.2.2.1).2 (c.2 + 1)).trans hTwo
-  have hev : ScalarIns.evalBlock M.eval ρt shiftsIns a.mem.store.cellFn =
+  have hev : ScalarIns.evalBlock M.eval ρt upLevelShiftInstructions a.mem.store.cellFn =
       some ((List.range 2).map fun i => ((m.store.length, 0 + i), v i)) := by
-    simp [shiftsIns, v, ρt, ρ, ScalarIns.evalBlock, Operand.evalList, Operand.eval, Env.frame,
+    simp [upLevelShiftInstructions, v, ρt, ρ, ScalarIns.evalBlock, Operand.evalList, Operand.eval,
+      Env.frame,
       IExp.eval, Store.cellFn, Machine.eval, hR₀, hTwo₀, List.range_succ]
   have hCall := writes_machineScalarBlock_readBlock (τ := τ) (m := a.mem)
     (z := (m.store.length, 0)) (n := 2) (v := v) hS hev
@@ -99,7 +103,7 @@ private theorem body_weight (T : ℕ → ℕ) (W : DenseOp → List ℕ → ℕ)
   rw [evalCounted] at hr
   obtain ⟨a₂, h₂, hr⟩ := Option.bind_eq_some_iff.mp hr
   have hs : evalCounted I W τ scalar ρt a = some a₂ := by
-    simp only [scalar, shiftsIns, List.map_cons, List.map_nil, Stmt.scalarBlock,
+    simp only [scalar, upLevelShiftInstructions, List.map_cons, List.map_nil, Stmt.scalarBlock,
       ScalarIns.lift, ScalarIns.stmt]
     rw [evalCounted, h₁, Option.bind_some]
     exact h₂

@@ -384,7 +384,7 @@ private theorem decodeMatrix_deflate {F : Type*} (M : FloatMachine F ℝ ℂ) (d
 
 /-- The error of the stored sample: $\|\mathbf{G} - \widetilde{\mathbf{G}}\|_2 \le
 2\sqrt n\,c_{\mathrm N}u\|\mathbf{G}\|_2$. -/
-private theorem specNorm_sub_map_normal_le {F : Type*} {M : FloatMachine F ℝ ℂ}
+theorem specNorm_sub_map_normal_le {F : Type*} {M : FloatMachine F ℝ ℂ}
     {dec : F → ℝ} {u τ Ω cN : ℝ}
     (hnormal : IsNormalSampler (decodeComplex dec) u cN τ Ω M.normal) {n : ℕ}
     (G : Matrix (Fin n) (Fin n) ℂ) (hcu : 0 ≤ cN * u) (hτN : τ * √(n : ℝ) ≤ specNorm G)
@@ -511,7 +511,7 @@ private theorem FloatMachine.IsArithAccurate.qrConst_mul_nonneg {F : Type*}
 
 /-- Under the contract, $c_{\mathrm N}u \ge 0$ once the normal sampler is applied to a nonzero
 entry in range. -/
-private theorem IsNormalSampler.normalConst_mul_nonneg {F : Type*}
+theorem IsNormalSampler.normalConst_mul_nonneg {F : Type*}
     {M : FloatMachine F ℝ ℂ} {dec : F → ℝ} {u τ Ω cN : ℝ}
     (hnormal : IsNormalSampler (decodeComplex dec) u cN τ Ω M.normal) {n : ℕ}
     {G : Matrix (Fin n) (Fin n) ℂ} (hG : G ≠ 0)
@@ -535,18 +535,19 @@ $\mathbf{Q}'$ within $\mu_{\mathrm{QR}}(n)u$ of the computed $\mathbf{Q}$. -/
 private theorem FloatMachine.IsArithAccurate.exists_specNorm_mul_sub_mul_qr_le {F : Type*}
     {M : FloatMachine F ℝ ℂ} {dec : F → ℝ} {u τ Ω cN β s : ℝ} {μM μQ : ℕ → ℝ}
     (hM : M.IsArithAccurate dec u τ Ω μM) (hqr : IsQRErr (decodeComplex dec) u τ Ω μQ M.qr)
-    (hnormal : IsNormalSampler (decodeComplex dec) u cN τ Ω M.normal) {n : ℕ}
-    {A G : Matrix (Fin n) (Fin n) ℂ}
+    {n : ℕ}
+    {A G : Matrix (Fin n) (Fin n) ℂ} {Gs : Matrix (Fin n) (Fin n) (F × F)}
     {A' : Matrix (Fin n) (Fin n) (F × F)} (hs0 : 0 ≤ s) (hβ0 : 0 ≤ β)
     (hAle : specNorm A ≤ s) (hβ : specNorm (A - decodeMatrix dec A') ≤ β)
     (hcu : 0 ≤ cN * u) (hq0 : 0 ≤ μQ n * u) (ha0 : 0 ≤ μM n * u)
     (hc5 : √(n : ℝ) * cN * u ≤ 1 / 20) (ha5 : μM n * u ≤ 1 / 10) {κ : ℝ}
     (hbr : 2 * (√(n : ℝ) * cN * u) + μM n * u * (1 + 2 * (√(n : ℝ) * cN * u)) +
       μQ n * u * ((1 + μM n * u) * (1 + 2 * (√(n : ℝ) * cN * u))) ≤ κ * β)
-    (hτ : τ ≤ s * specNorm G) (hτN : τ * √(n : ℝ) ≤ specNorm G)
-    (hΩ : 2 * (s + β) * specNorm G ≤ Ω) (hΩG : specNorm G ≤ Ω) :
+    (hτ : τ ≤ s * specNorm G)
+    (hEG : specNorm (G - decodeMatrix dec Gs) ≤ 2 * (√(n : ℝ) * cN * u) * specNorm G)
+    (hΩ : 2 * (s + β) * specNorm G ≤ Ω) :
     ∃ Q' R : Matrix (Fin n) (Fin n) ℂ, HasOrthonormalCols Q' ∧ IsUpperTrapezoidal R ∧
-      specNorm (Q' - (M.qr (M.mm A' (G.map M.normal))).1.map (decodeComplex dec)) ≤ μQ n * u ∧
+      specNorm (Q' - (M.qr (M.mm A' Gs)).1.map (decodeComplex dec)) ≤ μQ n * u ∧
       specNorm (A * G - Q' * R) ≤ specNorm G * (β + κ * (s + β) * β) := by
   set g := specNorm G with hg_def
   have hg0 : 0 ≤ g := specNorm_nonneg _
@@ -556,11 +557,8 @@ private theorem FloatMachine.IsArithAccurate.exists_specNorm_mul_sub_mul_qr_le {
   have hc0 : 0 ≤ c := by rw [hc_def, mul_assoc]; exact mul_nonneg (Real.sqrt_nonneg _) hcu
   -- the stored sample
   set At := A'.map (decodeComplex dec) with hAt_def
-  set Gs := G.map M.normal with hGs_def
   set Gt := Gs.map (decodeComplex dec) with hGt_def
   have hβ' : specNorm (A - At) ≤ β := hβ
-  have hEG : specNorm (G - Gt) ≤ 2 * c * g :=
-    specNorm_sub_map_normal_le hnormal G hcu hτN hΩG
   have hAtle : specNorm At ≤ s + β := by
     calc specNorm At = specNorm (A - (A - At)) := by rw [sub_sub_cancel]
       _ ≤ specNorm A + specNorm (A - At) := specNorm_sub_le _ _
@@ -765,8 +763,9 @@ theorem FloatMachine.IsArithAccurate.exists_hasOrthonormalCols_specNorm_mul_sub_
   have ha0 : 0 ≤ μM n * u := mul_nonneg hμM hu₀
   have hbud : 4 * (μQ n * u) + 4 * (√(n : ℝ) * cN * u) + 2 * (μM n * u) ≤ β := by linarith
   obtain ⟨hc5, ha5, hbr⟩ := deflate_arith_budget (by rwa [mul_assoc]) ha0 hq0 hbud hβ5
-  obtain ⟨Q', R, hQ', hR, hQQ, hT⟩ := hM.exists_specNorm_mul_sub_mul_qr_le hqr hnormal
-    (specNorm_nonneg _) hβ0 hAle hβ hcu hq0 ha0 hc5 ha5 hbr hτ hτN hΩ hΩG
+  obtain ⟨Q', R, hQ', hR, hQQ, hT⟩ := hM.exists_specNorm_mul_sub_mul_qr_le hqr
+    (specNorm_nonneg _) hβ0 hAle hβ hcu hq0 ha0 hc5 ha5 hbr hτ
+      (specNorm_sub_map_normal_le hnormal G hcu hτN hΩG) hΩ
   obtain ⟨C, hC⟩ := exists_specNorm_sub_submatrix_mul_le hr hS hA hG hR
     (δ := mval * β - μQ n * u / 6) (by
       rw [hmv]
@@ -779,6 +778,75 @@ theorem FloatMachine.IsArithAccurate.exists_hasOrthonormalCols_specNorm_mul_sub_
   refine ⟨W, hW, ?_⟩
   rw [decodeMatrix_deflate M dec hr A' G]
   exact (specNorm_mul_sub_submatrix_le_add hr hUW hQQ).trans_eq (by ring)
+
+/-- Deflation with a supplied stored sketch. All its rounding errors may be correlated:
+the only sampling hypothesis is a spectral-norm bound on the entire perturbation. -/
+theorem FloatMachine.IsArithAccurate.deflate_storedSketch_le
+    {F : Type*} {M : FloatMachine F ℝ ℂ} {dec : F → ℝ} {u τ Ω cN β mval : ℝ} {μM μQ : ℕ → ℝ}
+    (hM : M.IsArithAccurate dec u τ Ω μM) (hqr : IsQRErr (decodeComplex dec) u τ Ω μQ M.qr)
+    (hcu : 0 ≤ cN * u)
+    {n r : ℕ} (hμM : 0 ≤ μM n) (hu₀ : 0 ≤ u) (hr : r ≤ n)
+    {U V : Matrix (Fin n) (Fin r) ℂ} (hU : HasOrthonormalCols U) (hV : HasOrthonormalCols V)
+    {S : Matrix (Fin r) (Fin r) ℂ} (hS : IsUnit S) {A G : Matrix (Fin n) (Fin n) ℂ}
+    {Gs A' : Matrix (Fin n) (Fin n) (F × F)} (hA : A = U * S * Vᴴ)
+    (hβ : specNorm (A - decodeMatrix dec A') ≤ β)
+    (hG : IsUnit (Vᴴ * G.submatrix id (Fin.castLE hr)))
+    (hm : mval = (1 + 2 * β + specNorm S / 8) * specNorm S⁻¹ * specNorm G *
+      specNorm (Vᴴ * G.submatrix id (Fin.castLE hr))⁻¹)
+    (hmβ : mval * β ≤ 1 / 64) (hu : 16 * (4 * μQ n + 4 * √(n : ℝ) * cN + 2 * μM n) * u ≤ β)
+    (hτ : τ ≤ specNorm S * specNorm G)
+    (hEG : specNorm (G - decodeMatrix dec Gs) ≤ 2 * (√(n : ℝ) * cN * u) * specNorm G)
+    (hΩ : 2 * (specNorm S + β) * specNorm G ≤ Ω) (hΩG : specNorm G ≤ Ω) :
+    ∃ W : Matrix (Fin r) (Fin r) ℂ, HasOrthonormalCols W ∧
+      specNorm (U * W - ((M.qr (M.mm A' Gs)).1.map (decodeComplex dec)).submatrix id
+        (Fin.castLE hr)) ≤ 3 / 2 * mval * β := by
+  classical
+  have hβ0 : 0 ≤ β := (specNorm_nonneg _).trans hβ
+  have hm0 : 0 ≤ mval := by
+    rw [hm]
+    have := specNorm_nonneg S
+    exact mul_nonneg (mul_nonneg (mul_nonneg (by linarith) (specNorm_nonneg _))
+      (specNorm_nonneg _)) (specNorm_nonneg _)
+  rcases Nat.eq_zero_or_pos r with rfl | hr1
+  · refine ⟨1, hasOrthonormalCols_one, ?_⟩
+    rw [Subsingleton.elim (U * 1 - _) 0, specNorm_zero]
+    have := mul_nonneg hm0 hβ0
+    linarith
+  obtain ⟨hAle, hssi, hgk⟩ := specNorm_le_and_one_le_and_one_le hr hr1 hU hV hS hA hG
+  set s := specNorm S
+  set g := specNorm G with hg_def
+  set si := specNorm S⁻¹
+  set kk := specNorm (Vᴴ * G.submatrix id (Fin.castLE hr))⁻¹
+  have hs0 : 0 ≤ s := specNorm_nonneg _
+  have hg0 : 0 ≤ g := specNorm_nonneg _
+  have hkk0 : 0 ≤ kk := specNorm_nonneg _
+  have hsi0 : 0 ≤ si := specNorm_nonneg _
+  have hmv : mval = (1 + 2 * β + s / 8) * (g * kk * si) := by rw [hm]; ring
+  have hX0 : 0 ≤ g * kk * si := by positivity
+  have hX : 1 ≤ s * (g * kk * si) := by
+    have h := mul_le_mul hssi hgk zero_le_one (mul_nonneg hs0 hsi0)
+    nlinarith
+  have hβ8 : β ≤ 1 / 8 := by
+    have : 1 / 8 ≤ mval := by rw [hmv]; nlinarith [mul_nonneg (by linarith : 0 ≤ 1 + 2 * β) hX0]
+    nlinarith
+  have hq0 := hM.qrConst_mul_nonneg hqr n (hg0.trans hΩG)
+  have hc0 := mul_nonneg (Real.sqrt_nonneg (n : ℝ)) hcu
+  have ha0 : 0 ≤ μM n * u := mul_nonneg hμM hu₀
+  have hbud : 4 * (μQ n * u) + 4 * (√(n : ℝ) * cN * u) + 2 * (μM n * u) ≤ β / 16 := by
+    linarith
+  obtain ⟨hc5, ha5, hbr⟩ := deflate_arith_budget (by rwa [mul_assoc]) ha0 hq0 hbud (by linarith)
+  obtain ⟨Q', R, hQ', hR, hQQ, hT⟩ := hM.exists_specNorm_mul_sub_mul_qr_le hqr hs0 hβ0
+    hAle hβ hcu hq0 ha0 hc5 ha5 (hbr.trans (by linarith : 3 / 5 * (β / 16) ≤ 1 / 16 * β)) hτ hEG hΩ
+  obtain ⟨C, hC⟩ := exists_specNorm_sub_submatrix_mul_le hr hS hA hG hR le_rfl
+  have hQ'₁ : HasOrthonormalCols (Q'.submatrix id (Fin.castLE hr)) :=
+    hQ'.submatrix (Equiv.refl _) (Fin.castLE_injective hr)
+  obtain ⟨W, hW, hUW⟩ := hU.exists_hasOrthonormalCols_specNorm_mul_sub_le_sqrt_two_mul hQ'₁ hC
+  refine ⟨W, hW, ?_⟩
+  refine (specNorm_mul_sub_submatrix_le_add hr hUW hQQ).trans (le_trans ?_
+    ((deflate_arith_sqrt_two (q := μQ n * u) hβ0 hg0 hsi0 hkk0 hs0 hX (by linarith)).trans
+      (by rw [hmv])))
+  gcongr
+  linarith [hT]
 
 /-- **Deterministic accuracy of randomized deflation, roundings charged at $\beta/16$**
 (Theorem 3.3, deterministic half): under the arithmetic contract
@@ -822,58 +890,21 @@ theorem
     (hΩ : 2 * (specNorm S + β) * specNorm G ≤ Ω) (hΩG : specNorm G ≤ Ω) :
     ∃ W : Matrix (Fin r) (Fin r) ℂ, HasOrthonormalCols W ∧
       specNorm (U * W - decodeMatrix dec (deflate M r A' G)) ≤ 3 / 2 * mval * β := by
-  classical
-  have hβ0 : 0 ≤ β := (specNorm_nonneg _).trans hβ
-  have hm0 : 0 ≤ mval := by
-    rw [hm]
-    have := specNorm_nonneg S
-    exact mul_nonneg (mul_nonneg (mul_nonneg (by linarith) (specNorm_nonneg _))
-      (specNorm_nonneg _)) (specNorm_nonneg _)
-  rcases Nat.eq_zero_or_pos r with rfl | hr1
-  · refine ⟨1, hasOrthonormalCols_one, ?_⟩
-    rw [Subsingleton.elim (U * 1 - _) 0, specNorm_zero]
-    have := mul_nonneg hm0 hβ0
-    linarith
-  obtain ⟨hAle, hssi, hgk⟩ := specNorm_le_and_one_le_and_one_le hr hr1 hU hV hS hA hG
-  set s := specNorm S
-  set g := specNorm G with hg_def
-  set si := specNorm S⁻¹
-  set kk := specNorm (Vᴴ * G.submatrix id (Fin.castLE hr))⁻¹
-  have hs0 : 0 ≤ s := specNorm_nonneg _
-  have hg0 : 0 ≤ g := specNorm_nonneg _
-  have hkk0 : 0 ≤ kk := specNorm_nonneg _
-  have hsi0 : 0 ≤ si := specNorm_nonneg _
-  have hmv : mval = (1 + 2 * β + s / 8) * (g * kk * si) := by rw [hm]; ring
-  have hX0 : 0 ≤ g * kk * si := by positivity
-  have hX : 1 ≤ s * (g * kk * si) := by
-    have h := mul_le_mul hssi hgk zero_le_one (mul_nonneg hs0 hsi0)
-    nlinarith
-  have hβ8 : β ≤ 1 / 8 := by
-    have : 1 / 8 ≤ mval := by rw [hmv]; nlinarith [mul_nonneg (by linarith : 0 ≤ 1 + 2 * β) hX0]
-    nlinarith
-  have hgne : g ≠ 0 := by intro h; rw [h, zero_mul] at hgk; linarith
-  have hcu : 0 ≤ cN * u :=
-    hnormal.normalConst_mul_nonneg (fun h => hgne (by rw [hg_def, h, specNorm_zero])) hΩG
-  have hq0 := hM.qrConst_mul_nonneg hqr n (hg0.trans hΩG)
-  have hc0 := mul_nonneg (Real.sqrt_nonneg (n : ℝ)) hcu
-  have ha0 : 0 ≤ μM n * u := mul_nonneg hμM hu₀
-  have hbud : 4 * (μQ n * u) + 4 * (√(n : ℝ) * cN * u) + 2 * (μM n * u) ≤ β / 16 := by
-    linarith
-  obtain ⟨hc5, ha5, hbr⟩ := deflate_arith_budget (by rwa [mul_assoc]) ha0 hq0 hbud (by linarith)
-  obtain ⟨Q', R, hQ', hR, hQQ, hT⟩ := hM.exists_specNorm_mul_sub_mul_qr_le hqr hnormal hs0 hβ0
-    hAle hβ hcu hq0 ha0 hc5 ha5 (hbr.trans (by linarith : 3 / 5 * (β / 16) ≤ 1 / 16 * β)) hτ hτN
-    hΩ hΩG
-  obtain ⟨C, hC⟩ := exists_specNorm_sub_submatrix_mul_le hr hS hA hG hR le_rfl
-  have hQ'₁ : HasOrthonormalCols (Q'.submatrix id (Fin.castLE hr)) :=
-    hQ'.submatrix (Equiv.refl _) (Fin.castLE_injective hr)
-  obtain ⟨W, hW, hUW⟩ := hU.exists_hasOrthonormalCols_specNorm_mul_sub_le_sqrt_two_mul hQ'₁ hC
-  refine ⟨W, hW, ?_⟩
+  by_cases hzero : G = 0
+  · have hr0 : r = 0 := by
+      by_contra hr0
+      obtain ⟨_, _, h⟩ := specNorm_le_and_one_le_and_one_le hr (Nat.pos_of_ne_zero hr0)
+        hU hV hS hA hG
+      simp [hzero] at h
+      linarith
+    subst r
+    refine ⟨1, hasOrthonormalCols_one, ?_⟩
+    rw [Subsingleton.elim (U * 1 - _) 0, specNorm_zero, hm, hzero, specNorm_zero]
+    simp
+  have hcu := hnormal.normalConst_mul_nonneg hzero hΩG
   rw [decodeMatrix_deflate M dec hr A' G]
-  refine (specNorm_mul_sub_submatrix_le_add hr hUW hQQ).trans (le_trans ?_
-    ((deflate_arith_sqrt_two (q := μQ n * u) hβ0 hg0 hsi0 hkk0 hs0 hX (by linarith)).trans
-      (by rw [hmv])))
-  gcongr
-  linarith [hT]
+  exact hM.deflate_storedSketch_le hqr hcu hμM hu₀ hr hU hV hS hA hβ hG hm hmβ hu hτ
+    (specNorm_sub_map_normal_le hnormal G hcu hτN hΩG) hΩ hΩG
 
 end DeterministicAccuracy
 

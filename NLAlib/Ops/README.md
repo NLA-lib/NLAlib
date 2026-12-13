@@ -21,6 +21,13 @@ There is no runtime tree-building, preprocessing or environment-building callbac
 names one of those operations. Index expressions have only the arithmetic constructors in
 `IExp`; statements have only the constructors in `Stmt`.
 
+Use `AdaptiveProgram Op Tst r b` when the number of iterations depends on stored data.
+Its fixed tree embeds bounded statements, can nest loops, and can pass the number of
+completed iterations to a continuation. Its execution predicate covers finite outcomes
+and exact costs. A total-success theorem supplies a returned state on every admitted input.
+The design describes the executable simulator and the agreement theorem for embedded
+bounded programs. [Counted loops with a data-dependent exit](../../docs/design/Ops-Adaptive.md)
+
 `AccessModel` declares a `Contract` for every operation and a `QueryContract` for every query.
 `AccessModel.contracts` is defined to be exactly satisfaction of those contracts. There is no
 field for arbitrary additional interpreter assumptions or whole-program success. The contracts

@@ -128,6 +128,18 @@ private theorem exact_initial_indices_le (d : Fin 5 → ℕ) :
   all_goals simp only [pow_one, pow_zero]
   all_goals first | exact Nat.zero_le _ | (dsimp [exactWorkBase]; omega)
 
+/-- Joint count of executed primitive calls, tests, and bookkeeping instructions when each
+costs one op. This bounds call multiplicities independently of the supplied spectral prices. -/
+theorem exactDeflation_unitInstructionBound (d : Fin 5 → ℕ) :
+    stmtWeightedCost (fun _ _ => 1) (fun _ _ => 1)
+      (deflationProgram scalarDecouple).body.instrument (Program.environment (b := 3) d).idx ≤
+      17205 * exactWorkBase d ^ 14 := by
+  have h := stmtWeightedCost_le_coefficient_mul_pow (fun _ _ => 1) (fun _ _ => 1)
+    (deflationProgram scalarDecouple).body.instrument (by dsimp [exactWorkBase]; omega)
+    (exact_initial_indices_le d) (w := 1) ⟨by intros; rfl, by intros; rfl⟩
+  change _ ≤ exactWorkCoefficient * exactWorkBase d ^ exactWorkDegree * 1 at h
+  simpa [exactWorkCoefficient_eq, exactWorkDegree_eq] using h
+
 private theorem exact_work_envelope
     (kernelWork kernelWorkspace : EigenvalueKernelOp → List ℕ → ℕ) (d : Fin 5 → ℕ) :
     WorkEnvelope

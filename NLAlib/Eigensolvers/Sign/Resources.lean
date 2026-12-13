@@ -37,7 +37,8 @@ variable {K : Type} [Inhabited K]
 of complex pairs and every pair of parameters (tolerance, scale). The first operand holds the
 packed matrix, the second the two parameter words; the output matrix is blank. -/
 def inputs (domain : (Fin 2 → ℕ) → Prop) (admitted : ∃ d, domain d) :
-    (signRoutine (Op := DenseOp) (Tst := CmpTst ⊕ IdxTst) (Has.inj MatrixOp.mul)).Domain K 2 3
+    (signRoutine (Op := DenseOp) (Tst := CmpTst ⊕ IdxTst)
+      Sign.cachedSquare (Has.inj MatrixOp.mul)).Domain K 2 3
     where
   valid := domain
   In d := Matrix (Fin (d 0)) (Fin (d 0)) (K × K) × (K × K)
@@ -70,7 +71,8 @@ abbrev problem (domain : (Fin 2 → ℕ) → Prop) (admitted : ∃ d, domain d) 
 /-- The complete sign tree uses the standard dense operation signature. Parameters are
 matrix dimension and cap; the three handles are input matrix, parameters and output. -/
 def signProgram : Program DenseOp (CmpTst ⊕ IdxTst) 2 3 :=
-  (signRoutine (Op := DenseOp) (Tst := CmpTst ⊕ IdxTst) (Has.inj MatrixOp.mul)).close 2 3
+  (signRoutine (Op := DenseOp) (Tst := CmpTst ⊕ IdxTst)
+      Sign.cachedSquare (Has.inj MatrixOp.mul)).close 2 3
 
 variable {domain : (Fin 2 → ℕ) → Prop} {admitted : ∃ d, domain d}
 

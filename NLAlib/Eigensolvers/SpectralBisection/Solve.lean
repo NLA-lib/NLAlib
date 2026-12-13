@@ -43,11 +43,12 @@ allocates the eleven arenas, runs the traversal of `NLAlib.SpectralBisection.sol
 in them, copies the root result and releases them. Outputs may overlap source regions because
 their final copies follow every traversal read.
 A step in the proof of `NLAlib.SpectralBisection.bisectionRoutine_meets`. -/
-private theorem allocatedSolve_writes {K Op Tst : Type} [Inhabited K] [Has ScalarOp Op]
+theorem allocatedSolve_writes {K Op Tst : Type} [Inhabited K] [Has ScalarOp Op]
     [Has IndexOp Op] [Has SampleOp Op] [Has MatrixOp Op] [Has CmpTst Tst] [Has IdxTst Tst]
     (M : Machine K) (dec : K → ℝ) (mm : MatMulMap (K × K)) (qr : QRMap (K × K))
     (R0 eps beta : K) {n : ℕ} (A : Matrix (Fin n) (Fin n) (K × K))
     {I : Interp Op Tst K} (hS : IsScalar M I) (hL : DimensionLiterals M I) (hC : IsCmp dec I)
+    [Sign.HasCachedSquare mm I]
     (hMM : IsMatrixMul (EntryCodec.pair K) mm I) (hQR : IsMatrixQR (EntryCodec.pair K) qr I)
     (hQ : IndexQueries dec I) (hSample : IsSample I)
     {τ : Tape K} {μ : Mem K} {L fuel : ℕ} {a par u dv : ℕ × ℕ}
@@ -160,6 +161,7 @@ primitive contracts. -/
 theorem bisectionRoutine_meets (M : Machine K) (dec : K → ℝ) (mm : MatMulMap (K × K))
     (qr : QRMap (K × K)) (R0 eps beta : K) {n : ℕ} (A : Matrix (Fin n) (Fin n) (K × K))
     {I : Interp Op Tst K} (hS : IsScalar M I) (hL : DimensionLiterals M I) (hC : IsCmp dec I)
+    [Sign.HasCachedSquare mm I]
     (hMM : IsMatrixMul (EntryCodec.pair K) mm I) (hQR : IsMatrixQR (EntryCodec.pair K) qr I)
     (hQ : IndexQueries dec I) (hSample : IsSample I) :
     (bisectionRoutine (Op := Op) (Tst := Tst)).Meets I

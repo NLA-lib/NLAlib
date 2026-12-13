@@ -146,14 +146,15 @@ $u = 2^{-t}$, floor $0$ and $\mu(d) = 2d$, and computes a product with a conjuga
 exactly Hermitian (the odd rounding commutes with conjugation). No printed source. -/
 theorem isMatMulErr_gridMM {t : ℕ} (ht : 0 < t) (Ω : ℝ) :
     IsMatMulErr (decodeComplex (Real.roundNearest t)) (2⁻¹ ^ t) 0 Ω (fun d => 2 * d)
-      (gridMM t) where
-  specNorm_mul_sub_le {l m n} A B _ := by
+      (gridMM t) := by
+  apply IsMatMulErr.of_hermitian
+  · intro l m n A B hΩ
     rw [gridMM, map_decodeComplex_map_gridRoundPair ht]
     refine (specNorm_sub_map_le (by positivity) le_rfl (abs_sub_gridRoundOdd_le_mul_max t)
       (le_max_left l (max m n)) ((le_max_right m n).trans (le_max_right _ _)) _).trans ?_
     gcongr
     exact specNorm_mul_le _ _
-  isHermitian_of_map_eq_conjTranspose {m n} A B hB := by
+  · intro m n A B hB
     rw [gridMM, map_decodeComplex_map_gridRoundPair ht, hB]
     set P := A.map (decodeComplex (Real.roundNearest t)) *
       (A.map (decodeComplex (Real.roundNearest t)))ᴴ

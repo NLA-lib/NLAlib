@@ -361,6 +361,18 @@ private theorem projectsOriginal_instrument {I : Interp Op Tst K}
       if_pos hl, hb'], hp⟩
   | note _ _ ih => intro ρ a a' b h hab; exact ih ρ a a' b h hab
 
+/-- An instrumented subroutine can start with live caller scratch and prior instruction
+counts. The source execution preserves its memory and the projection of all original calls. -/
+theorem evalCounted_original_instrument_from {I : Interp Op Tst K} {W : Op → List ℕ → ℕ}
+    {τ : Tape K} {s : Stmt Op Tst} {ρ : Env} {start finish : St (Op ⊕ Bookkeeping) Tst K}
+    {rawStart : St Op Tst K} (hm : start.mem = rawStart.mem)
+    (hc : Count.original start.cost = rawStart.cost)
+    (hr : evalCounted I.instrument (instrumentWorkspace W) τ s.instrument ρ start = some finish) :
+    ∃ raw, evalCounted I W τ s ρ rawStart = some raw ∧ raw.mem = finish.mem ∧
+      raw.cost = Count.original finish.cost := by
+  obtain ⟨raw, run, hm', hc'⟩ := projectsOriginal_instrument s ρ start finish rawStart hr ⟨hm, hc⟩
+  exact ⟨raw, run, hm'.symm, hc'.symm⟩
+
 /-- Projecting an actual instrumented run recovers exactly the source run's memory and
 original operation/query counts. Structural counts remain present in the canonical run.
 No equality of arbitrary initial or final workspace fields is asserted. -/

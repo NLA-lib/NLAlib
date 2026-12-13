@@ -71,7 +71,8 @@ ordinary per-slot word rule preserves exactly the pending inputs used by later s
 theorem downNodes_kernelWeight_sum_le_of_exec {K : Type} [Inhabited K]
     (M : Machine K) (dec : K → ℝ) (mm : MatMulMap (K × K)) (qr : QRMap (K × K))
     {I : Interp DenseOp (CmpTst ⊕ IdxTst) K} (hS : IsScalar M I) (hL : DimensionLiterals M I)
-    (hC : IsCmp dec I) (hMM : IsMatrixMul (EntryCodec.pair K) mm I)
+    (hC : IsCmp dec I) [Sign.HasCachedSquare mm I]
+    (hMM : IsMatrixMul (EntryCodec.pair K) mm I)
     (hQR : IsMatrixQR (EntryCodec.pair K) qr I) (hQ : IndexQueries dec I)
     {τ : Tape K} {μ : Mem K} {n L fuel d : ℕ}
     {par lv su sg ma ua qa ea sz kd kp c t : ℕ × ℕ}

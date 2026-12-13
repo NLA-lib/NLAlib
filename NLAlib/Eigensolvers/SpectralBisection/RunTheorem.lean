@@ -64,8 +64,8 @@ and the tape holds independent uniform and standard Gaussian draws, rounded to m
 
 Then, for every interpretation of the primitives that meets the model, with probability at
 least $1 - p$ over the tape the run succeeds, its work and span are at most
-$$(L + 1)\, c\, (362 n^{3} + 146 n^{2} + 222 n) + L\, (1587 n^{3} + 760 n^{2} + 2429 n + 305) +
-1599 n^{3} + 818 n^{2} + 2509 n + 680 + (L + 1)(2 c + 11)\, T(n),$$
+$$(L + 1)\, c\, (362 n^{3} + 146 n^{2} + 218 n) + L\, (1587 n^{3} + 760 n^{2} + 2425 n + 305) +
+1599 n^{3} + 818 n^{2} + 2505 n + 680 + (L + 1)(2 c + 11)\, T(n),$$
 its scratch and memory are within the polynomial bounds of the specification, and it leaves in
 memory a matrix $\mathbf{Q}$ and a real vector $\mathbf{d}$ with
 $$\|\mathbf{A} - \mathbf{Q} \operatorname{diag}(\mathbf{d}) \mathbf{Q}^{\mathsf{H}}\|_2

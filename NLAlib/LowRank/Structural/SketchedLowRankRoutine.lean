@@ -50,20 +50,21 @@ def HasColumns (s : Mem ℝ) (b : ℕ) (X : Matrix (Fin n) (Fin l) ℝ) (k : ℕ
   ∀ j : Fin l, j.val < k → ∀ r : Fin n,
     s.store.get b (j.val * n + r.val) = some (X r j)
 
-private theorem call_column
+/-- An exact product reads one column and writes a possibly different column. -/
+theorem call_column
     (h : I.Satisfies .total o ((matvecRel id A).spec (MatvecOperands m n)))
-    {s : Mem ℝ} {x y i : ℕ} (hx : x < s.store.length) (hy : y < s.store.length)
-    (hne : x ≠ y) (hr : i * m + m ≤ s.store.len y) (v : Fin n → ℝ)
+    {s : Mem ℝ} {x y i j : ℕ} (hx : x < s.store.length) (hy : y < s.store.length)
+    (hne : x ≠ y) (hr : j * m + m ≤ s.store.len y) (v : Fin n → ℝ)
     (hv : ∀ r : Fin n, s.store.get x (i * n + r.val) = some (v r)) :
-    I.callS o [m, n] [(x, i * n)] [(y, i * m)] τ s =
-      some (s.updBlock (y, i * m) (List.ofFn (A *ᵥ v))) := by
+    I.callS o [m, n] [(x, i * n)] [(y, j * m)] τ s =
+      some (s.updBlock (y, j * m) (List.ofFn (A *ᵥ v))) := by
   have hb : s.store.readBlock x (i * n) n = some (List.ofFn v) := by
     refine Store.readBlock_eq_some_iff.mpr ⟨List.length_ofFn, fun j hj => ?_⟩
     simpa [hj] using hv ⟨j, hj⟩
   have hin : s.readBlocks [(x, i * n)] [n] = some [List.ofFn v] := by
     simp [Mem.readBlocks, hb]
   obtain ⟨t, ht, xs, hs, _, ys, hlen, he, rfl⟩ :=
-    h.callS [m, n] [(x, i * n)] [(y, i * m)] τ s
+    h.callS [m, n] [(x, i * n)] [(y, j * m)] τ s
       ⟨rfl, ⟨rfl, by simp [hne]⟩, fun _ =>
         ⟨by simp [Mem.Live, hx, hy], ⟨_, hin, trivial⟩, hr, trivial⟩⟩
   change s.readBlocks _ [n] = some xs at hs
@@ -97,7 +98,7 @@ private theorem eval_batch
     have room : k * m + m ≤ t.store.len y := by
       rw [hlen, ← Nat.succ_mul]
       exact le_trans (Nat.mul_le_mul_right m hk) hr
-    have hc := call_column τ h (show x < t.store.length by omega)
+    have hc := call_column (i := k) (j := k) τ h (show x < t.store.length by omega)
       (show y < t.store.length by omega) hne room v
       (fun r => (hsame _ hne _).trans (hv ⟨k, hk⟩ hk r))
     rw [iter, ht, Option.bind_some]

@@ -910,11 +910,14 @@ public import NLAlib.LowRank.Oblivious.SubGaussian
 public import NLAlib.LowRank.Oblivious.WithoutReplacement
 public import NLAlib.LowRank.Random.Nystrom
 public import NLAlib.LowRank.Random.RangeFinder
+public import NLAlib.LowRank.Structural.BatchedSketch
 public import NLAlib.LowRank.Structural.BlockKrylov
 public import NLAlib.LowRank.Structural.BlockKrylovSum
+public import NLAlib.LowRank.Structural.BlockKrylovSumRoutine
 public import NLAlib.LowRank.Structural.EarlyTruncation
 public import NLAlib.LowRank.Structural.Filter
 public import NLAlib.LowRank.Structural.FilteredResidual
+public import NLAlib.LowRank.Structural.OracleAlgorithms
 public import NLAlib.LowRank.Structural.RangeFinder
 public import NLAlib.LowRank.Structural.RitzValues
 public import NLAlib.LowRank.Structural.SingularValueDeficit
@@ -924,6 +927,7 @@ public import NLAlib.LowRank.Structural.Truncation
 public import NLAlib.LowerBounds.Eigensolvers.Precision
 public import NLAlib.LowerBounds.Krylov.LinearSystems
 public import NLAlib.LowerBounds.LowRank.Adaptive
+public import NLAlib.LowerBounds.LowRank.BlockKrylovSum
 public import NLAlib.LowerBounds.LowRank.BlockSize
 public import NLAlib.LowerBounds.LowRank.EarlyTruncation
 public import NLAlib.LowerBounds.LowRank.EarlyTruncationBlock
@@ -1011,6 +1015,7 @@ public import NLAlib.Matrix.Factorizations.CholeskyPivoting
 public import NLAlib.Matrix.Factorizations.ColumnVolume
 public import NLAlib.Matrix.Factorizations.DenseBlockedInputs
 public import NLAlib.Matrix.Factorizations.DenseInputs
+public import NLAlib.Matrix.Factorizations.DenseSpectralOracle
 public import NLAlib.Matrix.Factorizations.Elimination
 public import NLAlib.Matrix.Factorizations.GaussState
 public import NLAlib.Matrix.Factorizations.GeneralizedSVD
@@ -1166,6 +1171,7 @@ public import NLAlib.Matrix.Factorizations.PolarFrames
 public import NLAlib.Matrix.Factorizations.Procrustes
 public import NLAlib.Matrix.Factorizations.QR
 public import NLAlib.Matrix.Factorizations.RankRevealing
+public import NLAlib.Matrix.Factorizations.RealKernels
 public import NLAlib.Matrix.Factorizations.RookPivoting
 public import NLAlib.Matrix.Factorizations.RookPivotingProgress
 public import NLAlib.Matrix.Factorizations.SketchedLowRank
@@ -1706,6 +1712,7 @@ public import NLAlib.Ops.OperationCount
 public import NLAlib.Ops.PolynomialWork
 public import NLAlib.Ops.Probability
 public import NLAlib.Ops.Profile
+public import NLAlib.Ops.Profiles.BatchedOracle
 public import NLAlib.Ops.Profiles.Blas
 public import NLAlib.Ops.Profiles.BlasCert
 public import NLAlib.Ops.Profiles.BoundedFunctional
@@ -1728,6 +1735,7 @@ public import NLAlib.Ops.Profiles.ExactScalarLinear
 public import NLAlib.Ops.Profiles.RCLikeScalar
 public import NLAlib.Ops.Profiles.RCLikeScalarTrees
 public import NLAlib.Ops.Profiles.Random
+public import NLAlib.Ops.Profiles.RealKernels
 public import NLAlib.Ops.Profiles.RealStar
 public import NLAlib.Ops.Profiles.RoundedBlas
 public import NLAlib.Ops.Profiles.RoundedScalarBlas

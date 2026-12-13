@@ -162,7 +162,8 @@ variable {V β S : Type*} [Zero V] {q : ℕ}
 
 /-- At each index the schedule specifies whether the forward component is active.
 The other component must vanish for every possible history. -/
-def UsesSide (alg : QueryAlgorithm (V × V) (V × V) q β) (forward : ℕ → Bool) : Prop :=
+def UsesSide {W : Type*} [Zero W] (alg : QueryAlgorithm (V × W) (W × V) q β)
+    (forward : ℕ → Bool) : Prop :=
   ∀ i < q, ∀ u, if forward i then (alg.query i u).2 = 0 else (alg.query i u).1 = 0
 
 /-- Restore the inactive zero responses in a scheduled transcript. -/

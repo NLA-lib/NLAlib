@@ -6,6 +6,8 @@ Authors: NLAlib contributors
 module
 
 public meta import NLAlib.Ops.Tools.Lint
+public import NLAlib.Ops.Profiles.RealKernels
+public import NLAlib.Ops.Profiles.BatchedOracle
 public import NLAlib.Ops.Profiles.DecodedScalarInteger
 public import NLAlib.Ops.TypedValueMap
 public import NLAlib.Ops.Profiles.DenseInteger

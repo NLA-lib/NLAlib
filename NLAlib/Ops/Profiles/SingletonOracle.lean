@@ -50,23 +50,25 @@ private theorem implements_column (o : Op) (A : Matrix (Fin m) (Fin n) ℝ) :
 
 local notation "codec" => EntryCodec.scalar ℝ
 
-/-- A single packed column has the original vector representation, even at size zero. -/
-theorem column_meets {o : Op} {A : Matrix (Fin m) (Fin n) ℝ}
-    (ho : I.IsFn .total o (BatchedOperatorOp.kernel A .forward) AnyOperands) :
-    (column o).Meets I (Routine.Spec.ofRel (matvecRel id A) (· = [m, n])) := by
-  routine_intro [a, b] (x, y) reads (xs)
-  rename' m => μ
-  obtain ⟨rfl, rfl⟩ : a = m ∧ b = n := by simpa using hpre.1
-  let X : Matrix (Fin b) (Fin 1) ℝ := Matrix.of fun i _ => decv id b xs i
+/-- A single product writes only the destination vector and preserves the tape. -/
+theorem column_writes {o : Op} {a b : ℕ} {A : Matrix (Fin a) (Fin b) ℝ}
+    {τ : Tape ℝ} {μ : Mem ℝ} {x y : ℕ × ℕ} {v : Fin b → ℝ}
+    (ho : I.IsFn .total o (BatchedOperatorOp.kernel A .forward) AnyOperands)
+    (hlive : μ.Live [x, y]) (hxs : μ.store.readBlock x.1 x.2 b = some (List.ofFn v))
+    (hroom : y.2 + a ≤ μ.store.len y.1) :
+    Writes .total I τ (column o).body (Env.frame [a, b] [x, y])
+      (Store.inBlock y.1 y.2 a)
+      (fun t => t.pos = μ.pos ∧ t.store.readBlock y.1 y.2 a = some (List.ofFn (A *ᵥ v))) μ := by
+  let X : Matrix (Fin b) (Fin 1) ℝ := Matrix.of fun i _ => v i
   have hx := Store.readBlock_scalar_matrix_of_columns (s := μ.store)
     (b := x.1) (off := x.2) X (by
       intro j
       have hj : j.val = 0 := by omega
-      change μ.store.readBlock x.1 (x.2 + j.val * b) b = some (List.ofFn (decv id b xs))
-      simpa [hj, ofFn_decv (Store.length_of_readBlock hxs)] using hxs)
+      change μ.store.readBlock x.1 (x.2 + j.val * b) b = some (List.ofFn (v))
+      simpa [hj] using hxs)
   refine (writes_call_fn1 ho (d := [1]) (a := [x]) (z := y) (l := a)
     (xs := [(codec).packFinMatrix X]) rfl rfl rfl rfl ?_ trivial hlive ?_
-    (BatchedOperatorOp.kernel_forward A X) ?_ hroom).mono le_sup_left ?_
+    (BatchedOperatorOp.kernel_forward A X) ?_ hroom).mono le_rfl ?_
   · simp [BatchedOperatorOp.kernel]
   · simp only [one_mul] at hx
     simp [BatchedOperatorOp.kernel, Mem.readBlocks, hx]
@@ -74,11 +76,24 @@ theorem column_meets {o : Op} {A : Matrix (Fin m) (Fin n) ℝ}
   intro t _ hp
   have ht := Store.readBlock_scalar_matrix_column (A := A * X) (by simpa using hp.2 :
     t.store.readBlock y.1 y.2 (1 * a) = _) 0
-  refine ⟨hp.1, [List.ofFn ((A * X).col 0)], ?_, ?_⟩
-  · exact Mem.readBlocks_cons_eq_some.mpr ⟨_, [], by simpa using ht, rfl, rfl⟩
+  simp only [Fin.val_zero, zero_mul, add_zero] at ht
+  exact ⟨hp.1, ht⟩
+
+/-- A single packed column has the original vector representation, even at size zero. -/
+theorem column_meets {o : Op} {A : Matrix (Fin m) (Fin n) ℝ}
+    (ho : I.IsFn .total o (BatchedOperatorOp.kernel A .forward) AnyOperands) :
+    (column o).Meets I (Routine.Spec.ofRel (matvecRel id A) (· = [m, n])) := by
+  routine_intro [a, b] (x, y) reads (xs)
+  rename' m => μ
+  obtain ⟨rfl, rfl⟩ : a = m ∧ b = n := by simpa using hpre.1
+  have hx : μ.store.readBlock x.1 x.2 b = some (List.ofFn (decv id b xs)) := by
+    rwa [ofFn_decv (Store.length_of_readBlock hxs)]
+  refine (column_writes (τ := τ) ho hlive hx hroom).mono le_sup_left ?_
+  intro t _ hp
+  refine ⟨hp.1, [List.ofFn (A *ᵥ decv id b xs)], ?_, ?_⟩
+  · exact Mem.readBlocks_cons_eq_some.mpr ⟨_, [], hp.2, rfl, rfl⟩
   · change decv id a (List.ofFn _) = _
     rw [decv_ofFn]
-    rfl
 
 /-- The vector contract follows from one forward call, or one adjoint call for the
 transposed matrix. The linked code never reads matrix entries directly. -/

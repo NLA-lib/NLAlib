@@ -32,6 +32,15 @@ The source is Spielman and Srivastava, *Graph Sparsification by Effective Resist
 §2. The original atlas uses its own proof of the kernel dimension and a second
 real-matrix projector identity. Neither is needed by the resistance API.
 
+## From resistance to a sampling bound
+
+This module establishes the matrix identities. To obtain a uniform row sampling
+bound for an edge $e$ with $w_e\ge0$, apply
+`GraphEdgeOrientation.mul_edgeResistance_eq_leverageScore`, then
+`NLAlib.leverageScore_le_coherence_mul_inv` to the weighted incidence matrix $B$.
+This gives $w_e R_e\le\operatorname{coherence}(B)/\lvert E\rvert$.
+A sampling algorithm would use this inequality as an input.
+
 ## Explorer entries
 
 The original atlas card `laplacian-resistance-leverage` includes the edgewise equality,

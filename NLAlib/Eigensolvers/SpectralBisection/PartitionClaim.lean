@@ -54,7 +54,8 @@ noncomputable def partitionedBisectionClaim (M : Machine K) (dec : K → ℝ)
     {p : ℝ} (hp : 0 < p) (hpMax : p ≤ 1) :
     RandomizedClaim (partitionedBisectionAlgorithm M dec mm qr domain admitted matrixWork
       matrixWorkspace T hLit hN hT hadd hMatrix) :=
-  (countedBisectionClaim M dec mm qr matrixWork matrixWorkspace T hLit hN hT hadd hMatrix
+  (countedBisectionClaim M dec mm qr matrixWork matrixWorkspace T hLit
+    (fun d hd => Nat.le_trans (Nat.le_succ 1) (hN d hd)) hT hadd hMatrix
     roundUnif roundGaussian hAcc hUnif hGaussian hUnifRange hGaussianRange
     hMuM hMuQ hMuM0 hMuQ0 hCN hFloorNonneg hp hpMax).ofSameProgram _ rfl
 

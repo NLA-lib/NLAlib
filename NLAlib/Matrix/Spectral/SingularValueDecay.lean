@@ -15,8 +15,8 @@ Statements about the singular values $\sigma_0 \ge \sigma_1 \ge \cdots$ of one m
 optimal rank-$k$ error $\|\mathbf{A} - \llbracket\mathbf{A}\rrbracket_k\|_{S_p}$: a tail count
 (if $\sigma_{k+j}$ is not much smaller than $\sigma_k$, the optimal error is at least of order
 $(j + 1)^{1/p}\sigma_k$), a comparison of the Frobenius tail with the Schatten tail for
-$p \le 2$, and the choice of a head index $L \le k$ with a relative gap before it and a flat
-spectrum after it.
+$p \le 2$, and the choice of a head index $L \le k$ controlling the variation from
+$\sigma_L$ to $\sigma_k$.
 
 ## Main results
 
@@ -27,7 +27,8 @@ spectrum after it.
 * `NLAlib.singularValues_rpow_mul_frobNorm_sub_truncatedSVD_sq_le`:
   $\sigma_k^{p-2}\,\|\mathbf{A} - \llbracket\mathbf{A}\rrbracket_k\|_{\mathsf{F}}^2 \le
   \|\mathbf{A} - \llbracket\mathbf{A}\rrbracket_k\|_{S_p}^p$ for $1 \le p \le 2$.
-* `NLAlib.exists_le_singularValues_le_and_gap`: a head index with a gap.
+* `NLAlib.exists_le_singularValues_le_and_gap` bounds $\sigma_L$ by $(1+1/p)\sigma_k$.
+  If $L>0$ there is a relative gap before $L$. A flat spectrum through $k$ forces $L=0$.
 -/
 
 @[expose] public section

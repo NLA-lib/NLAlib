@@ -32,8 +32,9 @@ systems this is Strohmer and Vershynin's theorem. Through sketch-and-project, an
 probabilities give the rate of the least eigenvalue of the expected row projector on the row space;
 and the mean iterate is Landweber's iteration with step $\|\mathbf{A}\|_{\mathsf{F}}^{-2}$.
 [StrohmerVershynin2009]; [ZouziasFreris2013]; [GowerRichtarik2015]; [LeventhalLewis2010];
-[Needell2010]; [MaNeedellRamdas2015]. Block Kaczmarz with row pavings [NeedellTropp2014] and the
-randomized extended Kaczmarz method are not here yet.
+[Needell2010]; [MaNeedellRamdas2015]. For randomized extended Kaczmarz, see
+`NLAlib.Regression.ExtendedKaczmarz` and `NLAlib.Regression.ExtendedKaczmarzConvergence`.
+Block Kaczmarz with row pavings [NeedellTropp2014] is outside this module.
 
 ## Main definitions
 
@@ -309,8 +310,10 @@ private lemma eq_zero_of_hasLaw_rowNormSqDistribution_zero
   exact (Measure.map_eq_zero_iff hι.aemeasurable).mp h
 
 omit [DecidableEq m] [MeasurableSpace m] [MeasurableSingletonClass m] in
-/-- A squared-row-norm weight times a quotient by the squared row norm. -/
-private lemma coe_rowNormSqDistribution_mul_div (A : Matrix m n 𝕜) (i : m) {t : ℝ}
+/-- A squared-row-norm weight times a quotient by the squared row norm, for a numerator that
+vanishes on a zero row: $p_i(t/\|\mathbf{a}_i\|^2) = t/\|\mathbf{A}\|_{\mathsf{F}}^2$ with
+$p_i = \|\mathbf{a}_i\|^2/\|\mathbf{A}\|_{\mathsf{F}}^2$. On a zero row both sides are $0$. -/
+theorem coe_rowNormSqDistribution_mul_div (A : Matrix m n 𝕜) (i : m) {t : ℝ}
     (ht : A i = 0 → t = 0) :
     (rowNormSqDistribution A i : ℝ) * (t / ‖WithLp.toLp 2 (A i)‖ ^ 2) = t / frobNorm A ^ 2 := by
   rw [coe_rowNormSqDistribution]
@@ -321,8 +324,10 @@ private lemma coe_rowNormSqDistribution_mul_div (A : Matrix m n 𝕜) (i : m) {t
     field_simp
 
 omit [DecidableEq m] [MeasurableSpace m] [MeasurableSingletonClass m] in
-/-- The same weight is at most the quotient by the squared Frobenius norm. -/
-private lemma coe_rowNormSqDistribution_mul_div_le (A : Matrix m n 𝕜) (i : m) {t : ℝ}
+/-- For $t \ge 0$, weighting $t/\|\mathbf{a}_i\|^2$ by the squared-row-norm probability
+gives at most $t/\|\mathbf{A}\|_{\mathsf{F}}^2$. A zero row has zero probability even if
+$t$ is positive. -/
+theorem coe_rowNormSqDistribution_mul_div_le (A : Matrix m n 𝕜) (i : m) {t : ℝ}
     (ht : 0 ≤ t) :
     (rowNormSqDistribution A i : ℝ) * (t / ‖WithLp.toLp 2 (A i)‖ ^ 2) ≤ t / frobNorm A ^ 2 := by
   by_cases h : A i = 0
@@ -334,7 +339,7 @@ private lemma coe_rowNormSqDistribution_mul_div_le (A : Matrix m n 𝕜) (i : m)
 
 omit [Fintype m] [DecidableEq m] [MeasurableSpace m] [MeasurableSingletonClass m] in
 /-- A zero row gives a zero entry of every product. -/
-private lemma mulVec_apply_eq_zero_of_row_eq_zero {A : Matrix m n 𝕜} {i : m} (h : A i = 0)
+theorem mulVec_apply_eq_zero_of_row_eq_zero {A : Matrix m n 𝕜} {i : m} (h : A i = 0)
     (v : n → 𝕜) : (A *ᵥ v) i = 0 := by
   simp [Matrix.mulVec, dotProduct, fun j => congrFun h j]
 
@@ -406,7 +411,7 @@ private lemma integral_norm_sub_kaczmarzIterate_succ_sq_eq (hA : A ≠ 0)
 
 omit [DecidableEq m] [MeasurableSpace m] [MeasurableSingletonClass m] in
 /-- The Kaczmarz rate is nonnegative for $\mathbf{A} \ne \mathbf{0}$. -/
-private lemma zero_le_one_sub_one_div_frobPseudoConditionNumber_sq {A : Matrix m n 𝕜}
+theorem zero_le_one_sub_one_div_frobPseudoConditionNumber_sq {A : Matrix m n 𝕜}
     (hA : A ≠ 0) : 0 ≤ 1 - 1 / frobPseudoConditionNumber A ^ 2 := by
   have hκ := one_le_frobPseudoConditionNumber hA
   rw [sub_nonneg, div_le_one (by nlinarith)]

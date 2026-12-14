@@ -33,8 +33,9 @@ section
 variable {K : Type} [Inhabited K]
 
 /-- The fixed dense solver is total on every admitted raw input and tape, with exact stored
-word output, tape consumption and cleanup. Root sizes are at least two and natural literals
-through `max n 4` decode exactly. Matrix costs are dominated by a monotone superadditive
+word output, tape consumption and cleanup. Natural literals through `max n 4` decode exactly;
+no hypothesis on the root size is needed, so this covers `n = 1`.
+Matrix costs are dominated by a monotone superadditive
 largest-dimension function; scratch uses the independent polynomial plus finite workspace
 envelope. Scalar, sampling, literal, query and structural work retain their full static charges.
 The matrix-cost domination is global, including empty and all-zero dimension lists. -/
@@ -43,7 +44,7 @@ noncomputable def matrixWorkBisectionAlgorithm
     (domain : (Fin 3 → ℕ) → Prop) (admitted : ∃ d, domain d)
     (matrixWork matrixWorkspace : MatrixOp → List ℕ → ℕ) (T : ℕ → ℕ)
     (hLit : ∀ d, domain d → IsExactNatLit dec M (max (d 0) 4))
-    (hN : ∀ d, domain d → 2 ≤ d 0) (hT : Monotone T)
+    (hT : Monotone T)
     (hadd : ∀ i j, T i + T j ≤ T (i + j))
     (hMatrix : ∀ o ds, matrixWork o ds ≤ T (ds.foldr max 0)) :
     Algorithm
@@ -66,7 +67,7 @@ noncomputable def matrixWorkBisectionAlgorithm
   have hPeak : st.peak ≤
       (workSpecification M dec mm qr domain admitted matrixWorkspace T).scratch d :=
     (exec_static hr).2.trans
-      (staticPeak_workspaceEnvelope_le matrixWork matrixWorkspace d (hN d hd))
+      (staticPeak_workspaceEnvelope_le matrixWork matrixWorkspace d)
   have hMemory : (problem (K := K) domain admitted).initialBytes d x + st.peak ≤
       (workSpecification M dec mm qr domain admitted matrixWorkspace T).memory d := by
     rw [initialBytes_problem]
@@ -78,7 +79,7 @@ noncomputable def matrixWorkBisectionAlgorithm
   rw [Dense.span_eq_work]
   exact hWork
 
-/-- Under exact bounded natural literals, admitted root sizes at least two and the declared
+/-- Under exact bounded natural literals and the declared
 monotone superadditive matrix-cost domination, the explicit fixed program succeeds with
 the word, storage, full instruction, work and sequential-span claims of its specification. -/
 theorem certifies_work
@@ -86,7 +87,7 @@ theorem certifies_work
     (domain : (Fin 3 → ℕ) → Prop) (admitted : ∃ d, domain d)
     (matrixWork matrixWorkspace : MatrixOp → List ℕ → ℕ) (T : ℕ → ℕ)
     (hLit : ∀ d, domain d → IsExactNatLit dec M (max (d 0) 4))
-    (hN : ∀ d, domain d → 2 ≤ d 0) (hT : Monotone T)
+    (hT : Monotone T)
     (hadd : ∀ i j, T i + T j ≤ T (i + j))
     (hMatrix : ∀ o ds, matrixWork o ds ≤ T (ds.foldr max 0)) :
     (bisectionProgram (Op := DenseOp) (Tst := CmpTst ⊕ IdxTst)).Certifies
@@ -94,7 +95,7 @@ theorem certifies_work
         (Dense.resources matrixWork matrixWorkspace))
       (workSpecification M dec mm qr domain admitted matrixWorkspace T) :=
   (matrixWorkBisectionAlgorithm M dec mm qr domain admitted matrixWork matrixWorkspace T
-    hLit hN hT hadd hMatrix).correct
+    hLit hT hadd hMatrix).correct
 
 end
 

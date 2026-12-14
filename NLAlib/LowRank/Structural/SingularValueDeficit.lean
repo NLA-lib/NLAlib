@@ -628,28 +628,25 @@ private theorem exists_head_index_sqrt_le (A : Matrix m n 𝕜) (k : ℕ) {p δ 
       (∀ h, h + 1 = L → singularValues A L ^ 2 ≤ (1 - θ) * singularValues A h ^ 2) ∧
       (∀ i < L, (1 + 1 / (2 * p)) * singularValues A k < singularValues A i) ∧
       Real.sqrt (L * δ / θ) ≤ k * Real.sqrt (2 * (p + 1) * δ) := by
-  obtain ⟨L, hLk, hflat, hgap⟩ := exists_le_singularValues_le_and_gap A k hp
-  rcases Nat.eq_zero_or_eq_succ_pred L with hL | hL
-  · subst hL
-    refine ⟨0, hLk, 1, one_pos, le_rfl, hflat, fun h hh => absurd hh (Nat.succ_ne_zero h),
-      fun i hi => absurd hi (Nat.not_lt_zero i), ?_⟩
+  obtain ⟨_ | h, hLk, hflat, hgap⟩ := exists_le_singularValues_le_and_gap A k hp
+  · refine ⟨0, hLk, 1, one_pos, le_rfl, hflat, by simp, by simp, ?_⟩
     rw [Nat.cast_zero, zero_mul, zero_div, Real.sqrt_zero]
     positivity
-  set h := L.pred
-  have hk1 : (1 : ℝ) ≤ k := Nat.one_le_cast.mpr (by omega)
+  have hk1 : (1 : ℝ) ≤ k := Nat.one_le_cast.mpr ((Nat.succ_pos h).trans_le hLk)
   have hX : 0 < 2 * (k : ℝ) * (p + 1) := by positivity
-  refine ⟨L, hLk, 1 / (2 * k * (p + 1)), by positivity, ?_, hflat,
-    fun h' hh => (hgap h' hh).2, fun i hi => ?_, ?_⟩
-  · rw [div_le_one hX]; nlinarith
-  · exact (hgap h hL.symm).1.trans_le (singularValues_antitone A (by omega))
-  · have hLk' : (L : ℝ) ≤ k := Nat.cast_le.mpr hLk
-    rw [show (k : ℝ) * Real.sqrt (2 * (p + 1) * δ) = Real.sqrt (k ^ 2 * (2 * (p + 1) * δ)) by
+  refine ⟨h + 1, hLk, 1 / (2 * k * (p + 1)), by positivity, ?_, hflat,
+    fun j hj => (hgap j hj).2, fun i hi => ?_, ?_⟩
+  · rw [div_le_one hX]
+    nlinarith
+  · exact (hgap h rfl).1.trans_le (singularValues_antitone A (Nat.lt_succ_iff.mp hi))
+  · rw [show (k : ℝ) * Real.sqrt (2 * (p + 1) * δ) = Real.sqrt (k ^ 2 * (2 * (p + 1) * δ)) by
       rw [Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq (Nat.cast_nonneg _)]]
     refine Real.sqrt_le_sqrt ?_
     rw [div_div_eq_mul_div, div_one]
-    have : 0 ≤ ((k : ℝ) - L) * k * (2 * (p + 1) * δ) :=
-      mul_nonneg (mul_nonneg (by linarith) (Nat.cast_nonneg k)) (by positivity)
-    nlinarith
+    calc
+      _ ≤ (k : ℝ) * δ * (2 * k * (p + 1)) :=
+        mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right (Nat.cast_le.mpr hLk) hδ) hX.le
+      _ = _ := by ring
 
 /-- The middle deficits against the tail count: for $p \ge 2$, $L \le k$, $\gamma, s \ge 0$
 and $s \le \kappa^p/(j + 1)\cdot O$,

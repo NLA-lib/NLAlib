@@ -93,6 +93,7 @@ public import NLAlib.Ops.Profiles.Dense
 public import NLAlib.Ops.Profiles.DenseWeight
 public import NLAlib.Ops.Profiles.DenseWork
 public import NLAlib.Ops.Profiles.Standard
+public import NLAlib.Ops.Profiles.StandardAccuracy
 public import NLAlib.Ops.Attr
 public import NLAlib.Ops.Blas.Decoded
 public import NLAlib.Ops.Blas.Dot

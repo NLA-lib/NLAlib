@@ -165,7 +165,8 @@ theorem scheduledRelativeBisection_success
   obtain ⟨hlo, hhi⟩ := relativeBisectionSchedule_beta_mem (n := n) (by omega) hδ hp hu' err
   have hβ : 0 < s.beta := (half_pos hB).trans hlo
   obtain ⟨hSign, hStop, hDeflate, hFloorNonneg, hFloor, hBound⟩ := precision
-  exact relativeBisection_success M mm qr matrixWork matrixWorkspace T d hLit hn hT hadd
+  exact relativeBisection_success M mm qr matrixWork matrixWorkspace T d hLit
+    (Nat.le_trans (Nat.le_succ 1) hn) hT hadd
     hMatrix roundUnif roundGaussian hAcc hUnif hGaussian hUnifRange hGaussianRange hMuM hMuQ
     hMuM0 hMuQ0 hCN round hm hu err A hA hδ small normPrec input hp hpMax le_rfl
     hβ hhi (steps := s.steps) rfl hSign hStop hDeflate (Nat.le_ceil _) hFloorNonneg hFloor hBound

@@ -18,7 +18,7 @@ The driver reads the returned basis and eigenvalues and rescales the eigenvalues
 
 * `NLAlib.SpectralBisection.bisectionWithRadius_success` uses the radius supplied to the program.
 * `NLAlib.SpectralBisection.relativeBisection_success` applies to every Hermitian input
-  of order at least two.
+  of order at least one.
 -/
 
 @[expose] public section
@@ -93,15 +93,16 @@ private theorem diagonal_rescale {N : ℕ} (α : ℝ) (v : Fin N → ℝ) :
   ext i j : 1
   by_cases h : i = j <;> simp [Matrix.smul_apply,h]
 
-/-- Fix a stored Hermitian matrix of order at least two with $\|\mathbf A\|_2\le R$, $R>0$.
-Under Shah's precision and iteration conditions for accuracy $0<\delta\le 2^{-15}$ and failure
-probability $0<p\le1$, the run returns a basis and real eigenvalues with probability at least
+/-- Fix a stored Hermitian matrix of order at least one with $\|\mathbf{A}\|_2\le R$, $R>0$.
+Assume the precision and iteration conditions adapted from [Shah2024, Theorem 4.2]
+for accuracy $0<\delta\le 2^{-15}$ and failure
+probability $0<p\le1$. The run returns a basis and real eigenvalues with probability at least
 $1-p$. Their residual is at most $2\delta R$ and the basis singular values are within
 $\delta/3$ of one. -/
 theorem bisectionWithRadius_success
     (M : Machine ℝ) (mm : MatMulMap (ℝ × ℝ)) (qr : QRMap (ℝ × ℝ))
     (matrixWork matrixWorkspace : MatrixOp → List ℕ → ℕ) (T : ℕ → ℕ)
-    (d : Fin 3 → ℕ) (hLit : IsExactNatLit id M (max (d 0) 4)) (hN : 2 ≤ d 0)
+    (d : Fin 3 → ℕ) (hLit : IsExactNatLit id M (max (d 0) 4)) (hN : 1 ≤ d 0)
     (hT : Monotone T) (hadd : ∀ i j, T i + T j ≤ T (i + j))
     (hMatrix : ∀ o ds, matrixWork o ds ≤ T (ds.foldr max 0))
     (roundUnif roundGaussian : ℝ → ℝ)
@@ -181,17 +182,17 @@ theorem bisectionWithRadius_success
   change 1 - p ≤ P.real E
   linarith
 
-/-- For any Hermitian matrix of order at least two, under Shah's precision, kernel and
-iteration bounds at the internal tolerance, the driver returns a basis and real eigenvalues
-with probability at least $1-p$. Their spectral-norm residual is at most
-$\delta\|\mathbf A\|_2$. The singular values of the basis lie in $[1-\delta/3,1+\delta/3]$. -/
+/-- For any Hermitian matrix of order at least one, under the precision, kernel and iteration
+bounds adapted from [Shah2024, Theorem 4.2] at the internal tolerance, the driver returns a basis
+and real eigenvalues with probability at least $1-p$. Their spectral-norm residual is at most
+$\delta\|\mathbf{A}\|_2$. The singular values of the basis lie in $[1-\delta/3,1+\delta/3]$. -/
 @[deprecated_arg theta p (since := "2026-12-07"),
   deprecated_arg hTheta hp (since := "2026-12-07"),
   deprecated_arg hThetaMax hpMax (since := "2026-12-07")]
 theorem relativeBisection_success
     (M : Machine ℝ) (mm : MatMulMap (ℝ × ℝ)) (qr : QRMap (ℝ × ℝ))
     (matrixWork matrixWorkspace : MatrixOp → List ℕ → ℕ) (T : ℕ → ℕ)
-    (d : Fin 3 → ℕ) (hLit : IsExactNatLit id M (max (d 0) 4)) (hN : 2 ≤ d 0)
+    (d : Fin 3 → ℕ) (hLit : IsExactNatLit id M (max (d 0) 4)) (hN : 1 ≤ d 0)
     (hT : Monotone T) (hadd : ∀ i j, T i + T j ≤ T (i + j))
     (hMatrix : ∀ o ds, matrixWork o ds ≤ T (ds.foldr max 0))
     (roundUnif roundGaussian : ℝ → ℝ)

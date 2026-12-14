@@ -408,13 +408,20 @@ $\mathbf P\mathbf A\mathbf Q=\mathbf P\mathbf A$.
 $\sigma_L\le(1+\frac1p)\sigma_k$ and, if $L>0$,
 $\sigma_{L-1}>(1+\frac1{2p})\sigma_k$ and
 $\sigma_L^2\le(1-\frac1{2k(p+1)})\sigma_{L-1}^2$.
-Proof: let $L=i+1$ for the largest $i<k$ with $\sigma_i>(1+\frac1{2p})\sigma_k$ and
-$\sigma_i/\sigma_{i+1}\ge\rho:=(1+\frac1{2p+1})^{1/k}$, and $L=0$ if there is none. From $L$ on,
-every ratio at an index above the threshold is less than $\rho$, so
-$\sigma_L<\rho^k(1+\frac1{2p})\sigma_k=(1+\frac1p)\sigma_k$ (no existence argument is needed);
-and $1-\rho^{-2}\ge\frac{9}{16k(p+1)}$. The case $\sigma_k=0$ is separate. The relative gap is
-$1/(kp)$ instead of the paper's $\varepsilon/d$; it enters ST4 through
-$\sqrt{L\delta/\theta}\le k\sqrt{2(p+1)\delta}$ and costs $\log(kp)$ in the depth.
+
+The proof in `exists_le_singularValues_le_and_gap` takes $L=0$ when $k=0$.
+For $k>0$, put $T=(1+1/(2p))\sigma_k$ and $c=1-1/(2k(p+1))$.
+Choose the largest $L\le k$ that is zero or satisfies both
+$\sigma_{L-1}>T$ and $\sigma_L^2\le c\sigma_{L-1}^2$ with $L>0$.
+Maximality implies $c\sigma_i^2<\sigma_{i+1}^2$ whenever $L\le i<k$ and $\sigma_i>T$.
+Consequently
+$$c^d\sigma_L^2\le\max\{\sigma_{L+d}^2,T^2\}\qquad(0\le d\le k-L).$$
+Taking $d=k-L$ gives $c^k\sigma_L^2\le T^2$. Bernoulli's inequality gives
+$c^k\ge1-1/(2(p+1))$, which yields the stated bound on $\sigma_L$ even when $\sigma_k=0$.
+
+For ST4, take $\theta=1/(2k(p+1))$ when $L>0$. The empty head $L=0$ needs no
+predecessor gap, and $\theta=1$ makes the head contribution zero. In either case
+$\sqrt{L\delta/\theta}\le k\sqrt{2(p+1)\delta}$ for $\delta\ge0$.
 
 ### 2.6 Two block Krylov spaces in one sketch (TS0–TS3)
 
@@ -650,7 +657,7 @@ Paper locations are BCW unless marked. Batch 2 is marked (b2).
 | SV2 | $\sigma_i(\mathbf P_{\mathbf Y'}\mathbf A)\le\sigma_i(\mathbf P_{\mathbf Y}\mathbf A)$ for nested ranges | S | — | — | $\mathbf P_{\mathbf Y'}=\mathbf P_{\mathbf Y'}\mathbf P_{\mathbf Y}$, `IsStarProjection.singularValues_mul_le` |
 | SV3 | $(j+1)\sigma_{k+j}^p\le\mathrm{OPT}_p^p$ | S | — | eq. (tradeoff-analysis), E8 | `schattenNorm_rpow`, `singularValues_sub_truncatedSVD`, antitone |
 | SV4 | $\sigma_k^{p-2}\|\mathbf A-\llbracket\mathbf A\rrbracket_k\|_{\mathsf F}^2\le\mathrm{OPT}_p^p$, $p\le2$ | S | — | — | termwise $\sigma_i^2\sigma_k^{p-2}\le\sigma_i^p$; junk value $0^{p-2}=0$ checked |
-| SP1 (b2) | head index with gap $1/(2k(p+1))$ | M | — | proof of Thm 3.1, E9 | §2.5; `Nat.findGreatest`; real-analysis estimate $1-\rho^{-2}\ge9/(16k(p+1))$ |
+| SP1 (b2) | head index with gap $1/(2k(p+1))$ | M | — | proof of Thm 3.1, E9 | §2.5; `Nat.findGreatest`; Bernoulli bound on $c^k$ |
 | ST2F | Frobenius identity for $\mathbf A-\mathbf P\mathbf A$, rank $\le k$ | S | — | eq. (inf_cost_lra) | `IsStarProjection.frobNorm_sq_eq_add`, `frobNorm_sq_eq_sum_range_singularValues_sq`, `frobNorm_sub_truncatedSVD_sq` |
 | ST2T | the same for $\mathbf A-\llbracket\mathbf P\mathbf A\rrbracket_k$ | S | ST2F | MM Def. 8 | $\llbracket\mathbf P\mathbf A\rrbracket_k=\mathbf\Pi\mathbf A$, $\mathbf\Pi\le\mathbf P$ (`rangeProjector_truncatedSVD_mul`) |
 | HD1 (b2) | energy deficit and gap give head capture, frame form | M | — | Lemma 3.5, E11 | §2.4; rows of $\mathbf U_L^{\mathsf H}\mathbf W$ have norm $\le1$; $\theta\le1$ |

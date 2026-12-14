@@ -1786,6 +1786,7 @@ public import NLAlib.Ops.IndexDegrees
 public import NLAlib.Ops.IntegerMemory
 public import NLAlib.Ops.Law
 public import NLAlib.Ops.Link
+public import NLAlib.Ops.LinkCount
 public import NLAlib.Ops.LinkWorkspace
 public import NLAlib.Ops.Logic
 public import NLAlib.Ops.Logic.AllocatedRun
@@ -1895,6 +1896,7 @@ public import NLAlib.Ops.Profiles.ScalarIndex
 public import NLAlib.Ops.Profiles.ScalarInteger
 public import NLAlib.Ops.Profiles.ScalarOnly
 public import NLAlib.Ops.Profiles.SignedIndex
+public import NLAlib.Ops.Profiles.SingletonOracle
 public import NLAlib.Ops.Profiles.Standard
 public import NLAlib.Ops.Profiles.StandardOracles
 public import NLAlib.Ops.Profiles.StdModelCalls

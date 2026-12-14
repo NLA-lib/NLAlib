@@ -20,8 +20,9 @@ pointwise. A late cut permits ties and requires measurability of the chosen outp
 
 ## Main results
 
-* `NLAlib.LowRank.Gaussian.rsvdFactors_expected` bounds the squared Frobenius error.
-* `NLAlib.LowRank.Gaussian.generalizedNystromFactors_expected` accounts for both sketches.
+* `NLAlib.LowRank.Gaussian.integral_frobNorm_sub_rsvdFactors_sq_le` bounds the projection error.
+* `NLAlib.LowRank.Gaussian.integral_frobNorm_sub_generalizedNystromFactors_sq_le`
+  covers both sketches.
 -/
 
 @[expose] public section
@@ -37,7 +38,7 @@ variable {m n l p z : ℕ} {s : Mem ℝ} {I : Interp Operation CmpTst ℝ}
   {law : ℕ → Measure ℝ} {ξ : Ω → Tape ℝ}
 
 /-- Expected squared Frobenius error for the returned factors. -/
-theorem rsvdFactors_expected [IsBatchedOracle (I.link includeCore) A]
+theorem integral_frobNorm_sub_rsvdFactors_sq_le [IsBatchedOracle (I.link includeCore) A]
     (hS : IsSample I) (h : ExactLocal (I.link includeCore))
     (ht : IsTapeLaw law μ ξ) (hg : law Stream.gauss = gaussianReal 0 1)
     (hz : z < s.store.length)
@@ -54,7 +55,8 @@ theorem rsvdFactors_expected [IsBatchedOracle (I.link includeCore) A]
     integral_frobNorm_sub_rsvd_sq_le_of_hasLaw_gaussianMatrix A hX (k := k) (by simpa)
 
 /-- Expected squared Frobenius error for the returned factors. -/
-theorem generalizedNystromFactors_expected [IsBatchedOracle (I.link includeCore) A]
+theorem integral_frobNorm_sub_generalizedNystromFactors_sq_le
+    [IsBatchedOracle (I.link includeCore) A]
     (hS : IsSample I) (h : ExactLocal (I.link includeCore))
     (ht : IsTapeLaw law μ ξ) (hg : law Stream.gauss = gaussianReal 0 1)
     (hz : z < s.store.length)
@@ -73,7 +75,7 @@ theorem generalizedNystromFactors_expected [IsBatchedOracle (I.link includeCore)
       A hX hY hXY (k := k) (by simpa) (by simpa)
 
 /-- Expected nuclear error for the returned factors. -/
-theorem nystromFactors_expected [IsBatchedOracle (I.link includeCore) H]
+theorem integral_nuclearNorm_sub_nystromFactors_le [IsBatchedOracle (I.link includeCore) H]
     (hS : IsSample I) (h : ExactLocal (I.link includeCore)) (hH : H.PosSemidef)
     (ht : IsTapeLaw law μ ξ) (hg : law Stream.gauss = gaussianReal 0 1)
     (hz : z < s.store.length)
@@ -90,7 +92,7 @@ theorem nystromFactors_expected [IsBatchedOracle (I.link includeCore) H]
     hH.integral_nuclearNorm_sub_nystrom_le_of_hasLaw_gaussianMatrix hX (k := k) (by simpa)
 
 /-- Expected error after early truncation for the returned factors. -/
-theorem earlyRSVDFactors_expected [IsBatchedOracle (I.link includeCore) A]
+theorem integral_frobNorm_sub_earlyRSVDFactors_sq_le [IsBatchedOracle (I.link includeCore) A]
     (hS : IsSample I) (h : ExactLocal (I.link includeCore)) (k : ℕ)
     (ht : IsTapeLaw law μ ξ) (hg : law Stream.gauss = gaussianReal 0 1)
     (hz : z < s.store.length)
@@ -109,7 +111,7 @@ theorem earlyRSVDFactors_expected [IsBatchedOracle (I.link includeCore) A]
 
 set_option linter.style.longLine false in
 /-- Expected error after early truncation for the returned factors. -/
-theorem earlyGNFactors_expected [IsBatchedOracle (I.link includeCore) A]
+theorem integral_frobNorm_sub_earlyGNFactors_sq_le [IsBatchedOracle (I.link includeCore) A]
     (hS : IsSample I) (h : ExactLocal (I.link includeCore)) (k : ℕ)
     (ht : IsTapeLaw law μ ξ) (hg : law Stream.gauss = gaussianReal 0 1)
     (hz : z < s.store.length)
@@ -128,7 +130,8 @@ theorem earlyGNFactors_expected [IsBatchedOracle (I.link includeCore) A]
       A hX hY hXY (k := k) hε hε1 (by simpa) (by simpa)
 
 /-- Expected spectral error after a measurable late cut for the returned factors. -/
-theorem lateRSVDFactors_expected [IsBatchedOracle (I.link includeCore) A]
+theorem integral_specNorm_sub_lateRSVDFactors_sq_le
+    [IsBatchedOracle (I.link includeCore) A]
     (hS : IsSample I) (h : ExactLocal (I.link includeCore)) (k : ℕ)
     (ht : IsTapeLaw law μ ξ) (hg : law Stream.gauss = gaussianReal 0 1)
     (hz : z < s.store.length)
@@ -148,7 +151,7 @@ theorem lateRSVDFactors_expected [IsBatchedOracle (I.link includeCore) A]
       A hX (k := k) (by simpa) he hm
 
 /-- Gap-free expected squared spectral error for the returned factors. -/
-theorem rsiFactors_expected [IsBatchedOracle (I.link includeCore) A]
+theorem integral_specNorm_sub_rsiFactors_sq_le [IsBatchedOracle (I.link includeCore) A]
     (hS : IsSample I) (h : ExactLocal (I.link includeCore)) (q : ℕ)
     (ht : IsTapeLaw law μ ξ) (hg : law Stream.gauss = gaussianReal 0 1)
     (hz : z < s.store.length)
@@ -168,7 +171,7 @@ theorem rsiFactors_expected [IsBatchedOracle (I.link includeCore) A]
       A hX (r := k) (by simpa) q hε
 
 /-- Gap-free expected squared spectral error for the returned factors. -/
-theorem rbkiFactors_expected [IsBatchedOracle (I.link includeCore) A]
+theorem integral_specNorm_sub_rbkiFactors_sq_le [IsBatchedOracle (I.link includeCore) A]
     (hS : IsSample I) (h : ExactLocal (I.link includeCore)) (q : ℕ)
     (ht : IsTapeLaw law μ ξ) (hg : law Stream.gauss = gaussianReal 0 1)
     (hz : z < s.store.length)

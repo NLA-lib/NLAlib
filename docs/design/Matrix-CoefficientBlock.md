@@ -66,7 +66,8 @@ theorem coefficientBlockKappa_kronecker_one [DecidableEq r] [Nonempty r]
     coefficientBlockKappa (fun i => A i ⊗ₖ (1 : Matrix r r 𝕜)) = coefficientBlockKappa A
 ```
 
-Gaussian matrix series consumers can use the block as a Hermitian operator,
+These are standalone finite matrix results. The Gaussian matrix series application
+is a possible use of the API. A caller can view the block as a Hermitian operator,
 apply the exact covariance compression, use either scalar bound, and transfer
 the parameter across identity amplification. The two `min` conclusions of
 the atlas follow by `le_min` from the pairs of inequalities.

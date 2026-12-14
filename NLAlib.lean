@@ -5,6 +5,7 @@ public import NLAlib.Eigensolvers.Deflation.Certification
 public import NLAlib.Eigensolvers.Deflation.Execution
 public import NLAlib.Eigensolvers.Deflation.Probability
 public import NLAlib.Eigensolvers.Deflation.Routine
+public import NLAlib.Eigensolvers.Deflation.TailTolerance
 public import NLAlib.Eigensolvers.FrobeniusNormWord
 public import NLAlib.Eigensolvers.FrobeniusScaling
 public import NLAlib.Eigensolvers.HessenbergAccumulate
@@ -216,6 +217,7 @@ public import NLAlib.Eigensolvers.SmallEig.RandomHessenbergRotations
 public import NLAlib.Eigensolvers.SmallEig.RandomHessenbergWeights
 public import NLAlib.Eigensolvers.SmallEig.Routine
 public import NLAlib.Eigensolvers.SmallEig.Theorems
+public import NLAlib.Eigensolvers.SmallEig.WorkBound
 public import NLAlib.Eigensolvers.SpectralBisection
 public import NLAlib.Eigensolvers.SpectralBisection.Accuracy
 public import NLAlib.Eigensolvers.SpectralBisection.Alg
@@ -298,6 +300,7 @@ public import NLAlib.Eigensolvers.SpectralBisection.DownWork
 public import NLAlib.Eigensolvers.SpectralBisection.DownwardArena
 public import NLAlib.Eigensolvers.SpectralBisection.DownwardPass
 public import NLAlib.Eigensolvers.SpectralBisection.DownwardWork
+public import NLAlib.Eigensolvers.SpectralBisection.ExactKernels
 public import NLAlib.Eigensolvers.SpectralBisection.Global
 public import NLAlib.Eigensolvers.SpectralBisection.IdealCoupling
 public import NLAlib.Eigensolvers.SpectralBisection.Index
@@ -509,6 +512,7 @@ public import NLAlib.Eigensolvers.SpectralSubdivision.ReachedLevel
 public import NLAlib.Eigensolvers.SpectralSubdivision.Refinement
 public import NLAlib.Eigensolvers.SpectralSubdivision.Regularization
 public import NLAlib.Eigensolvers.SpectralSubdivision.Relative
+public import NLAlib.Eigensolvers.SpectralSubdivision.RelativeWork
 public import NLAlib.Eigensolvers.SpectralSubdivision.RootState
 public import NLAlib.Eigensolvers.SpectralSubdivision.RootTail
 public import NLAlib.Eigensolvers.SpectralSubdivision.RoundTail
@@ -596,6 +600,7 @@ public import NLAlib.ForMathlib.Analysis.MeanInequalities
 public import NLAlib.ForMathlib.Analysis.Normed.Module.FiniteDimension
 public import NLAlib.ForMathlib.Analysis.RCLike.ToComplex
 public import NLAlib.ForMathlib.Analysis.Real.Sqrt
+public import NLAlib.ForMathlib.Analysis.Real.SqrtPerturbation
 public import NLAlib.ForMathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Abs
 public import NLAlib.ForMathlib.Analysis.SpecialFunctions.Exp
 public import NLAlib.ForMathlib.Analysis.SpecialFunctions.ExpDeriv
@@ -609,6 +614,7 @@ public import NLAlib.ForMathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshe
 public import NLAlib.ForMathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Extremal
 public import NLAlib.ForMathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Growth
 public import NLAlib.ForMathlib.Analysis.SpecialFunctions.Trigonometric.Sinc
+public import NLAlib.ForMathlib.Analysis.SpecificLimits.ArithmeticGeometric
 public import NLAlib.ForMathlib.Analysis.SpecificLimits.Basic
 public import NLAlib.ForMathlib.Analysis.SpecificLimits.StrictAntiApproximation
 public import NLAlib.ForMathlib.Data.Fin.Embedding
@@ -692,6 +698,7 @@ public import NLAlib.ForMathlib.Topology.Order.IntermediateValue
 public import NLAlib.ForMathlib.Topology.UniformSpace.UniformApproximation
 public import NLAlib.Krylov.Basic.BlockSpace
 public import NLAlib.Krylov.Basic.Compression
+public import NLAlib.Krylov.Basic.FullGrade
 public import NLAlib.Krylov.Basic.Grade
 public import NLAlib.Krylov.Basic.KrylovVandermonde
 public import NLAlib.Krylov.Basic.Space
@@ -737,6 +744,7 @@ public import NLAlib.Krylov.CG.HSCG.Rounds
 public import NLAlib.Krylov.CG.HSCG.Solve
 public import NLAlib.Krylov.CG.HSCG.StoredCertification
 public import NLAlib.Krylov.CG.HSCG.StoredRoutine
+public import NLAlib.Krylov.CG.HSCG.Supply
 public import NLAlib.Krylov.CG.HSCG.ZeroStart
 public import NLAlib.Krylov.CG.HSPCG.Alg
 public import NLAlib.Krylov.CG.HSPCG.Bounds
@@ -751,6 +759,7 @@ public import NLAlib.Krylov.CG.HSPCG.Rounded.Guards
 public import NLAlib.Krylov.CG.HSPCG.Rounded.Initialization
 public import NLAlib.Krylov.CG.HSPCG.Rounded.OperationCount
 public import NLAlib.Krylov.CG.HSPCG.Rounded.Pairing
+public import NLAlib.Krylov.CG.HSPCG.Rounded.PrecisionWindow
 public import NLAlib.Krylov.CG.HSPCG.Rounded.Preconditioner
 public import NLAlib.Krylov.CG.HSPCG.Rounded.Prefix
 public import NLAlib.Krylov.CG.HSPCG.Rounded.Recurrence
@@ -769,6 +778,7 @@ public import NLAlib.Krylov.CG.HSPCG.Spec
 public import NLAlib.Krylov.CG.HSPCG.StoredCertification
 public import NLAlib.Krylov.CG.HSPCG.StoredContext
 public import NLAlib.Krylov.CG.HSPCG.StoredRoutine
+public import NLAlib.Krylov.CG.HSPCG.Supply
 public import NLAlib.Krylov.CG.HSPCG.ZeroStart
 public import NLAlib.Krylov.CG.Math.Preconditioned
 public import NLAlib.Krylov.CG.Math.Recurrence
@@ -943,7 +953,17 @@ public import NLAlib.Krylov.LinearSystems.CGRecurrence
 public import NLAlib.Krylov.LinearSystems.CGTridiagonal
 public import NLAlib.Krylov.LinearSystems.GMRES
 public import NLAlib.Krylov.LinearSystems.GMRESArnoldi
+public import NLAlib.Krylov.LinearSystems.GMRESComputedDefects
+public import NLAlib.Krylov.LinearSystems.GMRESPreconditioning
+public import NLAlib.Krylov.LinearSystems.GMRESResidualGap
+public import NLAlib.Krylov.LinearSystems.GMRESResolvent
+public import NLAlib.Krylov.LinearSystems.GMRESResolventSpectrum
+public import NLAlib.Krylov.LinearSystems.GMRESRestart
+public import NLAlib.Krylov.LinearSystems.GMRESRestartCost
+public import NLAlib.Krylov.LinearSystems.GMRESRestartTest
+public import NLAlib.Krylov.LinearSystems.GMRESStop
 public import NLAlib.Krylov.LinearSystems.Galerkin
+public import NLAlib.Krylov.LinearSystems.InverseApproximation
 public import NLAlib.Krylov.LinearSystems.Landweber
 public import NLAlib.Krylov.LinearSystems.MINRES
 public import NLAlib.Krylov.LinearSystems.MINRESLanczos
@@ -1077,6 +1097,7 @@ public import NLAlib.Matrix.Basic.Selection
 public import NLAlib.Matrix.Factorizations.BasisExtensionContract
 public import NLAlib.Matrix.Factorizations.CGS2.BasisExtension
 public import NLAlib.Matrix.Factorizations.CGS2.BasisExtensionErr
+public import NLAlib.Matrix.Factorizations.CGS2.ExtensionWindowRegime
 public import NLAlib.Matrix.Factorizations.Cholesky
 public import NLAlib.Matrix.Factorizations.Cholesky.BinaryRange
 public import NLAlib.Matrix.Factorizations.Cholesky.Blocked
@@ -1267,6 +1288,8 @@ public import NLAlib.Matrix.Factorizations.LU.ThresholdChoice
 public import NLAlib.Matrix.Factorizations.LU.ThresholdResources
 public import NLAlib.Matrix.Factorizations.LU.UnapplyLog
 public import NLAlib.Matrix.Factorizations.LU.VectorSwap
+public import NLAlib.Matrix.Factorizations.LU.ZeroPivot
+public import NLAlib.Matrix.Factorizations.LU.ZeroPivotCertification
 public import NLAlib.Matrix.Factorizations.LUBlocked
 public import NLAlib.Matrix.Factorizations.LUCompletePivoting
 public import NLAlib.Matrix.Factorizations.LUEntries
@@ -1367,6 +1390,7 @@ public import NLAlib.Matrix.FinitePrecision.RAM
 public import NLAlib.Matrix.FinitePrecision.RectangularGivensQR
 public import NLAlib.Matrix.FinitePrecision.RefinementRun
 public import NLAlib.Matrix.FinitePrecision.ResidualGap
+public import NLAlib.Matrix.FinitePrecision.ResidualTest
 public import NLAlib.Matrix.FinitePrecision.RootsRounded
 public import NLAlib.Matrix.FinitePrecision.RoundedScaling
 public import NLAlib.Matrix.FinitePrecision.Rounding
@@ -1428,6 +1452,11 @@ public import NLAlib.Matrix.Functions.PositivePart
 public import NLAlib.Matrix.Functions.PowerProducts
 public import NLAlib.Matrix.Functions.RationalDerivatives
 public import NLAlib.Matrix.Functions.RationalDifferences
+public import NLAlib.Matrix.Functions.ResolventContour
+public import NLAlib.Matrix.Functions.ResolventContourEstimate
+public import NLAlib.Matrix.Functions.ResolventContourGeneral
+public import NLAlib.Matrix.Functions.ResolventContourSpectrum
+public import NLAlib.Matrix.Functions.ResolventGain
 public import NLAlib.Matrix.Functions.Sign
 public import NLAlib.Matrix.Functions.SignNewton
 public import NLAlib.Matrix.Functions.SingularValueFilters
@@ -1487,6 +1516,7 @@ public import NLAlib.Matrix.Perturbation.CholeskyMixedColumnError
 public import NLAlib.Matrix.Perturbation.CholeskyMixedSchurError
 public import NLAlib.Matrix.Perturbation.CholeskyRange
 public import NLAlib.Matrix.Perturbation.CholeskyRangeConditions
+public import NLAlib.Matrix.Perturbation.CholeskyRangeWitness
 public import NLAlib.Matrix.Perturbation.CholeskyRelative
 public import NLAlib.Matrix.Perturbation.CholeskySchurError
 public import NLAlib.Matrix.Perturbation.ComponentwiseBackward
@@ -1497,6 +1527,7 @@ public import NLAlib.Matrix.Perturbation.EigenvalueBackward
 public import NLAlib.Matrix.Perturbation.EigenvalueClustering
 public import NLAlib.Matrix.Perturbation.EigenvalueMatching
 public import NLAlib.Matrix.Perturbation.EigenvectorConditioning
+public import NLAlib.Matrix.Perturbation.ExtensionWindow
 public import NLAlib.Matrix.Perturbation.ExteriorEigenvalueBranches
 public import NLAlib.Matrix.Perturbation.GramCutoff
 public import NLAlib.Matrix.Perturbation.GramSoftMin
@@ -1509,6 +1540,7 @@ public import NLAlib.Matrix.Perturbation.LeastSquares
 public import NLAlib.Matrix.Perturbation.MapConditioning
 public import NLAlib.Matrix.Perturbation.OrthErr
 public import NLAlib.Matrix.Perturbation.PencilRoots
+public import NLAlib.Matrix.Perturbation.PolynomialMarkovPerturbation
 public import NLAlib.Matrix.Perturbation.Pseudoinverse
 public import NLAlib.Matrix.Perturbation.PseudospectralArea
 public import NLAlib.Matrix.Perturbation.Pseudospectrum
@@ -1520,6 +1552,7 @@ public import NLAlib.Matrix.Perturbation.SchurRelative
 public import NLAlib.Matrix.Perturbation.SimpleEigenvalue
 public import NLAlib.Matrix.Perturbation.SimpleEigenvalueBranch
 public import NLAlib.Matrix.Perturbation.Sylvester
+public import NLAlib.Matrix.Perturbation.SylvesterInverse
 public import NLAlib.Matrix.Perturbation.SymmetricBackward
 public import NLAlib.Matrix.Perturbation.TruncationWindow
 public import NLAlib.Matrix.Perturbation.TruncationWindowFrobenius
@@ -1527,6 +1560,7 @@ public import NLAlib.Matrix.Perturbation.TruncationWindowNuclear
 public import NLAlib.Matrix.Perturbation.UnitaryPair
 public import NLAlib.Matrix.Perturbation.UnitarySimilarity
 public import NLAlib.Matrix.Perturbation.Wedin
+public import NLAlib.Matrix.Perturbation.WindowExcess
 public import NLAlib.Matrix.Pseudoinverse.ConditionNumber
 public import NLAlib.Matrix.Pseudoinverse.GeneralTikhonov
 public import NLAlib.Matrix.Pseudoinverse.GeneralTikhonovLimits
@@ -1570,13 +1604,24 @@ public import NLAlib.Matrix.Spectral.EigenvectorPairing
 public import NLAlib.Matrix.Spectral.FrameDeflation
 public import NLAlib.Matrix.Spectral.Gershgorin
 public import NLAlib.Matrix.Spectral.HermitianPart
+public import NLAlib.Matrix.Spectral.HurwitzStability
 public import NLAlib.Matrix.Spectral.Inertia
 public import NLAlib.Matrix.Spectral.InertiaElimination
 public import NLAlib.Matrix.Spectral.Interlacing
 public import NLAlib.Matrix.Spectral.InterlacingConverse
 public import NLAlib.Matrix.Spectral.LeastSingularValue
 public import NLAlib.Matrix.Spectral.LowRank
+public import NLAlib.Matrix.Spectral.LyapunovAdi
+public import NLAlib.Matrix.Spectral.LyapunovAdiCertificate
+public import NLAlib.Matrix.Spectral.LyapunovAdiConvergence
+public import NLAlib.Matrix.Spectral.LyapunovAdiDyadic
+public import NLAlib.Matrix.Spectral.LyapunovBound
+public import NLAlib.Matrix.Spectral.LyapunovCompression
 public import NLAlib.Matrix.Spectral.LyapunovEquation
+public import NLAlib.Matrix.Spectral.LyapunovHurwitz
+public import NLAlib.Matrix.Spectral.LyapunovIntegral
+public import NLAlib.Matrix.Spectral.LyapunovPositivity
+public import NLAlib.Matrix.Spectral.LyapunovResidual
 public import NLAlib.Matrix.Spectral.Normal
 public import NLAlib.Matrix.Spectral.PositiveCone
 public import NLAlib.Matrix.Spectral.PowerBounds
@@ -1594,9 +1639,17 @@ public import NLAlib.Matrix.Spectral.SingularValueInequalities
 public import NLAlib.Matrix.Spectral.SingularValues
 public import NLAlib.Matrix.Spectral.SpectralMeasure
 public import NLAlib.Matrix.Spectral.SpectralRadius
+public import NLAlib.Matrix.Spectral.SpectrumHurwitz
+public import NLAlib.Matrix.Spectral.SteinDoubling
 public import NLAlib.Matrix.Spectral.SteinEquation
+public import NLAlib.Matrix.Spectral.SteinPerturbation
+public import NLAlib.Matrix.Spectral.SteinPowerDecay
+public import NLAlib.Matrix.Spectral.SylvesterBackSubstitution
 public import NLAlib.Matrix.Spectral.SylvesterCriterion
 public import NLAlib.Matrix.Spectral.SylvesterEquation
+public import NLAlib.Matrix.Spectral.SylvesterSchur
+public import NLAlib.Matrix.Spectral.SylvesterSchurSolver
+public import NLAlib.Matrix.Spectral.SylvesterTriangular
 public import NLAlib.Matrix.Spectral.TriangularEigenvectors
 public import NLAlib.Matrix.Spectral.Weyl
 public import NLAlib.Matrix.Structured.BoundedOrthonormal
@@ -1891,6 +1944,7 @@ public import NLAlib.Ops.Profiles.ScalarInteger
 public import NLAlib.Ops.Profiles.ScalarOnly
 public import NLAlib.Ops.Profiles.SignedIndex
 public import NLAlib.Ops.Profiles.Standard
+public import NLAlib.Ops.Profiles.StandardAccuracy
 public import NLAlib.Ops.Profiles.StandardOracles
 public import NLAlib.Ops.Profiles.StdModelCalls
 public import NLAlib.Ops.Profiles.StoredCOO
@@ -1956,7 +2010,10 @@ public import NLAlib.Ops.Workspace
 public import NLAlib.Ops.WorkspacePolynomial
 public import NLAlib.Polynomial.Approximation.AnalyticApproximation
 public import NLAlib.Polynomial.Approximation.AnalyticCoefficients
+public import NLAlib.Polynomial.Approximation.BernsteinComparison
 public import NLAlib.Polynomial.Approximation.BernsteinEllipse
+public import NLAlib.Polynomial.Approximation.BernsteinNodes
+public import NLAlib.Polynomial.Approximation.BernsteinOdd
 public import NLAlib.Polynomial.Approximation.ChebyshevCoefficients
 public import NLAlib.Polynomial.Approximation.ChebyshevSeries
 public import NLAlib.Polynomial.Approximation.ChebyshevTruncation
@@ -1966,6 +2023,10 @@ public import NLAlib.Polynomial.Approximation.Inverse
 public import NLAlib.Polynomial.Approximation.Jackson
 public import NLAlib.Polynomial.Approximation.JacksonKernel
 public import NLAlib.Polynomial.Approximation.Markov
+public import NLAlib.Polynomial.Approximation.MarkovEndpoint
+public import NLAlib.Polynomial.Approximation.MarkovHigher
+public import NLAlib.Polynomial.Approximation.MarkovStrip
+public import NLAlib.Polynomial.Approximation.MeshCertificate
 public import NLAlib.Polynomial.Approximation.MinimaxError
 public import NLAlib.Polynomial.Approximation.NewtonSchulz
 public import NLAlib.Polynomial.Approximation.Stieltjes
@@ -2041,6 +2102,7 @@ public import NLAlib.Probability.SubGaussian.Square
 public import NLAlib.Probability.SubGaussianVector.Basic
 public import NLAlib.Probability.SubGaussianVector.Norm
 public import NLAlib.Probability.Tail
+public import NLAlib.RandomMatrix.Gaussian.ApproximateMultiplication
 public import NLAlib.RandomMatrix.Gaussian.Basic
 public import NLAlib.RandomMatrix.Gaussian.BlockMoments
 public import NLAlib.RandomMatrix.Gaussian.BlockTail
@@ -2077,6 +2139,9 @@ public import NLAlib.RandomMatrix.TapeLaw
 public import NLAlib.RandomMatrix.UnitaryInvariance
 public import NLAlib.Regression.CountSketch
 public import NLAlib.Regression.Embedding
+public import NLAlib.Regression.ExtendedKaczmarz
+public import NLAlib.Regression.ExtendedKaczmarzConvergence
+public import NLAlib.Regression.ExtendedKaczmarzOps
 public import NLAlib.Regression.Gaussian
 public import NLAlib.Regression.Haar
 public import NLAlib.Regression.IterativeSketching
@@ -2086,6 +2151,7 @@ public import NLAlib.Regression.Oblivious
 public import NLAlib.Regression.SRHT
 public import NLAlib.Regression.SketchAndPrecondition
 public import NLAlib.Regression.SketchAndProject
+public import NLAlib.Regression.SketchAndProjectInjection
 public import NLAlib.Regression.SketchAndSolve
 public import NLAlib.Regression.SketchAndSolveMoments
 public import NLAlib.Regression.SubGaussian

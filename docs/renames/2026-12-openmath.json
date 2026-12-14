@@ -1,0 +1,172 @@
+{
+  "date": "2026-12-14",
+  "note": "Draft names in the numerical tracks integration.",
+  "renames": [
+    {
+      "old": "NLAlib.IsBasisExtensionErr.residual_of_window",
+      "new": "NLAlib.IsBasisExtensionErr.frobNorm_sub_mul_sub_mul_le_of_extensionWindow",
+      "rule": "N4"
+    },
+    {
+      "old": "NLAlib.cgs2ExtendMu_three_mul_sq_le",
+      "new": "NLAlib.three_mul_cgs2ExtendMu_sq_le",
+      "rule": "N2"
+    },
+    {
+      "old": "NLAlib.regime_mu_le",
+      "new": "NLAlib.cgs2ExtendMu_le",
+      "rule": "N2"
+    },
+    {
+      "old": "NLAlib.LU.Certification.zeroPivot_bytes",
+      "new": "NLAlib.LU.Certification.bytes_zeroPivotDomain",
+      "rule": "N2"
+    },
+    {
+      "old": "NLAlib.LU.Certification.zeroPivot_blocks",
+      "new": "NLAlib.LU.Certification.blocks_zeroPivotDomain",
+      "rule": "N2"
+    },
+    {
+      "old": "NLAlib.commute_adiCayley_mul",
+      "new": "NLAlib.adiCayley_mul_comm",
+      "rule": "N2"
+    },
+    {
+      "old": "NLAlib.adiIterate_residual",
+      "new": "NLAlib.lyapunovResidual_adiIterate",
+      "rule": "N4"
+    },
+    {
+      "old": "NLAlib.specNorm_adiIterate_residual_le",
+      "new": "NLAlib.specNorm_lyapunovResidual_adiIterate_le",
+      "rule": "N4"
+    },
+    {
+      "old": "NLAlib.specNorm_adiIterate_residual_le_of_spectrum",
+      "new": "NLAlib.specNorm_lyapunovResidual_adiIterate_le_of_spectrum",
+      "rule": "N4"
+    },
+    {
+      "old": "NLAlib.adiIterate_succ_column",
+      "new": "NLAlib.adiIterate_succ_eq_add_adiColumn_mul_conjTranspose",
+      "rule": "N4"
+    },
+    {
+      "old": "NLAlib.lowRankResidual_truncation_le",
+      "new": "NLAlib.specNorm_lowRankResidual_le_of_isSVD",
+      "rule": "N2"
+    },
+    {
+      "old": "NLAlib.Sylvester.cellMeasure_row",
+      "new": "NLAlib.Sylvester.cellMeasure_lt_of_row_lt",
+      "rule": "N3"
+    },
+    {
+      "old": "NLAlib.Sylvester.cellMeasure_col",
+      "new": "NLAlib.Sylvester.cellMeasure_lt_of_col_lt",
+      "rule": "N3"
+    },
+    {
+      "old": "NLAlib.IsSeparated.mul_sub_mul_schur_solve",
+      "new": "NLAlib.IsSeparated.mul_sub_mul_solve_of_schur",
+      "rule": "N4"
+    },
+    {
+      "old": "NLAlib.prod_erase_sign_of_strictAnti",
+      "new": "NLAlib.zero_lt_neg_one_pow_mul_prod_erase_of_strictAnti",
+      "rule": "N4"
+    },
+    {
+      "old": "NLAlib.lagrangeBasis_chebNode_eq",
+      "new": "NLAlib.basis_chebNode_eq_prod",
+      "rule": "N2"
+    },
+    {
+      "old": "NLAlib.lagrangeBasis_chebNode_deriv",
+      "new": "NLAlib.eval_derivative_basis_chebNode",
+      "rule": "N2"
+    },
+    {
+      "old": "NLAlib.lagrangeBasis_chebNode_deriv_sign_two_thirds",
+      "new": "NLAlib.zero_lt_neg_one_pow_mul_eval_derivative_basis_chebNode_two_thirds",
+      "rule": "N4"
+    },
+    {
+      "old": "NLAlib.lagrangeBasis_chebNode_deriv_sign",
+      "new": "NLAlib.zero_lt_neg_one_pow_mul_eval_derivative_basis_chebNode",
+      "rule": "N4"
+    },
+    {
+      "old": "NLAlib.chebyshev_eval_chebNode",
+      "new": "NLAlib.eval_T_chebNode",
+      "rule": "N2"
+    },
+    {
+      "old": "NLAlib.chebyshev_eq_sum_signed_lagrange",
+      "new": "NLAlib.T_eq_sum_mul_basis_chebNode",
+      "rule": "N2"
+    },
+    {
+      "old": "NLAlib.chebyshev_derivative_eq_sum_signed_lagrange",
+      "new": "NLAlib.eval_derivative_T_eq_sum",
+      "rule": "N2"
+    },
+    {
+      "old": "NLAlib.exists_abs_eval_maxOn_Icc",
+      "new": "NLAlib.exists_abs_eval_le_on_Icc",
+      "rule": "N3"
+    },
+    {
+      "old": "NLAlib.mem_sphere_center_add_radius",
+      "new": "NLAlib.mem_sphere_add_ofReal",
+      "rule": "N4"
+    },
+    {
+      "old": "NLAlib.circleIntegral_const_mul",
+      "new": "NLAlib.circleIntegral_mul_left",
+      "rule": "N4"
+    },
+    {
+      "old": "NLAlib.Krylov.CG.HSPCG.Rounded.max_mul_pow_le_of_window",
+      "new": "NLAlib.Krylov.CG.HSPCG.Rounded.max_mul_pow_le_of_mul_pow_le",
+      "rule": "N4"
+    },
+    {
+      "old": "NLAlib.Krylov.CG.HSPCG.Rounded.cap_le_three_of_window",
+      "new": "NLAlib.Krylov.CG.HSPCG.Rounded.le_three_of_mul_pow_le",
+      "rule": "N4"
+    },
+    {
+      "old": "NLAlib.ExtendedKaczmarz.stepSpec_post_iff",
+      "new": "NLAlib.ExtendedKaczmarz.post_stepSpec_iff",
+      "rule": "N2"
+    },
+    {
+      "old": "NLAlib.geom_two_part_bound",
+      "new": "le_pow_mul_add_of_le_mul_add",
+      "rule": "P9"
+    },
+    {
+      "old": "NLAlib.le_geom_pow_mul_add_of_step_le",
+      "new": "le_pow_mul_add_of_le_mul_add_const",
+      "rule": "P9"
+    },
+    {
+      "old": "NLAlib.sum_rowColumn_norm_sub_fst_step_sq_le",
+      "new": "NLAlib.sum_rowColumn_norm_sub_fst_extendedKaczmarzStep_sq_le",
+      "rule": "N4"
+    },
+    {
+      "old": "NLAlib.sum_rowColumn_norm_sub_snd_step_sq",
+      "new": "NLAlib.sum_rowColumn_norm_sub_snd_extendedKaczmarzStep_sq",
+      "rule": "N4"
+    },
+    {
+      "old": "NLAlib.integral_comp_extendedKaczmarzIterate_of_hasLaw_iidSequence",
+      "new": "NLAlib.integral_extendedKaczmarzIterate_of_hasLaw_iidSequence",
+      "rule": "N4"
+    }
+  ],
+  "statementChanged": []
+}

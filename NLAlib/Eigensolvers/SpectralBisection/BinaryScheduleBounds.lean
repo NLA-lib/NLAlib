@@ -233,7 +233,8 @@ theorem bisectionWithRadius_success_of_binarySchedule
   obtain ⟨hDepth, hβ, hMax, hFuel⟩ := schedule.admissible hN hε hp hpMax
   obtain ⟨hSign, hStop, hDeflate, hFloor0, hFloor, hBound⟩ := precision
   simpa only [mul_one] using bisectionWithRadius_success M mm qr matrixWork matrixWorkspace T
-    d hLit hN hT hadd hMatrix roundUnif roundGaussian hAcc hUnif hGaussian hUnifRange
+    d hLit (Nat.le_trans (Nat.le_succ 1) hN) hT hadd hMatrix roundUnif roundGaussian
+    hAcc hUnif hGaussian hUnifRange
     hGaussianRange hMuM hMuQ hMuM0 hMuQ0 hCN A hA 1 zero_lt_one radius hε small hp hpMax
     hDepth hβ hMax rfl hSign hStop hDeflate hFuel hFloor0 (by simpa using hFloor)
     (by simpa using hBound) I hI hTape hStream

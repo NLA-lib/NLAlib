@@ -154,4 +154,13 @@ theorem stmtPeak_node_zero_le [Has CmpTst Tst] [Has IdxTst Tst]
   · intro os hos
     exact (stmtPeak_nodeBody_zero_le n L cap d lo k os hos).trans hmax
 
+/-- A slot with $2\le k\le n$ needs at most eighteen root square words and nine scalar cells,
+excluding primitive workspace. The slot bounds imply the root size hypothesis of
+`NLAlib.SpectralBisection.stmtPeak_node_zero_le`. -/
+theorem stmtPeak_node_zero_le_of_two_le [Has CmpTst Tst] [Has IdxTst Tst]
+    (n L cap d lo k : ℕ) (offs : List ℕ) (hk2 : 2 ≤ k) (hk : k ≤ n) :
+    stmtPeak (fun (_ : Op) _ => 0) (node (Tst := Tst))
+      ([n, L, cap, d, lo, k] ++ offs) ≤ 18 * (n * n) + 9 :=
+  stmtPeak_node_zero_le n L cap d lo k offs (hk2.trans hk) hk
+
 end NLAlib.SpectralBisection

@@ -1,0 +1,64 @@
+{
+ "date": "2026-12-14",
+ "note": "GMRES draft names moved to their mathematical namespaces. Two single-use helpers are now private. Their redirects point to the public results that use them.",
+ "renames": [
+  {
+   "old": "NLAlib.abs_sqrt_sub_sqrt_le_sqrt_abs_sub",
+   "new": "Real.abs_sqrt_sub_sqrt_le_sqrt_abs_sub",
+   "rule": "P9"
+  },
+  {
+   "old": "NLAlib.abs_sub_sqrt_le_of_abs_sub_le",
+   "new": "Real.abs_sub_sqrt_le_of_abs_sub_le",
+   "rule": "P9"
+  },
+  {
+   "old": "NLAlib.sqrt_sum_nonneg_of_abs_sub_le",
+   "new": "Real.nonneg_of_abs_sub_le_mul",
+   "rule": "P9"
+  },
+  {
+   "old": "NLAlib.norm_sub_mulVec_add_le_of_oracle",
+   "new": "NLAlib.MatvecOracle.norm_sub_sub_mulVec_le",
+   "rule": "N4"
+  },
+  {
+   "old": "NLAlib.abs_norm_sub_mulVec_sub_norm_oracle_le",
+   "new": "NLAlib.MatvecOracle.abs_norm_sub_mulVec_sub_norm_le",
+   "rule": "N4"
+  },
+  {
+   "old": "NLAlib.isNrm2Err_abs_dec_sub_sqrt_sum_sq_le",
+   "new": "NLAlib.Ops.IsNrm2Err.abs_dec_sub_sqrt_sum_sq_le",
+   "rule": "N4"
+  },
+  {
+   "old": "NLAlib.isNrm2Err_abs_dec_sub_norm_toLp_le",
+   "new": "NLAlib.Ops.IsNrm2Err.abs_dec_sub_norm_toLp_le",
+   "rule": "N4"
+  },
+  {
+   "old": "NLAlib.nrm2Sum_abs_dec_sub_norm_toLp_le",
+   "new": "NLAlib.Ops.IsNrm2Err.abs_dec_sub_norm_toLp_le_of_sum",
+   "rule": "N4"
+  },
+  {
+   "old": "NLAlib.norm_sub_mulVec_le_of_matvecErrorRel",
+   "new": "NLAlib.norm_sub_mulVec_le_of_norm_mulVec_sub_le",
+   "rule": "N4"
+  },
+  {
+   "old": "NLAlib.norm_toLp_sq_eq_sum_range",
+   "new": "NLAlib.Ops.IsNrm2Err.abs_dec_sub_norm_toLp_le",
+   "rule": "P9",
+   "removed": true
+  },
+  {
+   "old": "NLAlib.norm_toLp_sub_smul_of_norm_eq_one",
+   "new": "NLAlib.norm_sub_mulVec_le_norm_gmresSmallResidual_add_normDefect",
+   "rule": "P9",
+   "removed": true
+  }
+ ],
+ "statementChanged": []
+}

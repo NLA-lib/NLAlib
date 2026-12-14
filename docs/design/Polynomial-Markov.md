@@ -6,15 +6,36 @@ real polynomials and `LipschitzOnWith`; matrix functions use Mathlib `cfc`.
 
 ## Statements and consumers
 
-In `Polynomial/Approximation/Markov.lean`, prove an endpoint derivative bound from Mathlib's
-`Polynomial.Chebyshev.eval_iterate_derivative_le_of_forall_abs_le_one`, then a coarse interval
-bound `abs (p.derivative.eval x) ≤ 4*n^2*M/(b-a)` and the corresponding Lipschitz estimate,
-for `p.degree ≤ n`, `a<b`, and `abs(p.eval x)≤M` on `[a,b]`. This polynomial dependence supplies
-the precision-dependent remainder in `Krylov/FinitePrecision/LanczosFunctions.lean` without
-assuming that the target function is Lipschitz. The scalar result belongs in Polynomial and
-imports no Matrix or Krylov module. The bound is a factor two weaker than classical Markov;
-the endpoint extremal theorem is reused, not reproved. Searches found no full-interval Markov
-inequality in pinned Mathlib or NLAlib.
+The derivative theorem in `Polynomial/Approximation/Markov.lean` gives
+$\lvert p'(x)\rvert\le 2n^2 M/(b-a)$ if $a<b$, $M\ge0$, $\deg p\le n$ and
+$\lvert p(t)\rvert\le M$ throughout $[a,b]$. The transported Chebyshev polynomial
+attains the coefficient at the right endpoint. The same coefficient gives the Lipschitz
+bound by the mean value theorem. This supplies the precision-dependent remainder in
+`Krylov/FinitePrecision/LanczosFunctions.lean` without a Lipschitz hypothesis on the
+target function.
+
+## The unit interval
+
+Write $x=\cos\theta$. For a degree bound $n\ge1$, the identity
+
+$$p(\cos(\theta-t))-p(\cos(\theta+t))=2\sin(t)q(\cos t)$$
+
+defines an odd part with $\deg q\le n-1$ and $q(1)=\sin(\theta)p'(x)$.
+`BernsteinOdd` constructs the polynomial together with the even part.
+At $t_i=(2i+1)\pi/(2n)$ the two values on the left have modulus at most one.
+Thus $\lvert q(\cos t_i)\rvert\le 1/\sin t_i=(-1)^i U_{n-1}(\cos t_i)$,
+using the nodes from `BernsteinNodes`. At one, the interpolation weights alternate in
+sign. The comparison in `BernsteinComparison` now bounds $\lvert q(1)\rvert$ by
+$U_{n-1}(1)=n$. Squaring gives $(1-x^2)p'(x)^2\le n^2$.
+
+This implies Markov's bound wherever $1-x^2\ge1/n^2$. On either endpoint strip
+$1-\lvert x\rvert\le 2/(3n^2)$, `MarkovStrip` uses the signs of the derivatives
+of the Lagrange basis at the Chebyshev extrema and the endpoint theorem from
+`MarkovEndpoint`. The regions overlap for $n\ge2$. The affine derivative argument
+already handles degrees zero through two. Affine transport and scaling give the
+interval result, with a separate proof for $M=0$.
+
+## Matrix application
 
 In `Matrix/Functions/HermitianCalculus.lean`, generalize the existing Frobenius Lipschitz
 functional-calculus theorem to an arbitrary NNReal Lipschitz constant on a common set containing
@@ -33,11 +54,6 @@ unitary-eigenbasis proof and exposes the more general statement needed for polyn
 perturbation, with no twin proof. Both fields and arbitrary finite matrix index types remain
 supported. The consumer is the physical-vector perturbation term after orthonormal dilation.
 
-Parent and matrix-function agent reviewed the interfaces before implementation. No target,
-check, pin, allowlist or probabilistic model is changed.
-
-The relaxed derivative coefficient is the registered irreducible bound
-`polynomialDerivativeFactor n`, currently `4*n^2`, with nonnegativity, monotonicity and an
-explicit upper-comparison theorem. Consumers use that API so a later improvement does not
-require changing their statements. The scalar estimates carry no claim of a new classical
-inequality: they reuse Mathlib's endpoint result and relax the classical interval constant.
+The registered irreducible coefficient `polynomialDerivativeFactor n` is now
+`2*n^2`. Consumers retain their expressions in terms of this factor. The smaller
+coefficient directly relaxes the precision requirement in those bounds.

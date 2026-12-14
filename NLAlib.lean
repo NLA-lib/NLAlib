@@ -953,6 +953,7 @@ public import NLAlib.Krylov.LinearSystems.PCG
 public import NLAlib.Krylov.LinearSystems.PCGRecurrence
 public import NLAlib.Krylov.LinearSystems.Richardson
 public import NLAlib.Krylov.LinearSystems.WorstCase
+public import NLAlib.Krylov.Oracle
 public import NLAlib.Krylov.Orthogonalization.CGS2.Extend
 public import NLAlib.Krylov.Orthogonalization.CGS2.ExtendColumn
 public import NLAlib.Krylov.Orthogonalization.CGS2.ExtendDecode

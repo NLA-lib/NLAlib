@@ -72,7 +72,11 @@ variable [DecidableEq ι]
     rcases o with l | ⟨j, o⟩
     · contradiction
     · change (if i = j then some o else none) = some g at h
-      by_cases he : i = j <;> simp_all
+      split at h
+      · subst j
+        cases h
+        rfl
+      · contradiction
 
 /-- A vector call uses the standard one-column wrapper on the selected matrix. -/
 def matvec (i : ι) : Routine (Operation L ι) Tst :=

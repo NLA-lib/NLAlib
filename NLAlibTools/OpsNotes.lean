@@ -68,9 +68,10 @@ run NLAlib.MGS.factorWithScratch [n, k] (Y, t) -/
 #eval IO.println (noted_of% MGS.factorRoutine : Routine RCLikeBlas.Operation CmpTst).pretty
 
 /-- info: let B ← alloc n * (k + ell)
-run NLAlib.HutchPlusPlus.prepare [n, k, ell] (data, B)
-run NLAlib.HutchPlusPlus.finish [n, k, ell] (data, B, out) -/
+run NLAlib.HutchPlusPlus.prepareWith [n, k, ell] (data, B)
+run NLAlib.HutchPlusPlus.finishWith [n, k, ell] (data, B, out) -/
 #guard_msgs in
 #eval IO.println
-  (noted_of% HutchPlusPlus.estimateRoutine Stream.gauss (fun n _ => n * n) :
+  (noted_of% HutchPlusPlus.estimateRoutineWith HutchPlusPlus.applyColumns Stream.gauss
+    (fun n _ => n * n) :
     Routine ExactLinear.Operation CmpTst).pretty

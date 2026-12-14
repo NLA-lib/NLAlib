@@ -1032,6 +1032,8 @@ public import NLAlib.LowRank.Structural.BlockKrylovSumRoutine
 public import NLAlib.LowRank.Structural.EarlyTruncation
 public import NLAlib.LowRank.Structural.Filter
 public import NLAlib.LowRank.Structural.FilteredResidual
+public import NLAlib.LowRank.Structural.Gaussian
+public import NLAlib.LowRank.Structural.GaussianFactors
 public import NLAlib.LowRank.Structural.OracleAlgorithms
 public import NLAlib.LowRank.Structural.OracleCompression
 public import NLAlib.LowRank.Structural.OracleEarly

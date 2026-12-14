@@ -111,6 +111,7 @@ import NLAlibTools.LUScaledOpsSmoke
 import NLAlibTools.MixedPrecisionSmoke
 import NLAlibTools.OpsNotes
 import NLAlibTools.OpsSmoke
+import NLAlibTools.OracleAlgorithmsSmoke
 import NLAlibTools.PivotIndicesOpsSmoke
 import NLAlibTools.PivotedCholeskyOpsSmoke
 import NLAlibTools.PivotedSolveOpsSmoke

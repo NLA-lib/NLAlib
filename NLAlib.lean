@@ -691,6 +691,9 @@ public import NLAlib.ForMathlib.Topology.MetricSpace.Lipschitz
 public import NLAlib.ForMathlib.Topology.MetricSpace.PathSubdivision
 public import NLAlib.ForMathlib.Topology.Order.IntermediateValue
 public import NLAlib.ForMathlib.Topology.UniformSpace.UniformApproximation
+public import NLAlib.Krylov.Arnoldi.GMRES
+public import NLAlib.Krylov.Arnoldi.Oracle
+public import NLAlib.Krylov.Arnoldi.Resources
 public import NLAlib.Krylov.Basic.BlockSpace
 public import NLAlib.Krylov.Basic.Compression
 public import NLAlib.Krylov.Basic.Grade
@@ -1307,6 +1310,9 @@ public import NLAlib.Matrix.Factorizations.RealKernels
 public import NLAlib.Matrix.Factorizations.RookPivoting
 public import NLAlib.Matrix.Factorizations.RookPivotingProgress
 public import NLAlib.Matrix.Factorizations.SketchedLowRank
+public import NLAlib.Matrix.Factorizations.SpectralExecution
+public import NLAlib.Matrix.Factorizations.SpectralResources
+public import NLAlib.Matrix.Factorizations.SpectralRoutines
 public import NLAlib.Matrix.Factorizations.Triangular
 public import NLAlib.Matrix.Factorizations.TriangularSolve.Alias
 public import NLAlib.Matrix.Factorizations.TriangularSolve.Cholesky

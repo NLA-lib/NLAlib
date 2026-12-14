@@ -91,20 +91,22 @@ theorem solveSpecOf_post {stream : ℕ} {dec : K → ℝ} {m n b q p : ℕ} {ok 
           us vs gs rs ss := hpost
       rwa [Tape.window_shift] at h
 
+omit [Has OperatorPairOp Op] in
 /-- The tree of the driver on five operands in different buffers, for any contracts: the step of
 the proof of `NLAlib.Krylov.GolubKahan.Band.solveRoutine_meets_of`, split from it for length.
 The block size `b` is fixed here; the judgment states it for every block size. -/
-private theorem solve_writes {dec : K → ℝ} {m n b q : ℕ} {Ext : ExtendPred ℝ}
+private theorem solveWith_writes {f g : Stmt Op Tst}
+    {dec : K → ℝ} {m n b q : ℕ} {Ext : ExtendPred ℝ}
     {ok : ℕ → ℕ → ℕ → Prop} {Mv : Matrix (Fin n) (Fin b) ℝ → Matrix (Fin m) (Fin b) ℝ → Prop}
     {Rmv : Matrix (Fin m) (Fin b) ℝ → Matrix (Fin n) (Fin b) ℝ → Prop} {I : Interp Op Tst K}
-    (hMv : AppliesColumns dec I (Has.inj OperatorPairOp.matvec) m n b Mv)
-    (hRmv : AppliesColumns dec I (Has.inj OperatorPairOp.rmatvec) n m b Rmv)
+    (hMv : AppliesBlock dec I f m n b Mv)
+    (hRmv : AppliesBlock dec I g n m b Rmv)
     (hO : I.Satisfies .total (Has.inj OrthOp.extend) ((extendRelOf dec ok Ext).spec ExtendOperands))
     (hSample : IsSample I) (stream : ℕ) (hok₀ : ok n 0 b) (hokU : ∀ j < q, ok m (j * b) b)
     (hokV : ∀ j < q, ok n ((j + 1) * b) b) {τ : Tape K} {μ : Mem K} {U V G R S : ℕ × ℕ}
     (hbuf : [U.1, V.1, G.1, R.1, S.1].Nodup) (hl : μ.Live [U, V, G, R, S])
     (hz : μ.Room [U, V, G, R, S] (outLens m n b q)) :
-    Writes .total I τ (solve stream) (Env.frame [m, n, b, q] [U, V, G, R, S])
+    Writes .total I τ (solveWith (stepWith f g) stream) (Env.frame [m, n, b, q] [U, V, G, R, S])
       (Fp.blocks [U, V, G, R, S] (outLens m n b q))
       (fun μ' => μ'.pos = μ.pos + n * b ∧ ∃ us vs gs rs ss,
         μ'.readBlocks [U, V, G, R, S] (outLens m n b q) = some [us, vs, gs, rs, ss] ∧
@@ -165,7 +167,7 @@ private theorem solve_writes {dec : K → ℝ} {m n b q : ℕ} {Ext : ExtendPred
     · exact le_sup_of_le_left (le_sup_of_le_right (le_sup_of_le_right (le_sup_of_le_left
         (Fp.inBlock_le_inBlock le_rfl (by rw [Nat.zero_add])))))
   have hlen₂ : ∀ B, μ₂.store.len B = μ₁.store.len B := hfr₂.len_eq
-  refine (steps_writes hMv hRmv hO hokU hokV (W := (μ.store.length, 0)) rfl (fun _ => rfl)
+  refine (stepsWith_writes hMv hRmv hO hokU hokV (W := (μ.store.length, 0)) rfl (fun _ => rfl)
     (fun _ => rfl) hbuf hl
     (by simp only [Mem.live_cons, Mem.live_nil, and_true, hfr₂.length_eq, hL₁]; omega)
     (hz₁.congr hlen₂) (by rw [hlen₂]; change 0 + b * m ≤ μ₁.store.len μ.store.length; omega)
@@ -175,8 +177,9 @@ private theorem solve_writes {dec : K → ℝ} {m n b q : ℕ} {Ext : ExtendPred
   rintro μ₃ - ⟨hp₃, hpre⟩
   exact ⟨by rw [hp₃, hp₂, hp₁], hpre.exists_storedOut⟩
 
-/-- The driver meets the specification of its contracts. If the loops over the columns of a
-block with `matvec` and `rmatvec` compute blocks related by `Mv b` and `Rmv b` to their inputs
+omit [Has OperatorPairOp Op] in
+/-- The driver meets the specification of its contracts. If the two
+block routines compute blocks related by `Mv b` and `Rmv b` to their inputs
 at every block size `b`, `extend` satisfies the contract of a basis extension for the predicate
 `Ext` with the admission `ok`, and the draws return the words of the tape, then on five live
 output blocks in distinct buffers with room for the output lengths the program terminates,
@@ -184,30 +187,32 @@ writes only the output blocks, consumes exactly $nb$ samples and releases its sc
 stored blocks decode to matrices related block by block
 (`NLAlib.Krylov.GolubKahan.Band.IsStoredRun`), from the start block decoded from the window of
 the tape. The exact and the rounded judgments are instances. -/
-theorem solveRoutine_meets_of {dec : K → ℝ} {m n : ℕ} {Ext : ExtendPred ℝ}
+theorem routineWith_meets {f g : Stmt Op Tst}
+    {dec : K → ℝ} {m n : ℕ} {Ext : ExtendPred ℝ}
     {ok : ℕ → ℕ → ℕ → Prop}
     {Mv : (b : ℕ) → Matrix (Fin n) (Fin b) ℝ → Matrix (Fin m) (Fin b) ℝ → Prop}
     {Rmv : (b : ℕ) → Matrix (Fin m) (Fin b) ℝ → Matrix (Fin n) (Fin b) ℝ → Prop}
     {I : Interp Op Tst K}
-    (hMv : ∀ b, AppliesColumns dec I (Has.inj OperatorPairOp.matvec) m n b (Mv b))
-    (hRmv : ∀ b, AppliesColumns dec I (Has.inj OperatorPairOp.rmatvec) n m b (Rmv b))
+    (hMv : ∀ b, AppliesBlock dec I f m n b (Mv b))
+    (hRmv : ∀ b, AppliesBlock dec I g n m b (Rmv b))
     (hO : I.Satisfies .total (Has.inj OrthOp.extend)
       ((extendRelOf dec ok Ext).spec ExtendOperands))
     (hSample : IsSample I) (stream : ℕ) :
-    (solveRoutine (Op := Op) (Tst := Tst) stream).Meets I
+    (routineWith (stepWith f g) stream).Meets I
       (solveSpecOf stream dec m n ok fun b _ => IsStoredRun Ext (Mv b) (Rmv b)) := by
   routine_intro [m', n', b, q] (U, V, G, R, S) reads () memory μ
   obtain ⟨hm, hn, hok₀, hok⟩ := hpre
   obtain rfl : m' = m := hm
   obtain rfl : n' = n := hn
-  have hbuf : [U.1, V.1, G.1, R.1, S.1].Nodup := solveRoutine_nodup hsep
+  have hbuf : [U.1, V.1, G.1, R.1, S.1].Nodup := hsep.1
   have hokU : ∀ j < q, ok m' (j * b) b := fun j hj => (hok j hj).1
   have hokV : ∀ j < q, ok n' ((j + 1) * b) b := fun j hj => (hok j hj).2
   have hMv := hMv b
   have hRmv := hRmv b
   have hl : μ.Live [U, V, G, R, S] := hlive
   have hz : μ.Room [U, V, G, R, S] (outLens m' n' b q) := hrooms
-  suffices hw : Writes .total I τ (solve stream) (Env.frame [m', n', b, q] [U, V, G, R, S])
+  suffices hw : Writes .total I τ (solveWith (stepWith f g) stream)
+      (Env.frame [m', n', b, q] [U, V, G, R, S])
       (Fp.blocks [U, V, G, R, S] (outLens m' n' b q))
       (fun μ' => μ'.pos = μ.pos + n' * b ∧ ∃ us vs gs rs ss,
         μ'.readBlocks [U, V, G, R, S] (outLens m' n' b q) = some [us, vs, gs, rs, ss] ∧
@@ -220,7 +225,23 @@ theorem solveRoutine_meets_of {dec : K → ℝ} {m n : ℕ} {Ext : ExtendPred �
       us vs gs rs ss
     rw [Tape.window_shift]
     exact hout
-  apply solve_writes hMv hRmv hO hSample stream hok₀ hokU hokV hbuf hl hz
+  apply solveWith_writes hMv hRmv hO hSample stream hok₀ hokU hokV hbuf hl hz
+/-- Specialization to the original loop over individual columns. -/
+theorem solveRoutine_meets_of {dec : K → ℝ} {m n : ℕ} {Ext : ExtendPred ℝ}
+    {ok : ℕ → ℕ → ℕ → Prop}
+    {Mv : (b : ℕ) → Matrix (Fin n) (Fin b) ℝ → Matrix (Fin m) (Fin b) ℝ → Prop}
+    {Rmv : (b : ℕ) → Matrix (Fin m) (Fin b) ℝ → Matrix (Fin n) (Fin b) ℝ → Prop}
+    {I : Interp Op Tst K}
+    (hMv : ∀ b, AppliesColumns dec I (Has.inj OperatorPairOp.matvec) m n b (Mv b))
+    (hRmv : ∀ b, AppliesColumns dec I (Has.inj OperatorPairOp.rmatvec) n m b (Rmv b))
+    (hO : I.Satisfies .total (Has.inj OrthOp.extend)
+      ((extendRelOf dec ok Ext).spec ExtendOperands))
+    (hSample : IsSample I) (stream : ℕ) :
+    (solveRoutine (Op := Op) (Tst := Tst) stream).Meets I
+      (solveSpecOf stream dec m n ok fun b _ => IsStoredRun Ext (Mv b) (Rmv b)) :=
+  routineWith_meets (f := applyColumns (Has.inj OperatorPairOp.matvec))
+    (g := applyColumns (Has.inj OperatorPairOp.rmatvec)) hMv hRmv hO
+    hSample stream
 
 /-- The driver meets its exact specification: under the exact contracts of the two products
 with $\mathbf{A}$ and $\mathbf{A}^{\mathsf{H}}$, of the basis extension and of the draws. No rank

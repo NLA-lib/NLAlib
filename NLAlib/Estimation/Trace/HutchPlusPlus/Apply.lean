@@ -33,6 +33,24 @@ variable {𝕜 Op Tst : Type} [RCLike 𝕜] [Has StoredOperatorOp Op]
 /-- Zero supplies the raw word padding convention in this module. -/
 local instance instInhabitedApply : Inhabited 𝕜 := ⟨0⟩
 
+/-- A block product reads a matrix representation and the columns, then writes
+only their images. The representation can have length zero for a hidden matrix. -/
+def Applies (I : Interp Op Tst 𝕜) (dataLength : ℕ → ℕ → ℕ)
+    (matrix : (m n : ℕ) → List 𝕜 → Matrix (Fin m) (Fin n) 𝕜)
+    (n : ℕ) (product : Stmt Op Tst) : Prop :=
+  ∀ {m : Mem 𝕜} {τ : Tape 𝕜} {k : ℕ} {data x y : ℕ × ℕ}
+    (as : List 𝕜) (X : Matrix (Fin n) (Fin k) 𝕜) (_hl : m.Live [data, x, y])
+    (_hA : m.store.readBlock data.1 data.2 (dataLength n n) = some as)
+    (_hX : m.store.readBlock x.1 x.2 (k * n) = some ((EntryCodec.scalar 𝕜).packFinMatrix X))
+    (_hYX : Fp.Disj (Store.inBlock y.1 y.2 (k * n)) (Store.inBlock x.1 x.2 (k * n)))
+    (_hYA : Fp.Disj (Store.inBlock y.1 y.2 (k * n))
+      (Store.inBlock data.1 data.2 (dataLength n n)))
+    (_hy : y.2 + k * n ≤ m.store.len y.1),
+    Writes .total I τ product (Env.frame [n, k] [data, x, y])
+      (Store.inBlock y.1 y.2 (k * n))
+      (fun m' => m'.pos = m.pos ∧ m'.store.readBlock y.1 y.2 (k * n) =
+        some ((EntryCodec.scalar 𝕜).packFinMatrix (matrix n n as * X))) m
+
 /-- A batch of local matrix-vector applications computes a matrix product. Read-only
 operator data and input columns may share a buffer when their spans satisfy the contract.
 A fragment of `NLAlib.HutchPlusPlus.estimateRoutine`: run only inside its tree, on its
@@ -100,5 +118,13 @@ theorem applyColumns_writes {dataLength : ℕ → ℕ → ℕ}
       ext i j
       simp [A, col]
     simpa only [EntryCodec.scalar, Nat.mul_one, he] using hout
+
+/-- The original implementation discharges the common block contract. -/
+theorem applies_columns {dataLength : ℕ → ℕ → ℕ}
+    {matrix : (m n : ℕ) → List 𝕜 → Matrix (Fin m) (Fin n) 𝕜}
+    (hI : StoredOperator.IsExact dataLength matrix I) (n : ℕ) :
+    Applies I dataLength matrix n applyColumns := by
+  intro m τ k data x y
+  exact applyColumns_writes hI
 
 end NLAlib.HutchPlusPlus

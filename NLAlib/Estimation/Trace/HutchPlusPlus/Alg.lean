@@ -46,11 +46,16 @@ def applyColumns : Stmt Op Tst := ops% [n, k] (data, X) → (Y) {
 
 /-- Draw the sketch, form its image and release the sketch before later workspaces
 are allocated. Sample words are read in column-major order. -/
-def sketch (stream : ℕ) : Stmt Op Tst := ops% [n, k] (data) → (B) {
+def sketchWith (product : Stmt Op Tst) (stream : ℕ) : Stmt Op Tst :=
+  ops% [n, k] (data) → (B) {
   let S ← alloc (n * k);
   run (sampleRoutine stream) [n * k] (S);
-  run applyColumns [n, k] (data, S, B)
+  run product [n, k] (data, S, B)
 }
+
+/-- Specialize the driver to column-wise products with a stored operator. -/
+def sketch (stream : ℕ) : Stmt Op Tst :=
+  sketchWith applyColumns stream
 
 /-- Sweep every probe against the computed sketch-image columns. The basis prefix
 is retained and each probe is updated in its own column-major subview. -/
@@ -78,44 +83,69 @@ def accumulate : Stmt Op Tst := ops% [n, k, ell] (B, C, t) → (out) {
 
 /-- Prepare the rank-revealing sketch-image basis followed by untouched probes.
 The temporary sketch and MGS workspace are scoped inside their own procedures. -/
-def prepare (stream : ℕ) : Stmt Op Tst := ops% [n, k, ell] (data) → (B) {
-  run (sketch stream) [n, k] (data, B);
+def prepareWith (product : Stmt Op Tst) (stream : ℕ) : Stmt Op Tst :=
+  ops% [n, k, ell] (data) → (B) {
+  run (sketchWith product stream) [n, k] (data, B);
   run (sampleRoutine stream) [n * ell] (B[n * k]);
   run MGS.factorRoutine [n, k] (B)
 }
 
+/-- Specialize the driver to column-wise products with a stored operator. -/
+def prepare (stream : ℕ) : Stmt Op Tst :=
+  prepareWith applyColumns stream
+
 /-- Apply the operator to the prepared basis and reduced probes, then evaluate the
 trace contributions. All workspaces are supplied explicitly by the caller. -/
-def evaluate : Stmt Op Tst := ops% [n, k, ell] (data, B, t, C) → (out) {
-  run applyColumns [n, k + ell] (data, B, C);
+def evaluateWith (product : Stmt Op Tst) : Stmt Op Tst :=
+  ops% [n, k, ell] (data, B, t, C) → (out) {
+  run product [n, k + ell] (data, B, C);
   run accumulate [n, k, ell] (B, C, t, out)
 }
 
+/-- Specialize the driver to column-wise products with a stored operator. -/
+def evaluate : Stmt Op Tst :=
+  evaluateWith applyColumns
+
 /-- Finish from the prepared basis and probes, scoping the coefficient and operator-output
 workspaces around probe projection and trace evaluation. -/
-def finish : Stmt Op Tst := ops% [n, k, ell] (data, B) → (out) {
+def finishWith (product : Stmt Op Tst) : Stmt Op Tst :=
+  ops% [n, k, ell] (data, B) → (out) {
   let t ← alloc 2;
   run projectProbes [n, k, ell] (B, t);
   let C ← alloc (n * (k + ell));
-  run evaluate [n, k, ell] (data, B, t, C, out)
+  run (evaluateWith product) [n, k, ell] (data, B, t, C, out)
 }
+
+/-- Specialize the driver to column-wise products with a stored operator. -/
+def finish : Stmt Op Tst :=
+  finishWith applyColumns
 
 /-- Full Hutch++, including zero-safe MGS for rank-deficient sketch images.
 All matrix entries, samples, arithmetic and control operations are visible;
 only local matrix-vector application is supplied by the operator model. -/
-def estimate (stream : ℕ) : Stmt Op Tst := ops% [n, k, ell] (data) → (out) {
+def estimateWith (product : Stmt Op Tst) (stream : ℕ) : Stmt Op Tst :=
+  ops% [n, k, ell] (data) → (out) {
   let B ← alloc (n * (k + ell));
-  run (prepare stream) [n, k, ell] (data, B);
-  run finish [n, k, ell] (data, B, out)
+  run (prepareWith product stream) [n, k, ell] (data, B);
+  run (finishWith product) [n, k, ell] (data, B, out)
 }
+
+/-- Specialize the driver to column-wise products with a stored operator. -/
+def estimate (stream : ℕ) : Stmt Op Tst :=
+  estimateWith applyColumns stream
 
 /-- Hutch++: `[n, k, ell] (data : read) → (out : write 1)`, drawing `n * (k + ell)` tape
 positions. Operands are separated by block, so the output cell may be in the buffer of the
 operator data. -/
-def estimateRoutine (stream : ℕ) (dataLength : ℕ → ℕ → ℕ) : Routine Op Tst :=
+def estimateRoutineWith (product : Stmt Op Tst) (stream : ℕ)
+    (dataLength : ℕ → ℕ → ℕ) : Routine Op Tst :=
   routine% [n, k, ell] (data : ↑(dataLength n n)) → (out : 1)
     draws n * (k + ell)
-    by blocks := estimate stream
+    by blocks := estimateWith product stream
+
+/-- Specialize the driver to column-wise products with a stored operator. -/
+def estimateRoutine (stream : ℕ) (dataLength : ℕ → ℕ → ℕ) : Routine Op Tst :=
+  estimateRoutineWith applyColumns stream dataLength
 
 /-- A fixed three-dimension program with declared operator-data and output buffers. -/
 def estimateProgram (stream : ℕ) : Program Op Tst 3 2 := ⟨(estimate stream)⟩

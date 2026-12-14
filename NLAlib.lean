@@ -849,6 +849,7 @@ public import NLAlib.Krylov.Functions.QuadratureBounds
 public import NLAlib.Krylov.GolubKahan.Band.Alg
 public import NLAlib.Krylov.GolubKahan.Band.Certification
 public import NLAlib.Krylov.GolubKahan.Band.Linked
+public import NLAlib.Krylov.GolubKahan.Band.Oracle
 public import NLAlib.Krylov.GolubKahan.Band.Run
 public import NLAlib.Krylov.GolubKahan.Band.Solve
 public import NLAlib.Krylov.GolubKahan.Band.StoredExtension

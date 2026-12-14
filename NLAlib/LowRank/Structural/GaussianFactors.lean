@@ -35,7 +35,8 @@ def earlyGNFactors : Routine Operation CmpTst :=
   two Oracle.earlyGNFactors (.mul (.var 1) (.var 2))
     (.mul (.var 0) (.var 3))
 
-/-- The factor product and cursor after drawing the starts and running the solver. -/
+/-- The factor product equals the matrix
+$\mathsf{earlyTruncatedGeneralizedNystrom}(\mathbf{A},\mathbf{X},\mathbf{P},k)$. -/
 theorem earlyGNFactors_writes [IsBatchedOracle (I.link includeCore) A]
     (hS : IsSample I) (h : ExactLocal (I.link includeCore)) (k : ℕ)
     (hz : z < s.store.length)
@@ -57,7 +58,8 @@ theorem earlyGNFactors_writes [IsBatchedOracle (I.link includeCore) A]
 def earlyRSVDFactors : Routine Operation CmpTst :=
   one Oracle.earlyRSVDFactors (.mul (.var 1) (.var 2))
 
-/-- The factor product and cursor after drawing the start and running the solver. -/
+/-- The factor product equals the matrix
+$\mathsf{earlyTruncatedRSVD}(\mathbf{A},\mathbf{X},k)$. -/
 theorem earlyRSVDFactors_writes [IsBatchedOracle (I.link includeCore) A]
     (hS : IsSample I) (h : ExactLocal (I.link includeCore)) (k : ℕ)
     (hz : z < s.store.length)
@@ -79,7 +81,8 @@ def generalizedNystromFactors : Routine Operation CmpTst :=
   two Oracle.generalizedNystromFactors (.mul (.var 1) (.var 2))
     (.mul (.var 0) (.var 3))
 
-/-- The factor product and cursor after drawing the starts and running the solver. -/
+/-- The factor product equals the matrix
+$\mathsf{generalizedNystrom}(\mathbf{A},\mathbf{X},\mathbf{P})$. -/
 theorem generalizedNystromFactors_writes [IsBatchedOracle (I.link includeCore) A]
     (hS : IsSample I) (h : ExactLocal (I.link includeCore))
     (hz : z < s.store.length)
@@ -101,7 +104,8 @@ theorem generalizedNystromFactors_writes [IsBatchedOracle (I.link includeCore) A
 def rsvdFactors : Routine Operation CmpTst :=
   one Oracle.rsvdFactors (.mul (.var 1) (.var 2))
 
-/-- The factor product and cursor after drawing the start and running the solver. -/
+/-- The factor product equals the matrix
+$\mathsf{rsvd}(\mathbf{A},\mathbf{X})$. -/
 theorem rsvdFactors_writes [IsBatchedOracle (I.link includeCore) A]
     (hS : IsSample I) (h : ExactLocal (I.link includeCore))
     (hz : z < s.store.length)
@@ -122,7 +126,8 @@ theorem rsvdFactors_writes [IsBatchedOracle (I.link includeCore) A]
 def nystromFactors : Routine Operation CmpTst :=
   one Oracle.nystromFactors (.mul (.var 0) (.var 1))
 
-/-- The factor product and cursor after drawing the start and running the solver. -/
+/-- The factor product equals the matrix
+$\mathsf{nystrom}(\mathbf{H},\mathbf{X})$. -/
 theorem nystromFactors_writes [IsBatchedOracle (I.link includeCore) H]
     (hS : IsSample I) (h : ExactLocal (I.link includeCore)) (hH : H.IsHermitian)
     (hz : z < s.store.length)
@@ -143,7 +148,8 @@ theorem nystromFactors_writes [IsBatchedOracle (I.link includeCore) H]
 def rsiFactors : Routine Operation CmpTst :=
   one Oracle.rsiFactors (.mul (.var 1) (.var 2))
 
-/-- The factor product and cursor after drawing the start and running the solver. -/
+/-- The factor product equals the matrix
+$\mathsf{rsvd}(\mathbf{A},(\mathbf{A}^{\mathsf{T}}\mathbf{A})^q\mathbf{X})$. -/
 theorem rsiFactors_writes [IsBatchedOracle (I.link includeCore) A]
     (hS : IsSample I) (h : ExactLocal (I.link includeCore)) (q : ℕ)
     (hz : z < s.store.length)
@@ -164,7 +170,8 @@ theorem rsiFactors_writes [IsBatchedOracle (I.link includeCore) A]
 def nystromSIFactors : Routine Operation CmpTst :=
   one Oracle.nystromSIFactors (.mul (.var 0) (.var 1))
 
-/-- The factor product and cursor after drawing the start and running the solver. -/
+/-- The factor product equals the matrix
+$\mathsf{nystrom}(\mathbf{H},\mathbf{H}^q\mathbf{X})$. -/
 theorem nystromSIFactors_writes [IsBatchedOracle (I.link includeCore) H]
     (hS : IsSample I) (h : ExactLocal (I.link includeCore)) (hH : H.IsHermitian) (q : ℕ)
     (hz : z < s.store.length)
@@ -185,7 +192,8 @@ theorem nystromSIFactors_writes [IsBatchedOracle (I.link includeCore) H]
 def nystromBKIFactors : Routine Operation CmpTst :=
   one Oracle.nystromBKIFactors (.mul (.var 0) (.var 1))
 
-/-- The factor product and cursor after drawing the start and running the solver. -/
+/-- The factor product equals the matrix
+$\mathsf{nystromBKI}(\mathbf{H},\mathbf{X},q)$. -/
 theorem nystromBKIFactors_writes [IsBatchedOracle (I.link includeCore) H]
     (hS : IsSample I) (h : ExactLocal (I.link includeCore)) (hH : H.PosSemidef) (q : ℕ)
     (hz : z < s.store.length)
@@ -207,7 +215,8 @@ def rbkiSumFactors : Routine Operation CmpTst :=
   two Oracle.rbkiSumFactors (.mul (.var 1) (.var 2))
     (.mul (.var 1) (.var 3))
 
-/-- The factor product and cursor after drawing the starts and running the solver. -/
+/-- The factor product equals the matrix
+$\mathsf{rbkiSum}(\mathbf{A},\mathbf{X},\mathbf{Z},r+d,r)$. -/
 theorem rbkiSumFactors_writes [IsBatchedOracle (I.link includeCore) A]
     (hS : IsSample I) (h : ExactLocal (I.link includeCore)) (r d : ℕ)
     (hz : z < s.store.length)
@@ -229,7 +238,8 @@ theorem rbkiSumFactors_writes [IsBatchedOracle (I.link includeCore) A]
 def rbkiFactors : Routine Operation CmpTst :=
   one Oracle.rbkiFactors (.mul (.var 1) (.var 2))
 
-/-- The factor product and cursor after drawing the start and running the solver. -/
+/-- The factor product equals the matrix
+$\mathsf{rbki}(\mathbf{A},\mathbf{X},q)$. -/
 theorem rbkiFactors_writes [IsBatchedOracle (I.link includeCore) A]
     (hS : IsSample I) (h : ExactLocal (I.link includeCore)) (q : ℕ)
     (hz : z < s.store.length)
@@ -251,7 +261,8 @@ def lateGNFactors : Routine Operation CmpTst :=
   two Oracle.lateGNFactors (.mul (.var 1) (.var 2))
     (.mul (.var 0) (.var 3))
 
-/-- The factor product and cursor after drawing the starts and running the solver. -/
+/-- The factor product equals a best rank-$k$ approximation to
+$\mathsf{generalizedNystrom}(\mathbf{A},\mathbf{X},\mathbf{P})$. -/
 theorem lateGNFactors_writes [IsBatchedOracle (I.link includeCore) A]
     (hS : IsSample I) (h : ExactLocal (I.link includeCore)) (k : ℕ)
     (hz : z < s.store.length)
@@ -274,7 +285,8 @@ theorem lateGNFactors_writes [IsBatchedOracle (I.link includeCore) A]
 def lateRSVDFactors : Routine Operation CmpTst :=
   one Oracle.lateRSVDFactors (.mul (.var 1) (.var 2))
 
-/-- The factor product and cursor after drawing the start and running the solver. -/
+/-- The factor product equals a best rank-$k$ approximation to
+$\mathsf{rsvd}(\mathbf{A},\mathbf{X})$. -/
 theorem lateRSVDFactors_writes [IsBatchedOracle (I.link includeCore) A]
     (hS : IsSample I) (h : ExactLocal (I.link includeCore)) (k : ℕ)
     (hz : z < s.store.length)
@@ -296,7 +308,8 @@ theorem lateRSVDFactors_writes [IsBatchedOracle (I.link includeCore) A]
 def lateNystromFactors : Routine Operation CmpTst :=
   one Oracle.lateNystromFactors (.mul (.var 0) (.var 1))
 
-/-- The factor product and cursor after drawing the start and running the solver. -/
+/-- The factor product equals a best rank-$k$ approximation to
+$\mathsf{nystrom}(\mathbf{H},\mathbf{X})$. -/
 theorem lateNystromFactors_writes [IsBatchedOracle (I.link includeCore) H]
     (hS : IsSample I) (h : ExactLocal (I.link includeCore)) (hH : H.IsHermitian) (k : ℕ)
     (hz : z < s.store.length)
@@ -318,7 +331,8 @@ theorem lateNystromFactors_writes [IsBatchedOracle (I.link includeCore) H]
 def lateRSIFactors : Routine Operation CmpTst :=
   one Oracle.lateRSIFactors (.mul (.var 1) (.var 2))
 
-/-- The factor product and cursor after drawing the start and running the solver. -/
+/-- The factor product equals a best rank-$k$ approximation to
+$\mathsf{rsvd}(\mathbf{A},(\mathbf{A}^{\mathsf{T}}\mathbf{A})^q\mathbf{X})$. -/
 theorem lateRSIFactors_writes [IsBatchedOracle (I.link includeCore) A]
     (hS : IsSample I) (h : ExactLocal (I.link includeCore)) (q k : ℕ)
     (hz : z < s.store.length)
@@ -340,7 +354,8 @@ theorem lateRSIFactors_writes [IsBatchedOracle (I.link includeCore) A]
 def lateNystromSIFactors : Routine Operation CmpTst :=
   one Oracle.lateNystromSIFactors (.mul (.var 0) (.var 1))
 
-/-- The factor product and cursor after drawing the start and running the solver. -/
+/-- The factor product equals a best rank-$k$ approximation to
+$\mathsf{nystrom}(\mathbf{H},\mathbf{H}^q\mathbf{X})$. -/
 theorem lateNystromSIFactors_writes [IsBatchedOracle (I.link includeCore) H]
     (hS : IsSample I) (h : ExactLocal (I.link includeCore)) (hH : H.IsHermitian) (q k : ℕ)
     (hz : z < s.store.length)
@@ -362,7 +377,8 @@ theorem lateNystromSIFactors_writes [IsBatchedOracle (I.link includeCore) H]
 def lateNystromBKIFactors : Routine Operation CmpTst :=
   one Oracle.lateNystromBKIFactors (.mul (.var 0) (.var 1))
 
-/-- The factor product and cursor after drawing the start and running the solver. -/
+/-- The factor product equals a best rank-$k$ approximation to
+$\mathsf{nystromBKI}(\mathbf{H},\mathbf{X},q)$. -/
 theorem lateNystromBKIFactors_writes [IsBatchedOracle (I.link includeCore) H]
     (hS : IsSample I) (h : ExactLocal (I.link includeCore)) (hH : H.PosSemidef) (q k : ℕ)
     (hz : z < s.store.length)
@@ -384,7 +400,8 @@ theorem lateNystromBKIFactors_writes [IsBatchedOracle (I.link includeCore) H]
 def lateRBKIFactors : Routine Operation CmpTst :=
   one Oracle.lateRBKIFactors (.mul (.var 1) (.var 2))
 
-/-- The factor product and cursor after drawing the start and running the solver. -/
+/-- The factor product equals a best rank-$k$ approximation to
+$\mathsf{rbki}(\mathbf{A},\mathbf{X},q)$. -/
 theorem lateRBKIFactors_writes [IsBatchedOracle (I.link includeCore) A]
     (hS : IsSample I) (h : ExactLocal (I.link includeCore)) (q k : ℕ)
     (hz : z < s.store.length)
@@ -407,7 +424,8 @@ def lateRBKISumFactors : Routine Operation CmpTst :=
   two Oracle.lateRBKISumFactors (.mul (.var 1) (.var 2))
     (.mul (.var 1) (.var 3))
 
-/-- The factor product and cursor after drawing the starts and running the solver. -/
+/-- The factor product equals a best rank-$k$ approximation to
+$\mathsf{rbkiSum}(\mathbf{A},\mathbf{X},\mathbf{Z},r+d,r)$. -/
 theorem lateRBKISumFactors_writes [IsBatchedOracle (I.link includeCore) A]
     (hS : IsSample I) (h : ExactLocal (I.link includeCore)) (r d k : ℕ)
     (hz : z < s.store.length)
@@ -431,7 +449,8 @@ theorem lateRBKISumFactors_writes [IsBatchedOracle (I.link includeCore) A]
 def earlyLateRSVDFactors : Routine Operation CmpTst :=
   one Oracle.earlyLateRSVDFactors (.mul (.var 1) (.var 2))
 
-/-- The factor product and cursor after drawing the start and running the solver. -/
+/-- The factor product equals a best rank-$k$ approximation to
+$\mathsf{earlyTruncatedRSVD}(\mathbf{A},\mathbf{X},j)$. -/
 theorem earlyLateRSVDFactors_writes [IsBatchedOracle (I.link includeCore) A]
     (hS : IsSample I) (h : ExactLocal (I.link includeCore)) (j k : ℕ)
     (hz : z < s.store.length)

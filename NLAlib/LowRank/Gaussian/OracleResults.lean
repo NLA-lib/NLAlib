@@ -5,7 +5,7 @@ Authors: NLAlib contributors
 -/
 module
 
-public import NLAlib.LowRank.Structural.GaussianLaw
+public import NLAlib.LowRank.Gaussian.OracleLaw
 
 /-!
 # Gaussian interpretation of the returned factors
@@ -33,8 +33,8 @@ variable {m n l p z : ℕ} {s : Mem ℝ} {I : Interp Operation CmpTst ℝ}
   {Ω : Type} {mΩ : MeasurableSpace Ω} {μ : Measure Ω}
   {law : ℕ → Measure ℝ} {ξ : Ω → Tape ℝ}
 
-/-- Independent standard Gaussian starts for the product returned by
-`earlyGNFactors`. -/
+/-- With independent Gaussian starts, the product equals the matrix
+$\mathsf{earlyTruncatedGeneralizedNystrom}(\mathbf{A},\mathbf{X},\mathbf{P},k)$. -/
 theorem earlyGNFactors_gaussian [IsBatchedOracle (I.link includeCore) A]
     (hS : IsSample I) (h : ExactLocal (I.link includeCore)) (k : ℕ)
     (ht : IsTapeLaw law μ ξ) (hg : law Stream.gauss = gaussianReal 0 1)
@@ -54,8 +54,8 @@ theorem earlyGNFactors_gaussian [IsBatchedOracle (I.link includeCore) A]
   exact result_of_writes
     (earlyGNFactors_writes (τ := ξ ω) hS h k hz hc)
 
-/-- A standard Gaussian start for the product returned by
-`earlyRSVDFactors`. -/
+/-- With a Gaussian start, the product equals the matrix
+$\mathsf{earlyTruncatedRSVD}(\mathbf{A},\mathbf{X},k)$. -/
 theorem earlyRSVDFactors_gaussian [IsBatchedOracle (I.link includeCore) A]
     (hS : IsSample I) (h : ExactLocal (I.link includeCore)) (k : ℕ)
     (ht : IsTapeLaw law μ ξ) (hg : law Stream.gauss = gaussianReal 0 1)
@@ -71,8 +71,8 @@ theorem earlyRSVDFactors_gaussian [IsBatchedOracle (I.link includeCore) A]
   exact result_of_writes
     (earlyRSVDFactors_writes (τ := ξ ω) hS h k hz hc)
 
-/-- Independent standard Gaussian starts for the product returned by
-`generalizedNystromFactors`. -/
+/-- With independent Gaussian starts, the product equals the matrix
+$\mathsf{generalizedNystrom}(\mathbf{A},\mathbf{X},\mathbf{P})$. -/
 theorem generalizedNystromFactors_gaussian [IsBatchedOracle (I.link includeCore) A]
     (hS : IsSample I) (h : ExactLocal (I.link includeCore))
     (ht : IsTapeLaw law μ ξ) (hg : law Stream.gauss = gaussianReal 0 1)
@@ -92,8 +92,8 @@ theorem generalizedNystromFactors_gaussian [IsBatchedOracle (I.link includeCore)
   exact result_of_writes
     (generalizedNystromFactors_writes (τ := ξ ω) hS h hz hc)
 
-/-- A standard Gaussian start for the product returned by
-`rsvdFactors`. -/
+/-- With a Gaussian start, the product equals the matrix
+$\mathsf{rsvd}(\mathbf{A},\mathbf{X})$. -/
 theorem rsvdFactors_gaussian [IsBatchedOracle (I.link includeCore) A]
     (hS : IsSample I) (h : ExactLocal (I.link includeCore))
     (ht : IsTapeLaw law μ ξ) (hg : law Stream.gauss = gaussianReal 0 1)
@@ -109,8 +109,8 @@ theorem rsvdFactors_gaussian [IsBatchedOracle (I.link includeCore) A]
   exact result_of_writes
     (rsvdFactors_writes (τ := ξ ω) hS h hz hc)
 
-/-- A standard Gaussian start for the product returned by
-`nystromFactors`. -/
+/-- With a Gaussian start, the product equals the matrix
+$\mathsf{nystrom}(\mathbf{H},\mathbf{X})$. -/
 theorem nystromFactors_gaussian [IsBatchedOracle (I.link includeCore) H]
     (hS : IsSample I) (h : ExactLocal (I.link includeCore)) (hH : H.IsHermitian)
     (ht : IsTapeLaw law μ ξ) (hg : law Stream.gauss = gaussianReal 0 1)
@@ -126,8 +126,8 @@ theorem nystromFactors_gaussian [IsBatchedOracle (I.link includeCore) H]
   exact result_of_writes
     (nystromFactors_writes (τ := ξ ω) hS h hH hz hc)
 
-/-- A standard Gaussian start for the product returned by
-`rsiFactors`. -/
+/-- With a Gaussian start, the product equals the matrix
+$\mathsf{rsvd}(\mathbf{A},(\mathbf{A}^{\mathsf{T}}\mathbf{A})^q\mathbf{X})$. -/
 theorem rsiFactors_gaussian [IsBatchedOracle (I.link includeCore) A]
     (hS : IsSample I) (h : ExactLocal (I.link includeCore)) (q : ℕ)
     (ht : IsTapeLaw law μ ξ) (hg : law Stream.gauss = gaussianReal 0 1)
@@ -143,8 +143,8 @@ theorem rsiFactors_gaussian [IsBatchedOracle (I.link includeCore) A]
   exact result_of_writes
     (rsiFactors_writes (τ := ξ ω) hS h q hz hc)
 
-/-- A standard Gaussian start for the product returned by
-`nystromSIFactors`. -/
+/-- With a Gaussian start, the product equals the matrix
+$\mathsf{nystrom}(\mathbf{H},\mathbf{H}^q\mathbf{X})$. -/
 theorem nystromSIFactors_gaussian [IsBatchedOracle (I.link includeCore) H]
     (hS : IsSample I) (h : ExactLocal (I.link includeCore)) (hH : H.IsHermitian) (q : ℕ)
     (ht : IsTapeLaw law μ ξ) (hg : law Stream.gauss = gaussianReal 0 1)
@@ -160,8 +160,8 @@ theorem nystromSIFactors_gaussian [IsBatchedOracle (I.link includeCore) H]
   exact result_of_writes
     (nystromSIFactors_writes (τ := ξ ω) hS h hH q hz hc)
 
-/-- A standard Gaussian start for the product returned by
-`nystromBKIFactors`. -/
+/-- With a Gaussian start, the product equals the matrix
+$\mathsf{nystromBKI}(\mathbf{H},\mathbf{X},q)$. -/
 theorem nystromBKIFactors_gaussian [IsBatchedOracle (I.link includeCore) H]
     (hS : IsSample I) (h : ExactLocal (I.link includeCore)) (hH : H.PosSemidef) (q : ℕ)
     (ht : IsTapeLaw law μ ξ) (hg : law Stream.gauss = gaussianReal 0 1)
@@ -177,8 +177,8 @@ theorem nystromBKIFactors_gaussian [IsBatchedOracle (I.link includeCore) H]
   exact result_of_writes
     (nystromBKIFactors_writes (τ := ξ ω) hS h hH q hz hc)
 
-/-- Independent standard Gaussian starts for the product returned by
-`rbkiSumFactors`. -/
+/-- With independent Gaussian starts, the product equals the matrix
+$\mathsf{rbkiSum}(\mathbf{A},\mathbf{X},\mathbf{Z},r+d,r)$. -/
 theorem rbkiSumFactors_gaussian [IsBatchedOracle (I.link includeCore) A]
     (hS : IsSample I) (h : ExactLocal (I.link includeCore)) (r d : ℕ)
     (ht : IsTapeLaw law μ ξ) (hg : law Stream.gauss = gaussianReal 0 1)
@@ -198,8 +198,8 @@ theorem rbkiSumFactors_gaussian [IsBatchedOracle (I.link includeCore) A]
   exact result_of_writes
     (rbkiSumFactors_writes (τ := ξ ω) hS h r d hz hc)
 
-/-- A standard Gaussian start for the product returned by
-`rbkiFactors`. -/
+/-- With a Gaussian start, the product equals the matrix
+$\mathsf{rbki}(\mathbf{A},\mathbf{X},q)$. -/
 theorem rbkiFactors_gaussian [IsBatchedOracle (I.link includeCore) A]
     (hS : IsSample I) (h : ExactLocal (I.link includeCore)) (q : ℕ)
     (ht : IsTapeLaw law μ ξ) (hg : law Stream.gauss = gaussianReal 0 1)
@@ -215,8 +215,8 @@ theorem rbkiFactors_gaussian [IsBatchedOracle (I.link includeCore) A]
   exact result_of_writes
     (rbkiFactors_writes (τ := ξ ω) hS h q hz hc)
 
-/-- Independent standard Gaussian starts for the product returned by
-`lateGNFactors`. -/
+/-- With independent Gaussian starts, the product equals a best rank-$k$ approximation to
+$\mathsf{generalizedNystrom}(\mathbf{A},\mathbf{X},\mathbf{P})$. -/
 theorem lateGNFactors_gaussian [IsBatchedOracle (I.link includeCore) A]
     (hS : IsSample I) (h : ExactLocal (I.link includeCore)) (k : ℕ)
     (ht : IsTapeLaw law μ ξ) (hg : law Stream.gauss = gaussianReal 0 1)
@@ -236,8 +236,8 @@ theorem lateGNFactors_gaussian [IsBatchedOracle (I.link includeCore) A]
   exact best_result_of_writes
     (lateGNFactors_writes (τ := ξ ω) hS h k hz hc)
 
-/-- A standard Gaussian start for the product returned by
-`lateRSVDFactors`. -/
+/-- With a Gaussian start, the product equals a best rank-$k$ approximation to
+$\mathsf{rsvd}(\mathbf{A},\mathbf{X})$. -/
 theorem lateRSVDFactors_gaussian [IsBatchedOracle (I.link includeCore) A]
     (hS : IsSample I) (h : ExactLocal (I.link includeCore)) (k : ℕ)
     (ht : IsTapeLaw law μ ξ) (hg : law Stream.gauss = gaussianReal 0 1)
@@ -253,8 +253,8 @@ theorem lateRSVDFactors_gaussian [IsBatchedOracle (I.link includeCore) A]
   exact best_result_of_writes
     (lateRSVDFactors_writes (τ := ξ ω) hS h k hz hc)
 
-/-- A standard Gaussian start for the product returned by
-`lateNystromFactors`. -/
+/-- With a Gaussian start, the product equals a best rank-$k$ approximation to
+$\mathsf{nystrom}(\mathbf{H},\mathbf{X})$. -/
 theorem lateNystromFactors_gaussian [IsBatchedOracle (I.link includeCore) H]
     (hS : IsSample I) (h : ExactLocal (I.link includeCore)) (hH : H.IsHermitian) (k : ℕ)
     (ht : IsTapeLaw law μ ξ) (hg : law Stream.gauss = gaussianReal 0 1)
@@ -270,8 +270,8 @@ theorem lateNystromFactors_gaussian [IsBatchedOracle (I.link includeCore) H]
   exact best_result_of_writes
     (lateNystromFactors_writes (τ := ξ ω) hS h hH k hz hc)
 
-/-- A standard Gaussian start for the product returned by
-`lateRSIFactors`. -/
+/-- With a Gaussian start, the product equals a best rank-$k$ approximation to
+$\mathsf{rsvd}(\mathbf{A},(\mathbf{A}^{\mathsf{T}}\mathbf{A})^q\mathbf{X})$. -/
 theorem lateRSIFactors_gaussian [IsBatchedOracle (I.link includeCore) A]
     (hS : IsSample I) (h : ExactLocal (I.link includeCore)) (q k : ℕ)
     (ht : IsTapeLaw law μ ξ) (hg : law Stream.gauss = gaussianReal 0 1)
@@ -287,8 +287,8 @@ theorem lateRSIFactors_gaussian [IsBatchedOracle (I.link includeCore) A]
   exact best_result_of_writes
     (lateRSIFactors_writes (τ := ξ ω) hS h q k hz hc)
 
-/-- A standard Gaussian start for the product returned by
-`lateNystromSIFactors`. -/
+/-- With a Gaussian start, the product equals a best rank-$k$ approximation to
+$\mathsf{nystrom}(\mathbf{H},\mathbf{H}^q\mathbf{X})$. -/
 theorem lateNystromSIFactors_gaussian [IsBatchedOracle (I.link includeCore) H]
     (hS : IsSample I) (h : ExactLocal (I.link includeCore)) (hH : H.IsHermitian) (q k : ℕ)
     (ht : IsTapeLaw law μ ξ) (hg : law Stream.gauss = gaussianReal 0 1)
@@ -304,8 +304,8 @@ theorem lateNystromSIFactors_gaussian [IsBatchedOracle (I.link includeCore) H]
   exact best_result_of_writes
     (lateNystromSIFactors_writes (τ := ξ ω) hS h hH q k hz hc)
 
-/-- A standard Gaussian start for the product returned by
-`lateNystromBKIFactors`. -/
+/-- With a Gaussian start, the product equals a best rank-$k$ approximation to
+$\mathsf{nystromBKI}(\mathbf{H},\mathbf{X},q)$. -/
 theorem lateNystromBKIFactors_gaussian [IsBatchedOracle (I.link includeCore) H]
     (hS : IsSample I) (h : ExactLocal (I.link includeCore)) (hH : H.PosSemidef) (q k : ℕ)
     (ht : IsTapeLaw law μ ξ) (hg : law Stream.gauss = gaussianReal 0 1)
@@ -321,8 +321,8 @@ theorem lateNystromBKIFactors_gaussian [IsBatchedOracle (I.link includeCore) H]
   exact best_result_of_writes
     (lateNystromBKIFactors_writes (τ := ξ ω) hS h hH q k hz hc)
 
-/-- A standard Gaussian start for the product returned by
-`lateRBKIFactors`. -/
+/-- With a Gaussian start, the product equals a best rank-$k$ approximation to
+$\mathsf{rbki}(\mathbf{A},\mathbf{X},q)$. -/
 theorem lateRBKIFactors_gaussian [IsBatchedOracle (I.link includeCore) A]
     (hS : IsSample I) (h : ExactLocal (I.link includeCore)) (q k : ℕ)
     (ht : IsTapeLaw law μ ξ) (hg : law Stream.gauss = gaussianReal 0 1)
@@ -338,8 +338,8 @@ theorem lateRBKIFactors_gaussian [IsBatchedOracle (I.link includeCore) A]
   exact best_result_of_writes
     (lateRBKIFactors_writes (τ := ξ ω) hS h q k hz hc)
 
-/-- Independent standard Gaussian starts for the product returned by
-`lateRBKISumFactors`. -/
+/-- With independent Gaussian starts, the product equals a best rank-$k$ approximation to
+$\mathsf{rbkiSum}(\mathbf{A},\mathbf{X},\mathbf{Z},r+d,r)$. -/
 theorem lateRBKISumFactors_gaussian [IsBatchedOracle (I.link includeCore) A]
     (hS : IsSample I) (h : ExactLocal (I.link includeCore)) (r d k : ℕ)
     (ht : IsTapeLaw law μ ξ) (hg : law Stream.gauss = gaussianReal 0 1)
@@ -360,8 +360,8 @@ theorem lateRBKISumFactors_gaussian [IsBatchedOracle (I.link includeCore) A]
   exact best_result_of_writes
     (lateRBKISumFactors_writes (τ := ξ ω) hS h r d k hz hc)
 
-/-- A standard Gaussian start for the product returned by
-`earlyLateRSVDFactors`. -/
+/-- With a Gaussian start, the product equals a best rank-$k$ approximation to
+$\mathsf{earlyTruncatedRSVD}(\mathbf{A},\mathbf{X},j)$. -/
 theorem earlyLateRSVDFactors_gaussian [IsBatchedOracle (I.link includeCore) A]
     (hS : IsSample I) (h : ExactLocal (I.link includeCore)) (j k : ℕ)
     (ht : IsTapeLaw law μ ξ) (hg : law Stream.gauss = gaussianReal 0 1)

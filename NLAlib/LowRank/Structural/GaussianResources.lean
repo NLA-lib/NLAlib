@@ -6,6 +6,7 @@ Authors: NLAlib contributors
 module
 
 public import NLAlib.LowRank.Structural.GaussianFactors
+public import NLAlib.Ops.Profiles.IndexedOracle
 
 /-!
 # Cost of tape-driven low-rank approximation
@@ -74,6 +75,25 @@ structure Budget (B : Routine Operation CmpTst) (R : Routine Core CmpTst)
   /-- The sampled blocks live until the core returns. -/
   peak : stmtPeak (fun _ _ => 0) B.body (d ++ [0]) ≤
     u + stmtPeak (fun _ _ => 0) R.body (d ++ offs)
+
+/-- Apply a sampling budget to a counted execution. The price charges each draw once.
+The scratch peak counts explicit allocations, with zero private workspace for primitives. -/
+theorem Budget.exec {B : Routine Operation CmpTst} {R : Routine Core CmpTst}
+    {d offs : List ℕ} {u z : ℕ} (h : Budget B R d offs u)
+    (sv : ℕ → ℕ → ℕ) (w : ℕ) {I : Interp Operation CmpTst ℝ} {τ : Tape ℝ}
+    {a b : St Operation CmpTst ℝ}
+    (run : evalCounted I (fun _ _ => 0) τ B.body (Env.frame d [(z, 0)]) a = some b) :
+    Count.lift (price sv w) b.cost ≤ Count.lift (price sv w) a.cost +
+      (u * w + SpectralKernels.localWork sv (stmtCost R.body (d ++ offs))) ∧
+    Count.oracleCost b.cost ≤ Count.oracleCost a.cost +
+      Count.oracleCost (stmtCost R.body (d ++ offs)) ∧
+    b.peak ≤ max a.peak (a.cur + (u + stmtPeak (fun _ _ => 0) R.body (d ++ offs))) := by
+  obtain ⟨hw, hq, hp⟩ := Count.oracle_resources (price sv w) run
+  obtain ⟨eq, ew⟩ := budgetCost_prices u (stmtCost R.body (d ++ offs)) sv w
+  rw [← ew, ← eq]
+  exact ⟨hw.trans (Nat.add_le_add_left (Count.lift_mono _ h.count) _),
+    hq.trans (add_le_add_right (Count.oracleCost_mono h.count) _),
+    hp.trans (max_le_max le_rfl (Nat.add_le_add_left h.peak _))⟩
 
 private theorem prices : includeCore.Prices embed := fun _ _ => le_rfl
 

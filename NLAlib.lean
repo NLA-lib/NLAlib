@@ -1020,6 +1020,9 @@ public import NLAlib.LowRank.Gaussian.GeneralizedNystrom
 public import NLAlib.LowRank.Gaussian.Nystrom
 public import NLAlib.LowRank.Gaussian.NystromBlockKrylov
 public import NLAlib.LowRank.Gaussian.NystromTail
+public import NLAlib.LowRank.Gaussian.OracleBounds
+public import NLAlib.LowRank.Gaussian.OracleLaw
+public import NLAlib.LowRank.Gaussian.OracleResults
 public import NLAlib.LowRank.Gaussian.RangeFinder
 public import NLAlib.LowRank.Gaussian.RangeFinderMoments
 public import NLAlib.LowRank.Gaussian.RangeFinderTail
@@ -1053,11 +1056,8 @@ public import NLAlib.LowRank.Structural.EarlyTruncation
 public import NLAlib.LowRank.Structural.Filter
 public import NLAlib.LowRank.Structural.FilteredResidual
 public import NLAlib.LowRank.Structural.Gaussian
-public import NLAlib.LowRank.Structural.GaussianBounds
 public import NLAlib.LowRank.Structural.GaussianFactors
-public import NLAlib.LowRank.Structural.GaussianLaw
 public import NLAlib.LowRank.Structural.GaussianResources
-public import NLAlib.LowRank.Structural.GaussianResults
 public import NLAlib.LowRank.Structural.OracleAlgorithms
 public import NLAlib.LowRank.Structural.OracleCompression
 public import NLAlib.LowRank.Structural.OracleEarly

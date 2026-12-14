@@ -547,6 +547,7 @@ public import NLAlib.Estimation.Trace.HutchPlusPlus.Combine
 public import NLAlib.Estimation.Trace.HutchPlusPlus.Evaluate
 public import NLAlib.Estimation.Trace.HutchPlusPlus.Finish
 public import NLAlib.Estimation.Trace.HutchPlusPlus.Math
+public import NLAlib.Estimation.Trace.HutchPlusPlus.Oracle
 public import NLAlib.Estimation.Trace.HutchPlusPlus.Prepare
 public import NLAlib.Estimation.Trace.HutchPlusPlus.Probability
 public import NLAlib.Estimation.Trace.HutchPlusPlus.Project

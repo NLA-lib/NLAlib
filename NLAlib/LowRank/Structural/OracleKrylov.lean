@@ -5,7 +5,7 @@ Authors: NLAlib contributors
 -/
 module
 
-public import NLAlib.LowRank.Structural.OracleExecution
+public import NLAlib.LowRank.Structural.OracleFactors
 
 /-!
 # Exact execution of packed block Krylov iterations
@@ -443,5 +443,177 @@ theorem truncatedRBKISum_writes [IsBatchedOracle I A] (h : ExactLocal I) (r d k 
   all_goals try solve | simp [Mem.Live, ev.length_eq, ht] <;> omega
   · simp [ev.len_eq, (he z hz').1, hout]
   · exact fun _ _ ht => ⟨ht.1.trans pos, ht.2⟩
+
+/-- Exact block Krylov Nyström from two overlapping views of the power sequence.
+The factor product equals $\mathsf{nystromBKI}(\mathbf{H},\mathbf{X},q)$. -/
+theorem nystromBKIFactors_writes [IsBatchedOracle I H] (h : ExactLocal I) (hH : H.PosSemidef)
+    (q : ℕ) (hx : Stored s b o X) (hb : b < s.store.length)
+    (hz : z < s.store.length) (hc : n * (q * l) + (q * l) * n ≤ s.store.len z) :
+    Writes .total I τ nystromBKIFactors.body (Env.frame [n, l, q] [(b, o), (z, 0)])
+      (Store.inBlock z 0 (n * (q * l) + (q * l) * n))
+      (fun t => t.pos = s.pos ∧ Factored t z (q * l) (NLAlib.nystromBKI H X q)) s := by
+  let a := s.store.length
+  allocs_preserving [(q + 1) * n * l]
+  · rfl
+  · intro _ _ _ he ht
+    rcases ht with ⟨pos, U, R, hU, hR, eq⟩
+    exact ⟨pos, U, R, (he.readBlock hz _ _).trans hU, (he.readBlock hz _ _).trans hR, eq⟩
+  intro t ht hl he
+  change t.length = a + 1 at ht
+  have h₀ : t.len a = (q + 1) * n * l := hl 0 (by simp)
+  change b < a at hb
+  change z < a at hz
+  refine (copy_writes (w := 0) (z := a) h (hx.extend he hb) rfl (fun _ => rfl)
+    (fun i => by simp [Operand.evalList, Operand.eval, Env.pushIdx, IExp.eval, a])
+    hb.ne ?_).seq_le (Fp.inBlock_le_sup_above le_rfl) ?_
+  · simp [h₀, add_mul]
+  rintro v ev ⟨pv, hX⟩
+  refine (writes_loop (m := v) (N := q) rfl (fun _ => Fp.above a) (fun _ _ => le_rfl)
+    (fun j w => w.pos = v.pos ∧ ∀ i ≤ j, Stored w a (i * n * l) (H ^ i * X))
+    ⟨rfl, by simpa using hX⟩ ?_).seq_le le_sup_right ?_
+  · rintro i hi w ew ⟨pw, hG⟩
+    refine (forward_writes (A := H) (z := a) (w := (i + 1) * n * l)
+      (hG i le_rfl) rfl rfl rfl (by simp [ew.length_eq, ev.length_eq, ht])
+      (by simp [ew.length_eq, ev.length_eq, ht]) ?_).mono (fun _ _ g => g.1.ge) ?_
+    · simp only [ew.len_eq, ev.len_eq, h₀]
+      simpa [mul_assoc, mul_comm, mul_left_comm] using
+        (index_le (l := l) (a := n) (Nat.succ_lt_succ hi))
+    rintro u eu ⟨pu, hY⟩
+    refine ⟨pu.trans pw, fun j hj => ?_⟩
+    rcases lt_or_eq_of_le hj with hj | rfl
+    · refine stored_keep (hG j (by omega)) eu (.inr (.inl ?_))
+      simpa [mul_assoc, mul_comm, mul_left_comm] using (index_le (l := l) (a := n) hj)
+    · rwa [pow_succ', Matrix.mul_assoc]
+  rintro u eu ⟨pu, hG⟩
+  have hP : Stored u a 0 (stack H X q) := by
+    refine stored_stack (fun i => H ^ i * X) ?_ _ (stack_apply H X)
+    intro i hi
+    simpa [mul_assoc, mul_comm, mul_left_comm] using hG i hi.le
+  have hY : Stored u a (n * l) (H * stack H X q) := by
+    refine stored_stack (fun i => H * (H ^ i * X)) ?_ _ ?_
+    · intro i hi
+      have hstep := hG (i + 1) hi
+      rw [pow_succ', Matrix.mul_assoc, show (i + 1) * n * l = n * l + i * l * n by ring] at hstep
+      exact hstep
+    · intro i j k
+      simp only [Matrix.mul_apply, stack_apply]
+  refine ((factor_writes (b := z) h hY hP hY ?_ ?_ ?_ ?_ ?_ (by omega)).in_frame
+    rfl rfl ?_).mono le_sup_left ?_
+  all_goals try solve | simp [Mem.Live, eu.length_eq, ev.length_eq, ht] <;> omega
+  · simp [eu.len_eq, ev.len_eq, (he z hz).1, hc]
+  · rintro _ _ ⟨pt, hB⟩
+    have eq : NLAlib.nystrom H (stack H X q) = NLAlib.nystromBKI H X q := by
+      apply hH.nystrom_eq_of_range_eq
+      rw [Matrix.range_mulVecLin, Matrix.range_mulVecLin, stack_range]
+    rw [reconstruction_eq_nystrom hH.isHermitian, eq] at hB
+    exact ⟨pt.trans (pu.trans pv), hB⟩
+
+/-- Both starts share the first levels. The remaining levels continue the first start.
+The factor product equals $\mathsf{rbkiSum}(\mathbf{A},\mathbf{X},\mathbf{Z},r+d,r)$. -/
+theorem rbkiSumFactors_writes [IsBatchedOracle I A] (h : ExactLocal I) (r d : ℕ)
+    {c j : ℕ} (hx : Stored s b o X) (hz : Stored s c j Z)
+    (hb : b < s.store.length) (hc : c < s.store.length)
+    (hz' : z < s.store.length)
+    (hout : m * (r * (p + l) + d * l) + (r * (p + l) + d * l) * n ≤ s.store.len z) :
+    Writes .total I τ rbkiSumFactors.body
+      (Env.frame [m, n, l, p, r, d] [(b, o), (c, j), (z, 0)])
+      (Store.inBlock z 0 (m * (r * (p + l) + d * l) + (r * (p + l) + d * l) * n))
+      (fun t => t.pos = s.pos ∧ Factored t z (r * (p + l) + d * l)
+        (NLAlib.rbkiSum A X Z (r + d) r)) s := by
+  let a := s.store.length
+  let G := Aᴴ * A
+  let L := p + l
+  allocs_preserving [n * ((r + 1) * L + d * l), m * (r * L + d * l)]
+  · rfl
+  · intro _ _ _ he ht
+    rcases ht with ⟨pos, U, R, hU, hR, eq⟩
+    exact ⟨pos, U, R, (he.readBlock hz' _ _).trans hU, (he.readBlock hz' _ _).trans hR, eq⟩
+  intro t ht hl he
+  change t.length = a + 2 at ht
+  have h₀ : t.len a = n * ((r + 1) * L + d * l) := hl 0 (by simp)
+  have h₁ : t.len (a + 1) = m * (r * L + d * l) := hl 1 (by simp)
+  change b < a at hb
+  change c < a at hc
+  change z < a at hz'
+  have hroom : n * p + n * l ≤ t.len a := by
+    rw [h₀, ← mul_add]
+    exact Nat.mul_le_mul_left n (by dsimp [L]; rw [add_mul, one_mul]; omega)
+  refine (copy_writes (z := a) (w := 0) h (hz.extend he hc) rfl (fun _ => rfl)
+    (fun i => by simp [Operand.evalList, Operand.eval, Env.pushIdx, IExp.eval, a])
+    hc.ne (by simp only; omega)).seq_le (Fp.inBlock_le_sup_above le_rfl) ?_
+  rintro u eu ⟨pu, hZ⟩
+  have hx' := (hx.extend he hb).keep eu (by simp [Store.inBlock, hb.ne])
+  refine (copy_writes (z := a) (w := n * p) h hx' rfl (fun _ => rfl) (fun _ => rfl)
+    hb.ne (by rwa [eu.len_eq])).seq_le (Fp.inBlock_le_sup_above le_rfl) ?_
+  rintro v ev ⟨pv, hX⟩
+  have hZ' := stored_keep hZ ev (.inr (.inl (by simp)))
+  have hJ := stored_join hZ' (Z := X) (by simpa [mul_comm] using hX)
+  refine (paired (A := A) (y := 0) (q := r) hJ ?_ ?_ ?_ rfl (fun _ => rfl)
+    (fun _ => rfl) ?_ ?_ ?_ ?_).seq_le tail_le ?_
+  · simp [ev.length_eq, eu.length_eq, ht]
+  · rw [ev.len_eq, eu.len_eq, h₀, zero_add, mul_comm _ n, mul_add n]
+    exact Nat.le_add_right _ _
+  · rw [ev.len_eq, eu.len_eq, h₁, zero_add, mul_comm _ m, mul_add m]
+    exact Nat.le_add_right _ _
+  all_goals try solve | intro i; simp [Operand.evalList, Operand.eval, IExp.eval, Env.pushIdx, a]
+  rintro w ew ⟨pw, hLast, hY, hT⟩
+  rw [mul_join] at hLast
+  have hNext := stored_right hLast
+  let g := 0 + r * L * n + p * n
+  let y := r * L * m
+  refine (paired (A := A) (g := g) (y := y) (q := d) hNext ?_ ?_ ?_ rfl
+    (fun _ => rfl) (fun _ => rfl) ?_ ?_ ?_ ?_).seq_le tail_le ?_
+  · simp [ew.length_eq, ev.length_eq, eu.length_eq, ht]
+  · rw [ew.len_eq, ev.len_eq, eu.len_eq, h₀]
+    exact le_of_eq (by dsimp [g, L]; ring)
+  · rw [ew.len_eq, ev.len_eq, eu.len_eq, h₁]
+    exact le_of_eq (by dsimp [y]; ring)
+  all_goals try solve |
+    intro i
+    simp [Operand.evalList, Operand.eval, IExp.eval, Env.pushIdx, a, g, y, L]
+    ring
+  rintro f ef ⟨pf, hEnd, hF, hD⟩
+  have hY' := keepPrefix hY ef (by omega) (by simp [y, L])
+  have hT' := keepPrefix hT ef (by intro _; dsimp [g, L]; exact le_of_eq (by ring)) (by omega)
+  have hAll := stored_join hY' (Z := A * stack G (G ^ r * X) d)
+    (by rw [zero_add]; exact hF)
+  have hAll' := stored_join hT' (Z := Aᴴ * (A * stack G (G ^ r * X) d)) (by
+    rw [show 0 + L * n + r * L * n = g + l * n by dsimp [g, L]; ring]
+    exact hD)
+  rw [← mul_join] at hAll
+  rw [← mul_join, ← mul_join, zero_add] at hAll'
+  refine ((factor_writes (b := z) h hAll hAll hAll' ?_ ?_ ?_ ?_ ?_ (by omega)).in_frame
+    rfl rfl ?_).mono le_sup_left ?_
+  all_goals try solve |
+    simp [Mem.Live, ef.length_eq, ew.length_eq, ev.length_eq, eu.length_eq, ht] <;> omega
+  · simp [ef.len_eq, ew.len_eq, ev.len_eq, eu.len_eq, (he z hz').1, hout]
+  · rintro _ _ ⟨pt, hB⟩
+    rw [packed_eq] at hB
+    exact ⟨pt.trans (pf.trans (pw.trans (pv.trans pu))), hB⟩
+
+/-- The single-run program is the sum program with an empty second start.
+The factor product equals $\mathsf{rbki}(\mathbf{A},\mathbf{X},q)$. -/
+theorem rbkiFactors_writes [IsBatchedOracle I A] (h : ExactLocal I) (q : ℕ)
+    (hx : Stored s b o X) (hb : b < s.store.length)
+    (hz : z < s.store.length) (hc : m * (q * l) + (q * l) * n ≤ s.store.len z) :
+    Writes .total I τ rbkiFactors.body (Env.frame [m, n, l, q] [(b, o), (z, 0)])
+      (Store.inBlock z 0 (m * (q * l) + (q * l) * n))
+      (fun t => t.pos = s.pos ∧ Factored t z (q * l) (NLAlib.rbki A X q)) s := by
+  let Z : Matrix (Fin n) (Fin 0) ℝ := 0
+  have hZ : Stored s b o Z := Stored.of_get fun i j => Fin.elim0 j
+  have he : NLAlib.rbkiSum A X Z (0 + q) 0 = NLAlib.rbki A X q := by
+    rw [zero_add, NLAlib.rbkiSum, NLAlib.rbki, NLAlib.rsvd, NLAlib.rsvd]
+    congr 1
+    apply rangeProjector_inj.mpr
+    apply range_mul_eq_of_range_eq
+    have h0 : Set.range (blockKrylovMatrix (Aᴴ * A) Z 0).col = ∅ := by
+      ext x
+      exact iff_of_false (fun ⟨i, _⟩ => Fin.elim0 i.1) id
+    rw [Matrix.range_mulVecLin, Matrix.range_mulVecLin, range_cols, h0, Set.union_empty]
+  rw [← he]
+  have hw := rbkiSumFactors_writes (A := A) h 0 q hx hZ hb hb hz (by simpa using hc) (τ := τ)
+  rw [show 0 * (0 + l) + q * l = q * l by simp] at hw
+  exact hw.in_frame rfl rfl (by simp [Mem.Live, hb, hz])
+
 
 end NLAlib.LowRank.Oracle

@@ -44,10 +44,11 @@ theorem estimate_peak_zero (stream n k ell data out : ℕ) :
   have hProject (idx : List ℕ) := stmtPeak_zero_of_allocationFree
     (s := (projectProbes (Op := Op) (Tst := Tst))) (idx := idx) (by rfl)
   have hEval (idx : List ℕ) := stmtPeak_zero_of_allocationFree
-    (s := (evaluate (Op := Op) (Tst := Tst))) (idx := idx) (by rfl)
+    (s := (evaluateWith (applyColumns (Op := Op) (Tst := Tst)))) (idx := idx) (by rfl)
   have hnk : n * k ≤ 2 + n * (k + ell) := by nlinarith
   have htwo : 2 * n * (k + ell) = n * (k + ell) + n * (k + ell) := by ring
-  simp [estimate, prepare, sketch, finish, stmtPeak, Stmt.alloc, IExp.evalList, IExp.eval,
+  simp [estimate, estimateWith, prepareWith, sketchWith, finishWith, stmtPeak, Stmt.alloc,
+    IExp.evalList, IExp.eval,
     sampleRoutine, hSample, hApply, hProject, hEval, MGS.factorRoutine, MGS.factor_peak_zero,
     hnk]
   omega

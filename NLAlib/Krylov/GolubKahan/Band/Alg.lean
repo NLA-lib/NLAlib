@@ -110,14 +110,20 @@ variable [Has OrthOp Op] [Has OperatorPairOp Op]
 products of $\mathbf{A}^{\mathsf{H}}$ with block `j` of `U` are extended against the
 `(j + 1) * b` stored columns of `V`, giving block `j + 1` of `V` and block column `j` of `S`.
 The scratch block `W` holds the products. -/
-def step : Stmt Op Tst := ops% [m, n, b, j] (U, V, R, S, W) → () {
-  run (applyColumns (Has.inj OperatorPairOp.matvec)) [m, n, b] (V[j * b * n], W);
+def stepWith (f g : Stmt Op Tst) : Stmt Op Tst :=
+  ops% [m, n, b, j] (U, V, R, S, W) → () {
+  run f [m, n, b] (V[j * b * n], W);
   call (Has.inj OrthOp.extend) [m, j * b, b] (U, W) →
     (U[j * b * m], W, R[b * b * (j * (j + 1) / 2)]);
-  run (applyColumns (Has.inj OperatorPairOp.rmatvec)) [n, m, b] (U[j * b * m], W);
+  run g [n, m, b] (U[j * b * m], W);
   call (Has.inj OrthOp.extend) [n, (j + 1) * b, b] (V, W) →
     (V[(j + 1) * b * n], W, S[b * b * (j * (j + 3) / 2)])
 }
+
+/-- Instantiate a step with separate column calls. -/
+def step : Stmt Op Tst :=
+  stepWith (applyColumns (Has.inj OperatorPairOp.matvec))
+    (applyColumns (Has.inj OperatorPairOp.rmatvec))
 
 variable [Has SampleOp Op]
 
@@ -126,14 +132,18 @@ variable [Has SampleOp Op]
 empty basis by it (block `0` of `V` and the start coefficients `G`), and run `q` block steps.
 The outputs are `U` (`q * b * m` words), `V` (`(q + 1) * b * n`), `G` (`b * b`) and the packed
 coefficients `R` and `S`. The scratch block has `max m n * b` words. -/
-def solve (stream : ℕ) : Stmt Op Tst := ops% [m, n, b, q] () → (U, V, G, R, S) {
+def solveWith (body : Stmt Op Tst) (stream : ℕ) : Stmt Op Tst :=
+  ops% [m, n, b, q] () → (U, V, G, R, S) {
   let W ← alloc ((m + (n - m)) * b);
   run (sampleRoutine stream) [n * b] (W);
   call (Has.inj OrthOp.extend) [n, 0, b] (V, W) → (V, W, G);
   for j < q {
-    run step [m, n, b, j] (U, V, R, S, W)
+    run body [m, n, b, j] (U, V, R, S, W)
   }
 }
+
+/-- The column-at-a-time driver. -/
+def solve (stream : ℕ) : Stmt Op Tst := solveWith step stream
 
 /-! ### The packed layout -/
 
@@ -182,10 +192,13 @@ def outLens (m n b q : ℕ) : List ℕ :=
 /-- The driver as a routine: five blocks `U`, `V`, `G`, `R`, `S` are written, with the lengths
 `NLAlib.Krylov.GolubKahan.Band.outLens`, and `n * b` tape positions are drawn.
 This is a block Krylov driver, not a stored GEBRD dense reduction. -/
-def solveRoutine (stream : ℕ) : Routine Op Tst :=
+def routineWith (body : Stmt Op Tst) (stream : ℕ) : Routine Op Tst :=
   routine% [m, n, b, k] ( ) → (V : (k * b) * m, U : ((k + 1) * b) * n, R : b * b,
       S : ↑(coefOffsetR b k), T : ↑(coefOffsetS b k))
-    draws n * b := solve stream
+    draws n * b := solveWith body stream
+
+/-- The original routine using column-at-a-time products. -/
+def solveRoutine (stream : ℕ) : Routine Op Tst := routineWith step stream
 
 /-- The fixed program: four dimensions `[m, n, b, q]` and the five output buffers `U`, `V`,
 `G`, `R`, `S`. -/
@@ -414,14 +427,19 @@ of `b` columns of length `c` and an output block of `b` columns of length `r` in
 block, does not move the tape, and leaves a block whose decoded matrix is related by `Rel` to
 the decoded input. It is the form in which the driver uses the products with $\mathbf{A}$ and
 $\mathbf{A}^{\mathsf{H}}$, exact or rounded. -/
-def AppliesColumns (dec : K → ℝ) (I : Interp Op Tst K) (o : Op) (r c b : ℕ)
+def AppliesBlock (dec : K → ℝ) (I : Interp Op Tst K) (body : Stmt Op Tst) (r c b : ℕ)
     (Rel : Matrix (Fin c) (Fin b) ℝ → Matrix (Fin r) (Fin b) ℝ → Prop) : Prop :=
   ∀ (τ : Tape K) (μ : Mem K) (x y : ℕ × ℕ) (xs : List K), x.1 ≠ y.1 → μ.Live [x, y] →
     μ.store.readBlock x.1 x.2 (b * c) = some xs → y.2 + b * r ≤ μ.store.len y.1 →
-    Writes .total I τ (applyColumns o) (Env.frame [r, c, b] [x, y])
+    Writes .total I τ body (Env.frame [r, c, b] [x, y])
       (Store.inBlock y.1 y.2 (b * r))
       (fun μ' => μ'.pos = μ.pos ∧ ∃ ys, μ'.store.readBlock y.1 y.2 (b * r) = some ys ∧
         Rel (decodeMatrix dec c b xs) (decodeMatrix dec r b ys)) μ
+
+/-- Product contract specialized to a loop over the columns. -/
+def AppliesColumns (dec : K → ℝ) (I : Interp Op Tst K) (o : Op) (r c b : ℕ)
+    (Rel : Matrix (Fin c) (Fin b) ℝ → Matrix (Fin r) (Fin b) ℝ → Prop) : Prop :=
+  AppliesBlock dec I (applyColumns o) r c b Rel
 
 /-- The cells that block step `j` may write: block `j` of `U`, block `j + 1` of `V`, block
 column `j` of `R` and of `S`, and the scratch buffer. -/
@@ -452,6 +470,7 @@ theorem stepFp_le {m n b j q L : ℕ} {U V G R S W : ℕ × ℕ} (hj : j < q) (h
       (le_sup_of_le_right (le_sup_of_le_left (Fp.inBlock_le_inBlock (by omega) (by omega)))))))
 
 omit [Has SampleOp Op] in
+omit [Has OperatorPairOp Op] in
 /-- One block step, for any contracts. On the `j * b` stored columns `us` of `U` and the
 `(j + 1) * b` stored columns `vs` of `V`, in five distinct buffers with room for the blocks of
 the step, the step writes only the cells of
@@ -459,11 +478,12 @@ the step, the step writes only the cells of
 block related by `Mv` to block `j` of `V`, and block `j + 1` of `V` as a stored extension by a
 block related by `Rmv` to block `j` of `U`.
 A fragment of `NLAlib.Krylov.GolubKahan.Band.solveRoutine`. -/
-theorem step_writes_of {dec : K → ℝ} {m n b j : ℕ} {Ext : ExtendPred ℝ}
+theorem stepWith_writes {f g : Stmt Op Tst}
+    {dec : K → ℝ} {m n b j : ℕ} {Ext : ExtendPred ℝ}
     {ok : ℕ → ℕ → ℕ → Prop} {Mv : Matrix (Fin n) (Fin b) ℝ → Matrix (Fin m) (Fin b) ℝ → Prop}
     {Rmv : Matrix (Fin m) (Fin b) ℝ → Matrix (Fin n) (Fin b) ℝ → Prop} {I : Interp Op Tst K}
-    (hMv : AppliesColumns dec I (Has.inj OperatorPairOp.matvec) m n b Mv)
-    (hRmv : AppliesColumns dec I (Has.inj OperatorPairOp.rmatvec) n m b Rmv)
+    (hMv : AppliesBlock dec I f m n b Mv)
+    (hRmv : AppliesBlock dec I g n m b Rmv)
     (hO : I.Satisfies .total (Has.inj OrthOp.extend) ((extendRelOf dec ok Ext).spec ExtendOperands))
     (hokU : ok m (j * b) b) (hokV : ok n ((j + 1) * b) b) {τ : Tape K} {μ : Mem K}
     {U V R S W : ℕ × ℕ} {us vs : List K} (hbuf : [U.1, V.1, R.1, S.1, W.1].Nodup)
@@ -474,7 +494,7 @@ theorem step_writes_of {dec : K → ℝ} {m n b j : ℕ} {Ext : ExtendPred ℝ}
     (hRr : R.2 + coefOffsetR b j + (j * b + b) * b ≤ μ.store.len R.1)
     (hSr : S.2 + coefOffsetS b j + ((j + 1) * b + b) * b ≤ μ.store.len S.1)
     (hWm : W.2 + b * m ≤ μ.store.len W.1) (hWn : W.2 + b * n ≤ μ.store.len W.1) :
-    Writes .total I τ step (Env.frame [m, n, b, j] [U, V, R, S, W])
+    Writes .total I τ (stepWith f g) (Env.frame [m, n, b, j] [U, V, R, S, W])
       (stepFp m n b j U V R S W)
       (fun μ' => μ'.pos = μ.pos ∧
         ProductExtAt dec Ext Mv μ'.store (j * b) (V.1, V.2 + j * b * n) U
@@ -493,7 +513,7 @@ theorem step_writes_of {dec : K → ℝ} {m n b j : ℕ} {Ext : ExtendPred ℝ}
   have hl₁ : μ.Live [(V.1, V.2 + j * b * n), W] := by
     simp only [Mem.live_cons, Mem.live_nil, and_true]
     exact ⟨hVL, hWL⟩
-  unfold step
+  unfold stepWith
   refine Writes.seq_le ((hMv τ μ (V.1, V.2 + j * b * n) W _ hVW hl₁ hxs hWm).in_frame rfl rfl hl₁)
     (le_sup_of_le_right (Fp.inBlock_le_inBuf _ _ _)) fun μ₁ hfr₁ ⟨hp₁, ys, hys, hrel⟩ => ?_
   have hlen₁ := hfr₁.len_eq
@@ -530,6 +550,34 @@ theorem step_writes_of {dec : K → ℝ} {m n b j : ℕ} {Ext : ExtendPred ℝ}
   rintro μ₄ hfr₄ ⟨hp₄, hR⟩
   refine ⟨by rw [hp₄, hp₃, hp₂, hp₁], hL.keep (hfr₃.trans' hfr₄) ?_ ?_ ?_, hR⟩ <;>
     intro i hi hF <;> simp only [fpNF] at hF <;> omega
+
+omit [Has SampleOp Op] in
+/-- Specialization to the original loop over individual columns. -/
+theorem step_writes_of {dec : K → ℝ} {m n b j : ℕ} {Ext : ExtendPred ℝ}
+    {ok : ℕ → ℕ → ℕ → Prop} {Mv : Matrix (Fin n) (Fin b) ℝ → Matrix (Fin m) (Fin b) ℝ → Prop}
+    {Rmv : Matrix (Fin m) (Fin b) ℝ → Matrix (Fin n) (Fin b) ℝ → Prop} {I : Interp Op Tst K}
+    (hMv : AppliesColumns dec I (Has.inj OperatorPairOp.matvec) m n b Mv)
+    (hRmv : AppliesColumns dec I (Has.inj OperatorPairOp.rmatvec) n m b Rmv)
+    (hO : I.Satisfies .total (Has.inj OrthOp.extend) ((extendRelOf dec ok Ext).spec ExtendOperands))
+    (hokU : ok m (j * b) b) (hokV : ok n ((j + 1) * b) b) {τ : Tape K} {μ : Mem K}
+    {U V R S W : ℕ × ℕ} {us vs : List K} (hbuf : [U.1, V.1, R.1, S.1, W.1].Nodup)
+    (hl : μ.Live [U, V, R, S, W]) (hu : μ.store.readBlock U.1 U.2 (j * b * m) = some us)
+    (hv : μ.store.readBlock V.1 V.2 ((j + 1) * b * n) = some vs)
+    (hUr : U.2 + j * b * m + b * m ≤ μ.store.len U.1)
+    (hVr : V.2 + (j + 1) * b * n + b * n ≤ μ.store.len V.1)
+    (hRr : R.2 + coefOffsetR b j + (j * b + b) * b ≤ μ.store.len R.1)
+    (hSr : S.2 + coefOffsetS b j + ((j + 1) * b + b) * b ≤ μ.store.len S.1)
+    (hWm : W.2 + b * m ≤ μ.store.len W.1) (hWn : W.2 + b * n ≤ μ.store.len W.1) :
+    Writes .total I τ step (Env.frame [m, n, b, j] [U, V, R, S, W])
+      (stepFp m n b j U V R S W)
+      (fun μ' => μ'.pos = μ.pos ∧
+        ProductExtAt dec Ext Mv μ'.store (j * b) (V.1, V.2 + j * b * n) U
+          (R.1, R.2 + coefOffsetR b j) ∧
+        ProductExtAt dec Ext Rmv μ'.store ((j + 1) * b) (U.1, U.2 + j * b * m) V
+          (S.1, S.2 + coefOffsetS b j)) μ :=
+  stepWith_writes (f := applyColumns (Has.inj OperatorPairOp.matvec))
+    (g := applyColumns (Has.inj OperatorPairOp.rmatvec)) hMv hRmv hO
+    hokU hokV hbuf hl hu hv hUr hVr hRr hSr hWm hWn
 
 /-- **The stored blocks after `j` block steps**: the first `j` blocks of `U`, the first `j + 1`
 blocks of `V` and the first `j` block columns of the packed coefficients are readable; block
@@ -658,17 +706,19 @@ theorem StoredPrefix.exists_storedOut {dec : K → ℝ} {Ext : ExtendPred ℝ} {
       (Idx.mul_add_le_mul hi b)
 
 omit [Has SampleOp Op] in
+omit [Has OperatorPairOp Op] in
 /-- The loop of block steps, for any contracts. From the stored start block, on five
 distinct output buffers with room for the output lengths and a scratch buffer above them with
 room for a block of either side, the `q` framed block steps write only cells of a footprint
 that contains the cells of every step, do not move the tape, and leave the stored prefix of
 `q` steps. The loop is given by its evaluated bound, dimensions and operands.
 A fragment of `NLAlib.Krylov.GolubKahan.Band.solveRoutine`. -/
-theorem steps_writes {dec : K → ℝ} {m n b q : ℕ} {Ext : ExtendPred ℝ}
+theorem stepsWith_writes {f g : Stmt Op Tst}
+    {dec : K → ℝ} {m n b q : ℕ} {Ext : ExtendPred ℝ}
     {ok : ℕ → ℕ → ℕ → Prop} {Mv : Matrix (Fin n) (Fin b) ℝ → Matrix (Fin m) (Fin b) ℝ → Prop}
     {Rmv : Matrix (Fin m) (Fin b) ℝ → Matrix (Fin n) (Fin b) ℝ → Prop} {I : Interp Op Tst K}
-    (hMv : AppliesColumns dec I (Has.inj OperatorPairOp.matvec) m n b Mv)
-    (hRmv : AppliesColumns dec I (Has.inj OperatorPairOp.rmatvec) n m b Rmv)
+    (hMv : AppliesBlock dec I f m n b Mv)
+    (hRmv : AppliesBlock dec I g n m b Rmv)
     (hO : I.Satisfies .total (Has.inj OrthOp.extend) ((extendRelOf dec ok Ext).spec ExtendOperands))
     (hokU : ∀ j < q, ok m (j * b) b) (hokV : ∀ j < q, ok n ((j + 1) * b) b) {τ : Tape K}
     {ρ : Env} {N : IExp} {ds : List IExp} {args : List Operand} {μ : Mem K}
@@ -681,7 +731,7 @@ theorem steps_writes {dec : K → ℝ} {m n b q : ℕ} {Ext : ExtendPred ℝ}
     (hWm : W.2 + b * m ≤ μ.store.len W.1) (hWn : W.2 + b * n ≤ μ.store.len W.1)
     (h0 : StoredPrefix dec Ext Mv Rmv Ω U V G R S 0 μ.store)
     (hF : ∀ j < q, stepFp m n b j U V R S W ≤ F) :
-    Writes .total I τ (.loop N (.frame ds args step)) ρ F
+    Writes .total I τ (.loop N (.frame ds args (stepWith f g))) ρ F
       (fun μ' => μ'.pos = μ.pos ∧ StoredPrefix dec Ext Mv Rmv Ω U V G R S q μ'.store) μ := by
   have hbuf' : [U.1, V.1, R.1, S.1, W.1].Nodup := by
     have hb := hbuf
@@ -704,9 +754,34 @@ theorem steps_writes {dec : K → ℝ} {m n b q : ℕ} {Ext : ExtendPred ℝ}
   have h6 := coefOffsetS_succ b j
   have hlen := hfr.len_eq
   have hl' := hl.congr hfr.length_eq
-  refine ((step_writes_of hMv hRmv hO (hokU j hj) (hokV j hj) hbuf' hl' hus hvs
+  refine ((stepWith_writes hMv hRmv hO (hokU j hj) (hokV j hj) hbuf' hl' hus hvs
     (by rw [hlen]; omega) (by rw [hlen]; omega) (by rw [hlen]; omega) (by rw [hlen]; omega)
     (by rw [hlen]; exact hWm) (by rw [hlen]; exact hWn)).in_frame (hd j) (ha j) hl').mono
     (hF j hj) fun μ'' hfr' ⟨hp', hL, hR⟩ => ⟨hp'.trans hp, hpre.succ hbuf hlt hfr' hL hR⟩
+
+omit [Has SampleOp Op] in
+/-- Specialization to the original loop over individual columns. -/
+theorem steps_writes {dec : K → ℝ} {m n b q : ℕ} {Ext : ExtendPred ℝ}
+    {ok : ℕ → ℕ → ℕ → Prop} {Mv : Matrix (Fin n) (Fin b) ℝ → Matrix (Fin m) (Fin b) ℝ → Prop}
+    {Rmv : Matrix (Fin m) (Fin b) ℝ → Matrix (Fin n) (Fin b) ℝ → Prop} {I : Interp Op Tst K}
+    (hMv : AppliesColumns dec I (Has.inj OperatorPairOp.matvec) m n b Mv)
+    (hRmv : AppliesColumns dec I (Has.inj OperatorPairOp.rmatvec) n m b Rmv)
+    (hO : I.Satisfies .total (Has.inj OrthOp.extend) ((extendRelOf dec ok Ext).spec ExtendOperands))
+    (hokU : ∀ j < q, ok m (j * b) b) (hokV : ∀ j < q, ok n ((j + 1) * b) b) {τ : Tape K}
+    {ρ : Env} {N : IExp} {ds : List IExp} {args : List Operand} {μ : Mem K}
+    {U V G R S W : ℕ × ℕ} {Ω : Matrix (Fin n) (Fin b) ℝ} {F : Fp}
+    (hN : N.eval ρ.idx = some q)
+    (hd : ∀ j, IExp.evalList (ρ.pushIdx j).idx ds = some [m, n, b, j])
+    (ha : ∀ j, Operand.evalList (ρ.pushIdx j) args = some [U, V, R, S, W])
+    (hbuf : [U.1, V.1, G.1, R.1, S.1].Nodup) (hlt : ∀ z ∈ [U, V, G, R, S], z.1 < W.1)
+    (hl : μ.Live [U, V, R, S, W]) (hz : μ.Room [U, V, G, R, S] (outLens m n b q))
+    (hWm : W.2 + b * m ≤ μ.store.len W.1) (hWn : W.2 + b * n ≤ μ.store.len W.1)
+    (h0 : StoredPrefix dec Ext Mv Rmv Ω U V G R S 0 μ.store)
+    (hF : ∀ j < q, stepFp m n b j U V R S W ≤ F) :
+    Writes .total I τ (.loop N (.frame ds args step)) ρ F
+      (fun μ' => μ'.pos = μ.pos ∧ StoredPrefix dec Ext Mv Rmv Ω U V G R S q μ'.store) μ :=
+  stepsWith_writes (f := applyColumns (Has.inj OperatorPairOp.matvec))
+    (g := applyColumns (Has.inj OperatorPairOp.rmatvec)) hMv hRmv hO
+    hokU hokV hN hd ha hbuf hlt hl hz hWm hWn h0 hF
 
 end NLAlib.Krylov.GolubKahan.Band

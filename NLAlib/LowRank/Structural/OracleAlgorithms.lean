@@ -7,14 +7,15 @@ module
 
 public import NLAlib.LowRank.Structural.BatchedSketch
 public import NLAlib.LowRank.Structural.BlockKrylovSum
-public import NLAlib.Matrix.Factorizations.DenseSpectralOracle
-public import NLAlib.Ops.CallSupport
+public import NLAlib.Matrix.Factorizations.SpectralRoutines
 
 /-!
 # Low-rank programs with batched access and local spectral reconstruction
 
 All matrices are column major. The caller supplies the starts. The returned
-buffer is a dense approximation. A separate local routine performs optional
+buffer here is a dense approximation.
+See the `OracleFactors` module for packed outputs.
+A separate local routine performs optional
 rank truncation using the same thin SVD kernel. All arithmetic is exact.
 
 ## Main results
@@ -36,55 +37,28 @@ open scoped Matrix
 
 local notation "ProgramR" => Routine DenseSpectralOracleOp CmpTst
 
-/-- Transpose a real matrix into a separate buffer. -/
-def transpose : ProgramR :=
-  routine% [m, n] (X : m * n) → (Y : n * m) {
-    for j < n {
-      for i < m {
-        call (Has.inj ScalarOp.copy) [] (X[j * m + i]) → (Y[i * n + j])
-      }
-    }
-  }
+export NLAlib.SpectralKernels (local_zero)
 
-/-- Thin SVD pseudoinverse. The expression `m - (m - n)` gives the thin dimension.
-Singular vectors with zero singular value contribute the zero column. -/
-def pseudoinverse : ProgramR :=
-  routine% [m, n] (X : m * n) → (Y : n * m) {
-    let U ← alloc (m * (m - (m - n)));
-    let S ← alloc (m - (m - n));
-    let V ← alloc (n * (m - (m - n)));
-    let T ← alloc (m * (m - (m - n)));
-    let W ← alloc (n * (m - (m - n)));
-    call (Has.inj SpectralOp.svd) [m, n] (X) → (U, S, V);
-    for j < m - (m - n) {
-      if CmpTst.isZero [] (S[j]) {
-        for i < n { call (Has.inj (ScalarOp.lit 0)) [] () → (W[j * n + i]) }
-      } else {
-        for i < n { call (Has.inj ScalarOp.div) [] (V[j * n + i], S[j]) → (W[j * n + i]) }
-      }
-    };
-    run transpose [m, m - (m - n)] (U, T);
-    call (Has.inj ProductOp.mul) [n, m - (m - n), m] (W, T) → (Y)
-  }
+-- Keep the public low-rank declaration names available to the Explorer and downstream imports.
+/-- Local transpose used in the low-rank reconstruction. -/
+abbrev transpose : ProgramR := SpectralKernels.transpose
 
-/-- Local rank truncation. Retain the first `min k (min m n)` terms of the thin SVD. -/
-def truncate : ProgramR :=
-  routine% [m, n, k] (X : m * n) → (Y : m * n) {
-    let U ← alloc (m * (m - (m - n)));
-    let S ← alloc (m - (m - n));
-    let V ← alloc (n * (m - (m - n)));
-    let T ← alloc (n * (k - (k - (m - (m - n)))));
-    let W ← alloc (m * (k - (k - (m - (m - n)))));
-    call (Has.inj SpectralOp.svd) [m, n] (X) → (U, S, V);
-    for j < k - (k - (m - (m - n))) {
-      for i < m { call (Has.inj ScalarOp.mul) [] (U[j * m + i], S[j]) → (W[j * m + i]) }
-    };
-    run transpose [n, k - (k - (m - (m - n)))] (V, T);
-    call (Has.inj ProductOp.mul) [m, k - (k - (m - (m - n))), n] (W, T) → (Y)
-  }
+/-- Local pseudoinverse of the cross sketch. -/
+abbrev pseudoinverse : ProgramR := SpectralKernels.pseudoinverse
 
-/-- Given forward sketch Y, left probes P and adjoint sketch Z, form
-$Y(P^{\mathsf{T}} Y)^+Z^{\mathsf{T}}$. Read-only inputs may coincide. -/
+/-- Local rank truncation by a thin SVD. -/
+abbrev truncate : ProgramR := SpectralKernels.truncate
+
+/-- Identify the local inverse obtained from the singular factors. -/
+alias mul_conjTranspose_svdU_eq_pinv := SpectralKernels.mul_conjTranspose_svdU_eq_pinv
+
+/-- Identify the local truncation obtained from the leading singular factors. -/
+alias mul_conjTranspose_svdV_eq_truncatedSVD :=
+  SpectralKernels.mul_conjTranspose_svdV_eq_truncatedSVD
+
+/-- Form the dense product
+$\mathbf{Y}(\mathbf{P}^{\mathsf{T}}\mathbf{Y})^+\mathbf{Z}^{\mathsf{T}}$.
+Read-only inputs may coincide. -/
 def reconstruct : ProgramR :=
   routine% [m, n, l, p] (Y : m * l, P : m * p, Z : n * p) → (B : m * n) {
     let T ← alloc (m * p);
@@ -193,21 +167,6 @@ def nystromSI : ProgramR :=
     run nystrom [n, l] (G, B)
   }
 
-private theorem local_zero (s : Stmt DenseSpectralOracleOp CmpTst)
-    (h : s.allOps Sum.isLeft = true) (idx : List ℕ) :
-    Count.oracleCost (stmtCost s idx) = 0 := by
-  have hs := Stmt.allOps_callsSatisfy Sum.isLeft (fun o _ => o.isLeft = true)
-    (fun _ ho _ => ho) s h idx
-  unfold Count.oracleCost Count.lift
-  rw [Finsupp.liftAddHom_apply]
-  unfold Finsupp.sum
-  refine Finset.sum_eq_zero fun k hk => ?_
-  rcases k with ⟨(o | t), d⟩
-  · cases o with
-    | inl a => simp [Has.proj]
-    | inr a => exact absurd (hs _ _ (Finsupp.mem_support_iff.mp hk)) (by simp)
-  · simp
-
 /-- No additional passes or products are needed for local reconstruction. -/
 @[simp] theorem reconstruct_oracleCost (idx : List ℕ) :
     Count.oracleCost (stmtCost reconstruct.body idx) = 0 :=
@@ -290,38 +249,6 @@ theorem nystromSI_oracleCost (n l q : ℕ) :
 /-! ### Algebra of the local kernels -/
 
 variable {M N L P : Type*} [Fintype M] [Fintype N] [Fintype L] [Fintype P]
-
-/-- The guarded divisions in `pseudoinverse` scale the columns of the right frame.
-The identity also holds for a singular or rectangular input. -/
-theorem mul_conjTranspose_svdU_eq_pinv (G : Matrix P L ℝ) :
-    (Matrix.of fun i (j : Fin (min (Fintype.card P) (Fintype.card L))) =>
-      if singularValues G j = 0 then 0 else
-      svdV G i j / singularValues G j) * (svdU G)ᴴ = pinv G := by
-  rw [(isSVD_svdU_svdV G).pinv_eq]
-  congr 1
-  ext i j
-  rw [Matrix.of_apply, Matrix.mul_diagonal]
-  split_ifs with h
-  · simp [h]
-  · simp [div_eq_mul_inv]
-
-/-- The prefix product in `truncate` agrees with the library's rank truncation
-for any requested rank, including zero and ranks above the thin dimension. -/
-theorem mul_conjTranspose_svdV_eq_truncatedSVD (B : Matrix M N ℝ) (k : ℕ) :
-    let t := min (Fintype.card M) (Fintype.card N)
-    let f := Fin.castLE (min_le_right k t)
-    (Matrix.of fun i j => svdU B i (f j) * singularValues B (f j)) *
-      ((svdV B).submatrix id f)ᴴ = truncatedSVD B k := by
-  intro t f
-  ext i j
-  rw [truncatedSVD_def, Matrix.mul_apply, Matrix.mul_apply]
-  refine Fintype.sum_of_injective f (Fin.castLE_injective _) _ _ ?_ ?_
-  · intro a ha
-    have hk : ¬a.val < k := fun h => ha ⟨⟨a.val, lt_min h a.isLt⟩, rfl⟩
-    simp [Matrix.mul_diagonal, hk]
-  · intro a
-    have hk : (f a).val < k := lt_of_lt_of_le a.isLt (min_le_left _ _)
-    simp [Matrix.mul_diagonal, hk]
 
 /-- Three local matrix products and the pseudoinverse of the cross sketch. -/
 noncomputable def reconstruction (Y : Matrix M L ℝ) (P₀ : Matrix M P ℝ) (Z : Matrix N P ℝ) :=

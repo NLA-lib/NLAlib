@@ -11,6 +11,7 @@ public import NLAlib.Ops.Profiles.AdaptiveCallSupport
 public import NLAlib.Ops.Profiles.NearestMachine
 public import NLAlib.Ops.Profiles.RealKernels
 public import NLAlib.Ops.Profiles.BatchedOracle
+public import NLAlib.Ops.Profiles.IndexedOracle
 public import NLAlib.Ops.Profiles.DecodedScalarInteger
 public import NLAlib.Ops.TypedValueMap
 public import NLAlib.Ops.Profiles.DenseInteger
@@ -114,6 +115,7 @@ public import NLAlib.Ops.Cert
 public import NLAlib.Ops.Contract
 public import NLAlib.Ops.Counted
 public import NLAlib.Ops.Dependence
+public import NLAlib.Ops.Examples.Batched
 public import NLAlib.Ops.Examples.Bilinear
 public import NLAlib.Ops.Examples.Certification
 public import NLAlib.Ops.Examples.Resources

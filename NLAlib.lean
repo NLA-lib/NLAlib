@@ -551,6 +551,7 @@ public import NLAlib.Estimation.Trace.HutchPlusPlus.Combine
 public import NLAlib.Estimation.Trace.HutchPlusPlus.Evaluate
 public import NLAlib.Estimation.Trace.HutchPlusPlus.Finish
 public import NLAlib.Estimation.Trace.HutchPlusPlus.Math
+public import NLAlib.Estimation.Trace.HutchPlusPlus.Oracle
 public import NLAlib.Estimation.Trace.HutchPlusPlus.Prepare
 public import NLAlib.Estimation.Trace.HutchPlusPlus.Probability
 public import NLAlib.Estimation.Trace.HutchPlusPlus.Project
@@ -696,6 +697,9 @@ public import NLAlib.ForMathlib.Topology.MetricSpace.Lipschitz
 public import NLAlib.ForMathlib.Topology.MetricSpace.PathSubdivision
 public import NLAlib.ForMathlib.Topology.Order.IntermediateValue
 public import NLAlib.ForMathlib.Topology.UniformSpace.UniformApproximation
+public import NLAlib.Krylov.Arnoldi.GMRES
+public import NLAlib.Krylov.Arnoldi.Oracle
+public import NLAlib.Krylov.Arnoldi.Resources
 public import NLAlib.Krylov.Basic.BlockSpace
 public import NLAlib.Krylov.Basic.Compression
 public import NLAlib.Krylov.Basic.FullGrade
@@ -859,6 +863,7 @@ public import NLAlib.Krylov.Functions.QuadratureBounds
 public import NLAlib.Krylov.GolubKahan.Band.Alg
 public import NLAlib.Krylov.GolubKahan.Band.Certification
 public import NLAlib.Krylov.GolubKahan.Band.Linked
+public import NLAlib.Krylov.GolubKahan.Band.Oracle
 public import NLAlib.Krylov.GolubKahan.Band.Run
 public import NLAlib.Krylov.GolubKahan.Band.Solve
 public import NLAlib.Krylov.GolubKahan.Band.StoredExtension
@@ -973,6 +978,8 @@ public import NLAlib.Krylov.LinearSystems.PCG
 public import NLAlib.Krylov.LinearSystems.PCGRecurrence
 public import NLAlib.Krylov.LinearSystems.Richardson
 public import NLAlib.Krylov.LinearSystems.WorstCase
+public import NLAlib.Krylov.Oracle
+public import NLAlib.Krylov.Oracle.PCG
 public import NLAlib.Krylov.Orthogonalization.CGS2.Extend
 public import NLAlib.Krylov.Orthogonalization.CGS2.ExtendColumn
 public import NLAlib.Krylov.Orthogonalization.CGS2.ExtendDecode
@@ -1046,9 +1053,14 @@ public import NLAlib.LowRank.Structural.EarlyTruncation
 public import NLAlib.LowRank.Structural.Filter
 public import NLAlib.LowRank.Structural.FilteredResidual
 public import NLAlib.LowRank.Structural.OracleAlgorithms
+public import NLAlib.LowRank.Structural.OracleCompression
+public import NLAlib.LowRank.Structural.OracleEarly
 public import NLAlib.LowRank.Structural.OracleExecution
+public import NLAlib.LowRank.Structural.OracleFactors
 public import NLAlib.LowRank.Structural.OracleKernels
 public import NLAlib.LowRank.Structural.OracleKrylov
+public import NLAlib.LowRank.Structural.OracleLate
+public import NLAlib.LowRank.Structural.OracleResources
 public import NLAlib.LowRank.Structural.OracleTruncation
 public import NLAlib.LowRank.Structural.RangeFinder
 public import NLAlib.LowRank.Structural.RitzValues
@@ -1321,6 +1333,9 @@ public import NLAlib.Matrix.Factorizations.RealKernels
 public import NLAlib.Matrix.Factorizations.RookPivoting
 public import NLAlib.Matrix.Factorizations.RookPivotingProgress
 public import NLAlib.Matrix.Factorizations.SketchedLowRank
+public import NLAlib.Matrix.Factorizations.SpectralExecution
+public import NLAlib.Matrix.Factorizations.SpectralResources
+public import NLAlib.Matrix.Factorizations.SpectralRoutines
 public import NLAlib.Matrix.Factorizations.Triangular
 public import NLAlib.Matrix.Factorizations.TriangularSolve.Alias
 public import NLAlib.Matrix.Factorizations.TriangularSolve.Cholesky
@@ -1780,6 +1795,7 @@ public import NLAlib.Ops.Counted
 public import NLAlib.Ops.CountedLoop
 public import NLAlib.Ops.Dependence
 public import NLAlib.Ops.Examples.Backward
+public import NLAlib.Ops.Examples.Batched
 public import NLAlib.Ops.Examples.Bilinear
 public import NLAlib.Ops.Examples.Bits
 public import NLAlib.Ops.Examples.Built
@@ -1834,6 +1850,7 @@ public import NLAlib.Ops.IndexDegrees
 public import NLAlib.Ops.IntegerMemory
 public import NLAlib.Ops.Law
 public import NLAlib.Ops.Link
+public import NLAlib.Ops.LinkCount
 public import NLAlib.Ops.LinkWorkspace
 public import NLAlib.Ops.Logic
 public import NLAlib.Ops.Logic.AllocatedRun
@@ -1929,6 +1946,7 @@ public import NLAlib.Ops.Profiles.ExactBlas
 public import NLAlib.Ops.Profiles.ExactLinear
 public import NLAlib.Ops.Profiles.ExactLinearScalar
 public import NLAlib.Ops.Profiles.ExactScalarLinear
+public import NLAlib.Ops.Profiles.IndexedOracle
 public import NLAlib.Ops.Profiles.NearestMachine
 public import NLAlib.Ops.Profiles.RCLikeScalar
 public import NLAlib.Ops.Profiles.RCLikeScalarTrees
@@ -1943,6 +1961,7 @@ public import NLAlib.Ops.Profiles.ScalarIndex
 public import NLAlib.Ops.Profiles.ScalarInteger
 public import NLAlib.Ops.Profiles.ScalarOnly
 public import NLAlib.Ops.Profiles.SignedIndex
+public import NLAlib.Ops.Profiles.SingletonOracle
 public import NLAlib.Ops.Profiles.Standard
 public import NLAlib.Ops.Profiles.StandardAccuracy
 public import NLAlib.Ops.Profiles.StandardOracles

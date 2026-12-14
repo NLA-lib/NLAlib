@@ -32,19 +32,21 @@ variable {𝕜 Op Tst : Type} [RCLike 𝕜] [Has StoredOperatorOp Op] [Has Sampl
 /-- Zero supplies the raw word padding convention in this module. -/
 local instance instInhabitedSketch : Inhabited 𝕜 := ⟨0⟩
 
+omit [Has StoredOperatorOp Op] in
 /-- Draw and apply a sketch, retaining its exact tape window and removing its scratch.
 The statement includes zero dimensions and does not assume sample independence.
 A fragment of `NLAlib.HutchPlusPlus.estimateRoutine`: run only inside its tree, on its
 operands and the buffers it allocates. -/
-theorem sketch_writes {dataLength : ℕ → ℕ → ℕ}
+theorem sketchWith_writes {dataLength : ℕ → ℕ → ℕ}
     {matrix : (m n : ℕ) → List 𝕜 → Matrix (Fin m) (Fin n) 𝕜}
-    (hI : StoredOperator.IsExact dataLength matrix I) (hSample : IsSample I) (stream : ℕ)
-    {n k : ℕ} {data b : ℕ × ℕ} (as : List 𝕜) (hl : m.Live [data, b])
+    {n : ℕ} {product : Stmt Op Tst} (hI : Applies I dataLength matrix n product)
+    (hSample : IsSample I) (stream : ℕ)
+    {k : ℕ} {data b : ℕ × ℕ} (as : List 𝕜) (hl : m.Live [data, b])
     (hA : m.store.readBlock data.1 data.2 (dataLength n n) = some as)
     (hBA : Fp.Disj (Store.inBlock b.1 b.2 (k * n))
       (Store.inBlock data.1 data.2 (dataLength n n)))
     (hb : b.2 + k * n ≤ m.store.len b.1) :
-    Writes .total I τ (sketch stream) (Env.frame [n, k] [data, b])
+    Writes .total I τ (sketchWith product stream) (Env.frame [n, k] [data, b])
       (Store.inBlock b.1 b.2 (k * n))
       (fun m' => m'.pos = m.pos + n * k ∧ m'.store.readBlock b.1 b.2 (k * n) =
         some ((EntryCodec.scalar 𝕜).packFinMatrix (matrix n n as *
@@ -81,11 +83,28 @@ theorem sketch_writes {dataLength : ℕ → ℕ → ℕ}
     simp only [Mem.live_cons, Mem.live_nil]
     rw [hfr.length_eq]
     exact ⟨by omega, by omega, by omega, trivial⟩
-  refine ((applyColumns_writes hI as S hLive₁ hA₁ hSPack
+  refine ((hI as S hLive₁ hA₁ hSPack
     (Fp.disj_inBlock_of_ne (Nat.ne_of_lt hbuf)) hBA
     (by rw [hfr.len_eq]; simpa only [(hBelow b.1 hbuf).1] using hb)).in_frame
       rfl rfl hLive₁).mono (by fp_sub) ?_
   intro m₂ _ ⟨hp₂, hB⟩
   exact ⟨hp₂.trans hp, hB⟩
+
+/-- The original column-wise implementation with stored operator data. -/
+theorem sketch_writes {dataLength : ℕ → ℕ → ℕ}
+    {matrix : (m n : ℕ) → List 𝕜 → Matrix (Fin m) (Fin n) 𝕜}
+    (hI : StoredOperator.IsExact dataLength matrix I) (hSample : IsSample I) (stream : ℕ)
+    {n k : ℕ} {data b : ℕ × ℕ} (as : List 𝕜) (hl : m.Live [data, b])
+    (hA : m.store.readBlock data.1 data.2 (dataLength n n) = some as)
+    (hBA : Fp.Disj (Store.inBlock b.1 b.2 (k * n))
+      (Store.inBlock data.1 data.2 (dataLength n n)))
+    (hb : b.2 + k * n ≤ m.store.len b.1) :
+    Writes .total I τ (sketch stream) (Env.frame [n, k] [data, b])
+      (Store.inBlock b.1 b.2 (k * n))
+      (fun m' => m'.pos = m.pos + n * k ∧ m'.store.readBlock b.1 b.2 (k * n) =
+        some ((EntryCodec.scalar 𝕜).packFinMatrix (matrix n n as *
+          (EntryCodec.scalar 𝕜).matrix n k (τ.window stream m.pos (n * k))))) m :=
+  sketchWith_writes
+    (applies_columns hI _) hSample stream as hl hA hBA hb
 
 end NLAlib.HutchPlusPlus

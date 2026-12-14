@@ -63,21 +63,24 @@ variable [Has ScalarOp Op] [Has Blas1Op Op] [Has CmpTst Tst]
   [Has StoredOperatorOp Op] [Has SampleOp Op]
   {I : Interp Op Tst 𝕜} {τ : Tape 𝕜} {m : Mem 𝕜}
 
+omit [Has StoredOperatorOp Op] in
 /-- The preparation returns the rank-revealing basis and actual untouched probes.
 Every temporary allocation is cleaned up and both sample windows are identified exactly.
 A fragment of `NLAlib.HutchPlusPlus.estimateRoutine`: run only inside its tree, on its
 operands and the buffers it allocates. -/
-theorem prepare_writes (hS : IsScalar (RCLikeBlas.machine : Machine 𝕜) I)
+theorem prepareWith_writes
+    (hS : IsScalar (RCLikeBlas.machine : Machine 𝕜) I)
     (hB : RCLikeBlas.IsExact I) (hC : IsCmp RCLike.re I)
     {dataLength : ℕ → ℕ → ℕ}
     {matrix : (m n : ℕ) → List 𝕜 → Matrix (Fin m) (Fin n) 𝕜}
-    (hI : StoredOperator.IsExact dataLength matrix I) (hSample : IsSample I) (stream : ℕ)
-    {n k ell : ℕ} {data b : ℕ × ℕ} (as : List 𝕜) (hl : m.Live [data, b])
+    {n : ℕ} {product : Stmt Op Tst} (hI : Applies I dataLength matrix n product)
+    (hSample : IsSample I) (stream : ℕ)
+    {k ell : ℕ} {data b : ℕ × ℕ} (as : List 𝕜) (hl : m.Live [data, b])
     (hA : m.store.readBlock data.1 data.2 (dataLength n n) = some as)
     (hBA : Fp.Disj (Store.inBlock b.1 b.2 ((k + ell) * n))
       (Store.inBlock data.1 data.2 (dataLength n n)))
     (hb : b.2 + (k + ell) * n ≤ m.store.len b.1) :
-    Writes .total I τ (prepare stream) (Env.frame [n, k, ell] [data, b])
+    Writes .total I τ (prepareWith product stream) (Env.frame [n, k, ell] [data, b])
       (Store.inBlock b.1 b.2 ((k + ell) * n))
       (fun m' => m'.pos = m.pos + n * (k + ell) ∧
         m'.store.readBlock b.1 b.2 ((k + ell) * n) =
@@ -95,8 +98,8 @@ theorem prepare_writes (hS : IsScalar (RCLikeBlas.machine : Machine 𝕜) I)
   have hdis : Fp.Disj (Store.inBlock b.1 b.2 (k * n))
       (Store.inBlock b.1 (b.2 + n * k) (n * ell)) :=
     Fp.disj_inBlock_of_le (by rw [Nat.mul_comm n k])
-  unfold prepare
-  refine Writes.seq_le ((sketch_writes hI hSample stream as hl hA
+  unfold prepareWith
+  refine Writes.seq_le ((sketchWith_writes hI hSample stream as hl hA
     (hBA.mono hsub le_rfl) (by rw [Nat.add_mul] at hb; omega)).in_frame rfl rfl hl) hsub ?_
   intro m₁ hfr₁ ⟨hp₁, hImage⟩
   have hlG : m₁.Live [(b.1, b.2 + n * k)] := by
@@ -147,5 +150,28 @@ theorem prepare_writes (hS : IsScalar (RCLikeBlas.machine : Machine 𝕜) I)
   apply read_basisProbes _ _ hQ
   exact hfr₃.keep (Store.readsOnly_readBlock _ _ _ _) (by
     simpa [Fp.blocks, Nat.mul_comm n ell] using hdis) hG
+
+/-- The original column-wise implementation with stored operator data. -/
+theorem prepare_writes (hS : IsScalar (RCLikeBlas.machine : Machine 𝕜) I)
+    (hB : RCLikeBlas.IsExact I) (hC : IsCmp RCLike.re I)
+    {dataLength : ℕ → ℕ → ℕ}
+    {matrix : (m n : ℕ) → List 𝕜 → Matrix (Fin m) (Fin n) 𝕜}
+    (hI : StoredOperator.IsExact dataLength matrix I) (hSample : IsSample I) (stream : ℕ)
+    {n k ell : ℕ} {data b : ℕ × ℕ} (as : List 𝕜) (hl : m.Live [data, b])
+    (hA : m.store.readBlock data.1 data.2 (dataLength n n) = some as)
+    (hBA : Fp.Disj (Store.inBlock b.1 b.2 ((k + ell) * n))
+      (Store.inBlock data.1 data.2 (dataLength n n)))
+    (hb : b.2 + (k + ell) * n ≤ m.store.len b.1) :
+    Writes .total I τ (prepare stream) (Env.frame [n, k, ell] [data, b])
+      (Store.inBlock b.1 b.2 ((k + ell) * n))
+      (fun m' => m'.pos = m.pos + n * (k + ell) ∧
+        m'.store.readBlock b.1 b.2 ((k + ell) * n) =
+          some ((EntryCodec.scalar 𝕜).packFinMatrix (basisProbes
+            (gramSchmidtQ (matrix n n as * (EntryCodec.scalar 𝕜).matrix n k
+              (τ.window stream m.pos (n * k))))
+            ((EntryCodec.scalar 𝕜).matrix n ell (τ.window stream (m.pos + n * k) (n * ell))))))
+      m :=
+  prepareWith_writes
+    hS hB hC (applies_columns hI _) hSample stream as hl hA hBA hb
 
 end NLAlib.HutchPlusPlus

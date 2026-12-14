@@ -35,11 +35,12 @@ variable {𝕜 Op Tst : Type} [RCLike 𝕜] [Has ScalarOp Op] [Has Blas1Op Op]
 /-- Zero supplies defaults for the ordinary scalar matrix codec. -/
 local instance instInhabitedFinish : Inhabited 𝕜 := ⟨0⟩
 
+omit [Has StoredOperatorOp Op] in
 private theorem evaluation_writes_workspace
     (hS : IsScalar (RCLikeBlas.machine : Machine 𝕜) I) (hB : RCLikeBlas.IsExact I)
     (hLit : IsDimensionCast (RCLikeBlas.machine : Machine 𝕜) I)
-    (hI : StoredOperator.IsExact dataLength matrix I)
-    {n k ell : ℕ} {data b out : ℕ × ℕ} {t : ℕ} {m : Mem 𝕜} (as : List 𝕜)
+    {n : ℕ} {product : Stmt Op Tst} (hI : Applies I dataLength matrix n product)
+    {k ell : ℕ} {data b out : ℕ × ℕ} {t : ℕ} {m : Mem 𝕜} (as : List 𝕜)
     (S : Matrix (Fin n) (Fin k) 𝕜) (G : Matrix (Fin n) (Fin ell) 𝕜)
     (hl : m.Live [data, b, (t, 0), out])
     (hAP : Fp.Apart [data, b, (t, 0), out] [dataLength n n, (k + ell) * n, 2, 1])
@@ -52,7 +53,7 @@ private theorem evaluation_writes_workspace
       (.alloc (.var 0 * (.var 1 + .var 2))
         (.frame [.var 0, .var 1, .var 2]
           [⟨0, .var 3⟩, ⟨1, .var 4⟩, ⟨3, .const 0⟩, ⟨4, .const 0⟩, ⟨2, .var 5⟩]
-          evaluate))
+          (evaluateWith product)))
       ⟨[n, k, ell, data.2, b.2, out.2], [data.1, b.1, out.1, t]⟩
       (Store.inBlock t 0 2 ⊔ Store.inBlock out.1 out.2 1)
       (fun m' => m'.pos = m.pos ∧ m'.store.readBlock out.1 out.2 1 =
@@ -77,7 +78,7 @@ private theorem evaluation_writes_workspace
       Fp.disj_bot_right, and_true] at hAP ⊢
     rcases hAP with ⟨⟨hdb, hdt, hdo⟩, ⟨hbt, hbo⟩, hto⟩
     (repeat' constructor) <;> first | assumption | disjoint
-  have hRun := evaluate_writes (m := ⟨store, m.pos⟩) (τ := τ)
+  have hRun := evaluateWith_writes (m := ⟨store, m.pos⟩) (τ := τ)
     (data := data) (b := b) (t := (t, 0)) (c := (m.store.length, 0)) (out := out)
     hS hB hLit hI as S G hLive hAP' (by kept) (by kept)
     (by simpa only [(hBelow t htl).1, Nat.zero_add] using ht)
@@ -86,15 +87,16 @@ private theorem evaluation_writes_workspace
   exact (hRun.in_frame rfl rfl hLive).mono
     (sup_le (Fp.inBlock_le_sup_above le_rfl) le_sup_left) (fun _ _ h => h)
 
+omit [Has StoredOperatorOp Op] in
 /-- Finish the estimator from its actual prepared basis and probe matrix. Both workspaces
 are allocated at their source positions and released; no rank assumption is needed.
 A fragment of `NLAlib.HutchPlusPlus.estimateRoutine`: run only inside its tree, on its
 operands and the buffers it allocates. -/
-theorem finish_writes
+theorem finishWith_writes
     (hS : IsScalar (RCLikeBlas.machine : Machine 𝕜) I) (hB : RCLikeBlas.IsExact I)
     (hLit : IsDimensionCast (RCLikeBlas.machine : Machine 𝕜) I)
-    (hI : StoredOperator.IsExact dataLength matrix I)
-    {n k ell : ℕ} {data b out : ℕ × ℕ} {m : Mem 𝕜} (as : List 𝕜)
+    {n : ℕ} {product : Stmt Op Tst} (hI : Applies I dataLength matrix n product)
+    {k ell : ℕ} {data b out : ℕ × ℕ} {m : Mem 𝕜} (as : List 𝕜)
     (S : Matrix (Fin n) (Fin k) 𝕜) (G : Matrix (Fin n) (Fin ell) 𝕜)
     (hl : m.Live [data, b, out])
     (hAP : Fp.Apart [data, b, out] [dataLength n n, (k + ell) * n, 1])
@@ -104,7 +106,7 @@ theorem finish_writes
         (basisProbes (gramSchmidtQ (matrix n n as * S)) G)))
     (hb : b.2 + (k + ell) * n ≤ m.store.len b.1)
     (ho : out.2 + 1 ≤ m.store.len out.1) :
-    Writes .total I τ finish (Env.frame [n, k, ell] [data, b, out])
+    Writes .total I τ (finishWith product) (Env.frame [n, k, ell] [data, b, out])
       (Store.inBlock b.1 b.2 ((k + ell) * n) ⊔ Store.inBlock out.1 out.2 1)
       (fun m' => m'.pos = m.pos ∧ m'.store.readBlock out.1 out.2 1 =
         some [hutchpp (matrix n n as) S G]) m := by
@@ -117,7 +119,7 @@ theorem finish_writes
   have hdb : Fp.Disj (Store.inBlock data.1 data.2 (dataLength n n))
       (Store.inBlock b.1 b.2 ((k + ell) * n)) := by
     simpa using hAP.disj_getD (i := 0) (j := 1) (by simp) (by simp) (by omega)
-  unfold finish
+  unfold finishWith
   apply writes_allocs_preserving_post (lens := [.const 2]) (ns := [2]) rfl
     (fun hBelow hp => ⟨hp.1, (hBelow.readBlock hol out.2 1).trans hp.2⟩)
   intro store hlength hlens hBelow
@@ -159,5 +161,27 @@ theorem finish_writes
   exact hRun.mono
     (sup_le (Fp.inBlock_le_sup_above le_rfl) (le_sup_right.trans le_sup_left))
     (fun _ _ h => ⟨h.1.trans hp.1, h.2⟩)
+
+/-- The original column-wise implementation with stored operator data. -/
+theorem finish_writes
+    (hS : IsScalar (RCLikeBlas.machine : Machine 𝕜) I) (hB : RCLikeBlas.IsExact I)
+    (hLit : IsDimensionCast (RCLikeBlas.machine : Machine 𝕜) I)
+    (hI : StoredOperator.IsExact dataLength matrix I)
+    {n k ell : ℕ} {data b out : ℕ × ℕ} {m : Mem 𝕜} (as : List 𝕜)
+    (S : Matrix (Fin n) (Fin k) 𝕜) (G : Matrix (Fin n) (Fin ell) 𝕜)
+    (hl : m.Live [data, b, out])
+    (hAP : Fp.Apart [data, b, out] [dataLength n n, (k + ell) * n, 1])
+    (hA : m.store.readBlock data.1 data.2 (dataLength n n) = some as)
+    (hInput : m.store.readBlock b.1 b.2 ((k + ell) * n) = some
+      ((EntryCodec.scalar 𝕜).packFinMatrix
+        (basisProbes (gramSchmidtQ (matrix n n as * S)) G)))
+    (hb : b.2 + (k + ell) * n ≤ m.store.len b.1)
+    (ho : out.2 + 1 ≤ m.store.len out.1) :
+    Writes .total I τ finish (Env.frame [n, k, ell] [data, b, out])
+      (Store.inBlock b.1 b.2 ((k + ell) * n) ⊔ Store.inBlock out.1 out.2 1)
+      (fun m' => m'.pos = m.pos ∧ m'.store.readBlock out.1 out.2 1 =
+        some [hutchpp (matrix n n as) S G]) m :=
+  finishWith_writes
+    hS hB hLit (applies_columns hI _) as S G hl hAP hA hInput hb ho
 
 end NLAlib.HutchPlusPlus

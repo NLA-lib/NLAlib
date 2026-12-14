@@ -224,23 +224,21 @@ theorem _root_.Matrix.PosDef.tsum_pow_mul_mul_conjTranspose {Q : Matrix n n 𝕜
 
 /-! ### Bounds in every unitarily invariant norm -/
 
-private theorem matrixNorm_pow_mul_mul_conjTranspose_le (Φ : SymmetricGauge)
-    {A Q : Matrix n n 𝕜} {q : ℝ} (hA : specNorm A ≤ q) (j : ℕ) :
-    Φ.matrixNorm (A ^ j * Q * (Aᴴ) ^ j) ≤ q ^ (2 * j) * Φ.matrixNorm Q := by
-  have hq : 0 ≤ q := (specNorm_nonneg A).trans hA
-  have hp : specNorm (A ^ j) ≤ q ^ j :=
-    (specNorm_pow_le A j).trans (pow_le_pow_left₀ (specNorm_nonneg A) hA j)
+/-- If $\|\mathbf{A}^j\|_2\le b$, the $j$-th Stein summand has norm at most
+$b^2\|\mathbf{Q}\|_\Phi$ in every symmetric gauge $\Phi$. -/
+theorem SymmetricGauge.matrixNorm_pow_mul_mul_conjTranspose_le (Φ : SymmetricGauge)
+    {A Q : Matrix n n 𝕜} {b : ℝ} {j : ℕ} (hp : specNorm (A ^ j) ≤ b) :
+    Φ.matrixNorm (A ^ j * Q * (Aᴴ) ^ j) ≤ b ^ 2 * Φ.matrixNorm Q := by
+  have hq := Φ.matrixNorm_nonneg Q
   rw [← Matrix.conjTranspose_pow]
+  refine (Φ.matrixNorm_mul_le_mul_specNorm _ _).trans ?_
+  rw [specNorm_conjTranspose]
   calc
-    _ ≤ Φ.matrixNorm (A ^ j * Q) * specNorm (A ^ j)ᴴ :=
-      Φ.matrixNorm_mul_le_mul_specNorm _ _
-    _ ≤ (q ^ j * Φ.matrixNorm Q) * q ^ j := by
-      rw [specNorm_conjTranspose]
-      exact mul_le_mul
-        ((Φ.matrixNorm_mul_le_specNorm_mul _ _).trans
-          (mul_le_mul_of_nonneg_right hp (Φ.matrixNorm_nonneg Q))) hp
-        (specNorm_nonneg _) (mul_nonneg (pow_nonneg hq _) (Φ.matrixNorm_nonneg Q))
-    _ = _ := by rw [pow_mul]; ring
+    _ ≤ (b * Φ.matrixNorm Q) * b :=
+      mul_le_mul ((Φ.matrixNorm_mul_le_specNorm_mul _ _).trans
+        (mul_le_mul_of_nonneg_right hp hq)) hp (specNorm_nonneg _)
+        (mul_nonneg ((specNorm_nonneg _).trans hp) hq)
+    _ = _ := by ring
 
 /-- **Stein series truncation, norm bound.** If $\|\mathbf{A}\|_2\le q<1$, then every unitarily
 invariant
@@ -262,8 +260,8 @@ theorem SymmetricGauge.matrixNorm_tsum_pow_mul_mul_conjTranspose_le
   have heq : G = Q + A * G * Aᴴ := eq_add_of_sub_eq
     (sub_mul_mul_conjTranspose_tsum A Q hs)
   have hb : Φ.matrixNorm (A * G * Aᴴ) ≤ q ^ 2 * Φ.matrixNorm G := by
-    simpa only [pow_one, Nat.mul_one] using
-      matrixNorm_pow_mul_mul_conjTranspose_le Φ (Q := G) hA 1
+    simpa only [pow_one] using Φ.matrixNorm_pow_mul_mul_conjTranspose_le
+      (Q := G) (show specNorm (A ^ 1) ≤ q by rwa [pow_one])
   have ht : Φ.matrixNorm G ≤ Φ.matrixNorm Q + q ^ 2 * Φ.matrixNorm G := by
     calc
       _ = Φ.matrixNorm (Q + A * G * Aᴴ) := congrArg Φ.matrixNorm heq
@@ -293,8 +291,10 @@ theorem SymmetricGauge.matrixNorm_tsum_sub_sum_range_pow_mul_mul_conjTranspose_l
   rw [sub_sum_range_pow_mul_mul_conjTranspose A Q _
     (sub_mul_mul_conjTranspose_tsum A Q hs) N]
   calc
-    _ ≤ q ^ (2 * N) * Φ.matrixNorm (∑' j : ℕ, A ^ j * Q * (Aᴴ) ^ j) :=
-      matrixNorm_pow_mul_mul_conjTranspose_le Φ hA N
+    _ ≤ q ^ (2 * N) * Φ.matrixNorm (∑' j : ℕ, A ^ j * Q * (Aᴴ) ^ j) := by
+      rw [mul_comm 2 N, pow_mul]
+      exact Φ.matrixNorm_pow_mul_mul_conjTranspose_le
+        ((specNorm_pow_le A N).trans (pow_le_pow_left₀ (specNorm_nonneg A) hA N))
     _ ≤ q ^ (2 * N) * (Φ.matrixNorm Q / (1 - q ^ 2)) :=
       mul_le_mul_of_nonneg_left (Φ.matrixNorm_tsum_pow_mul_mul_conjTranspose_le hA hq)
         (pow_nonneg hq0 _)

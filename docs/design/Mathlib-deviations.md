@@ -526,6 +526,26 @@ None of these was approved by the maintainer when it was made. Status is given p
   operator use the realization map. The positive-cone results work over both scalar fields.
 - **Status.** Proposed in the matrix K-transform port.
 
+## 22. The Cayley transform of a matrix at a real shift
+
+- **Mathlib.** For a self-adjoint element `A` of a C⋆-algebra a rational function of `A` is
+  written with the continuous functional calculus, `cfc (fun x : ℝ => (x + p) / (x - p)) A`;
+  Mathlib has no matrix-level Cayley transform and no ADI iteration.
+- **NLAlib.** `adiCayley A p = (A + p • 1) * (A - p • 1)⁻¹`, defined for every matrix over
+  `RCLike 𝕜`, the shift a real number.
+- **Bridge.** `Matrix.IsHermitian.adiCayley_eq_cfc`: for Hermitian `A` and a shift outside the spectrum,
+  `adiCayley A p = cfc (fun x : ℝ => (x + p) / (x - p)) A`.
+- **Why.** The one-sweep identities (`adiStep_sub`, `adiCayley_lyapunov_eq`) hold for nonnormal
+  `A`, where `cfc` does not apply: `cfc` needs a self-adjoint element, and the a posteriori
+  certificate of `LyapunovAdiCertificate` is stated for a merely dissipative coefficient.
+- **Cost.** The contraction estimate for the Cayley transform cannot be taken from `norm_cfc_le`
+  in the general case, and the matrix-level form carries the invertibility hypothesis
+  `IsUnit (A - p • 1)` on every lemma that cancels the shifted factor.
+- **Status.** Approved by the design of the topic (`docs/design/LyapunovAdi.md`); the bridge is
+  proved, and the Hermitian contraction estimate is `Matrix.IsHermitian.specNorm_adiCayley_le_of_spectrum`
+  (`docs/design/LyapunovAdiSpectrum.md`), which goes through
+  `Matrix.IsHermitian.specNorm_cfc_le` and so does not need the `NormedAlgebra ℝ` instance.
+
 ## Small spelling choices
 
 - `principalMinor A s` for `(A.submatrix (↑) (↑)).det` with `s : Finset n`

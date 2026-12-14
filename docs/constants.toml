@@ -110,6 +110,16 @@ lean_body = 'gaussianPinvFrobTail (k d : ℕ) (t : ℝ) : ℝ := 2 * √(k : ℝ
 body_hash = "705ee40c6ac548fd"
 
 [[constant]]
+name = "NLAlib.gaussianAmmDim"
+kind = "sample size"
+file = "NLAlib/RandomMatrix/Gaussian/ApproximateMultiplication.lean"
+args = ["ε", "δ"]
+latex = '2/(#1^2 #2)'
+display = '\frac{2}{#1^2 #2}'
+lean_body = 'gaussianAmmDim (ε δ : ℝ) : ℝ := 2 / (ε ^ 2 * δ)'
+body_hash = "443e49e700b604c8"
+
+[[constant]]
 name = "NLAlib.subgaussianJLConstant"
 kind = "constant"
 file = "NLAlib/Sketching/Gaussian/SubGaussian.lean"
@@ -671,9 +681,9 @@ name = "NLAlib.polynomialDerivativeFactor"
 kind = "factor"
 file = "NLAlib/Polynomial/Approximation/Markov.lean"
 args = ["n"]
-latex = '4#1^2'
-lean_body = 'polynomialDerivativeFactor (n : ℕ) : ℝ := 4 * (n : ℝ) ^ 2'
-body_hash = "480529fb8ac2a057"
+latex = '2#1^2'
+lean_body = 'polynomialDerivativeFactor (n : ℕ) : ℝ := 2 * (n : ℝ) ^ 2'
+body_hash = "a172f711154faf4a"
 
 [[constant]]
 name = "NLAlib.lanczosFunctionApproxFactor"

@@ -92,7 +92,7 @@ private theorem scratch_le (n a b : ℕ) (hn : 2 ≤ n) :
   apply max_le
   · apply stmtPeak_frame_le (d := [n, L, cap]) (by rfl)
     intro os
-    apply (stmtPeak_solve_zero_le n L cap os hn).trans
+    apply (stmtPeak_solve_zero_le n L cap os).trans
     change L ∈ Finset.range (n + a + 20 + 1) at hL
     have h := Nat.le_of_lt_succ (Finset.mem_range.mp hL)
     dsimp [P]

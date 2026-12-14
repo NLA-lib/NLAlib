@@ -41,6 +41,9 @@ $\mathbf{A}$ is the rate. No rank assumption is needed. Matrix-valued integrals 
 
 ## Main results
 
+* `NLAlib.smul_rangeProjector_le_integral_rangeProjector_of_ae_eq`: a high-probability
+  row-space event supplies the mean projector lower bound.
+
 * `NLAlib.isLeastSquaresSolution_sketchAndProject`,
   `NLAlib.norm_sub_sketchAndProject_le_of_isLeastSquaresSolution`: the step is the nearest
   sketched least-squares solution.
@@ -600,6 +603,72 @@ theorem integral_norm_sub_sketchAndProjectIterate_sq_le_mul_of_hasLaw_iidSequenc
   have hlam1 := le_one_of_smul_rangeProjector_le hlam hx₀ h0
   refine mul_le_mul_of_nonneg_right ?_ (sq_nonneg _)
   exact Real.one_sub_pow_le_of_log_le_mul hlam1 hε (by rwa [div_le_iff₀ hlam0, mul_comm] at hq)
+
+/-- The mean projector lower bound. For a probability law $\nu$ of sketches, if the sketched
+row projector $\mathbf{P}_{(\mathbf{S}\mathbf{A})^{\mathsf{H}}}$ agrees almost surely with
+$\mathbf{P}_{\mathbf{A}^{\mathsf{H}}}$ on an event of $\nu$-probability at least
+$1 - \delta$, then
+$$(1 - \delta)\,\mathbf{P}_{\mathbf{A}^{\mathsf{H}}}
+\preceq \mathbb{E}_{\nu}\bigl[\mathbf{P}_{(\mathbf{S}\mathbf{A})^{\mathsf{H}}}\bigr]\,.$$
+Off the event the projector is positive semidefinite. Integrating this pointwise lower
+bound only requires integrability of the projector, which follows from its uniform norm
+bound and measurability. The estimate supplies the rate hypothesis used in
+[GowerRichtarik2015, Theorem 4.6] from a measurable row-space event. -/
+theorem smul_rangeProjector_le_integral_rangeProjector_of_ae_eq
+    {ν : Measure (Matrix k m 𝕜)} [IsProbabilityMeasure ν] {A : Matrix m n 𝕜} {δ : ℝ}
+    {E : Set (Matrix k m 𝕜)} (hE : MeasurableSet E) (hmass : 1 - δ ≤ ν.real E)
+    (hagree : ∀ᵐ T ∂ν, T ∈ E → rangeProjector (T * A)ᴴ = rangeProjector Aᴴ) :
+    (1 - δ) • rangeProjector Aᴴ ≤ ∫ T, rangeProjector (T * A)ᴴ ∂ν := by
+  have hP0 : (rangeProjector Aᴴ).PosSemidef := (isStarProjection_rangeProjector Aᴴ).posSemidef
+  have hI : Integrable (fun T : Matrix k m 𝕜 => rangeProjector (T * A)ᴴ) ν :=
+    integrable_rangeProjector ν A
+  have hIc : Integrable (E.indicator (fun _ : Matrix k m 𝕜 => rangeProjector Aᴴ)) ν :=
+    (integrable_const (rangeProjector Aᴴ)).indicator hE
+  have hle : (E.indicator (fun _ : Matrix k m 𝕜 => rangeProjector Aᴴ)) ≤ᵐ[ν]
+      fun T => rangeProjector (T * A)ᴴ := by
+    filter_upwards [hagree] with T hT
+    by_cases h : T ∈ E
+    · rw [Set.indicator_of_mem h, hT h]
+    · rw [Set.indicator_of_notMem h]
+      exact (isStarProjection_rangeProjector (T * A)ᴴ).posSemidef.nonneg
+  have hmono : ∫ T, E.indicator (fun _ : Matrix k m 𝕜 => rangeProjector Aᴴ) T ∂ν ≤
+      ∫ T, rangeProjector (T * A)ᴴ ∂ν := integral_mono_ae hIc hI hle
+  have hval : ∫ T, E.indicator (fun _ : Matrix k m 𝕜 => rangeProjector Aᴴ) T ∂ν =
+      ν.real E • rangeProjector Aᴴ := by
+    rw [integral_indicator hE, setIntegral_const]
+  have hscalar : (1 - δ) • rangeProjector Aᴴ ≤ ν.real E • rangeProjector Aᴴ := by
+    rw [← sub_nonneg, ← sub_smul]
+    exact (hP0.smul (by linarith)).nonneg
+  calc (1 - δ) • rangeProjector Aᴴ ≤ ν.real E • rangeProjector Aᴴ := hscalar
+    _ = ∫ T, E.indicator (fun _ : Matrix k m 𝕜 => rangeProjector Aᴴ) T ∂ν := hval.symm
+    _ ≤ ∫ T, rangeProjector (T * A)ᴴ ∂ν := hmono
+
+omit [DecidableEq n] in
+/-- Mean-square bound at the row-space rate. For a consistent system
+$\mathbf{A}\mathbf{x}_\star = \mathbf{b}$, independent sketches with law $\nu$, a start with
+$\mathbf{x}_\star - \mathbf{x}_0$ in the row space of $\mathbf{A}$, and a set of sketches of
+probability at least $1 - \delta$ on which the sketched row projector equals the exact one,
+$$\mathbb{E}\|\mathbf{x}_\star - \mathsf{sketchAndProjectIterate}(
+\mathbf{A}, \mathbf{S}, \mathbf{b}, \mathbf{x}_0, q)\|^2 \le
+\delta^q \|\mathbf{x}_\star - \mathbf{x}_0\|^2\,.$$
+For $\delta < 1$ this gives geometric decay. The bound extends
+[GowerRichtarik2015, Theorem 4.6] to initial error in the row space, with
+$\lambda = 1 - \delta$ supplied by
+`NLAlib.smul_rangeProjector_le_integral_rangeProjector_of_ae_eq`. -/
+theorem integral_norm_sub_sketchAndProjectIterate_sq_le_of_hasLaw_iidSequence_of_ae_eq
+    {ν : Measure (Matrix k m 𝕜)} [IsProbabilityMeasure ν] {S : Ω → ℕ → Matrix k m 𝕜}
+    (hS : HasLaw S (iidSequence ν) μ) {A : Matrix m n 𝕜} {b : m → 𝕜}
+    {xs x₀ : n → 𝕜}
+    (hxs : A *ᵥ xs = b) (hx₀ : xs - x₀ ∈ LinearMap.range Aᴴ.mulVecLin) {δ : ℝ}
+    {E : Set (Matrix k m 𝕜)} (hE : MeasurableSet E) (hmass : 1 - δ ≤ ν.real E)
+    (hagree : ∀ᵐ T ∂ν, T ∈ E →
+      rangeProjector (T * A)ᴴ = rangeProjector Aᴴ) (q : ℕ) :
+    ∫ ω, ‖WithLp.toLp 2 (xs - sketchAndProjectIterate A (S ω) b x₀ q)‖ ^ 2 ∂μ ≤
+      δ ^ q * ‖WithLp.toLp 2 (xs - x₀)‖ ^ 2 := by
+  classical
+  have h := integral_norm_sub_sketchAndProjectIterate_sq_le_of_hasLaw_iidSequence hS hxs hx₀
+    (smul_rangeProjector_le_integral_rangeProjector_of_ae_eq hE hmass hagree) q
+  rwa [show (1 : ℝ) - (1 - δ) = δ by ring] at h
 
 end Random
 

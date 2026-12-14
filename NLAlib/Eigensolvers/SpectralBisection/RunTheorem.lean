@@ -50,8 +50,8 @@ abbrev inputBeta (dec : K → ℝ) {d : Fin 3 → ℕ}
     (x : (problem (K := K) domain admitted).Input d) : ℝ := dec (x.val.1.2 2)
 
 /-- **Spectral bisection on a random tape: operation count and accuracy on one event.** Let
-$\mathbf{A} \in \mathbb{C}^{n \times n}$ be Hermitian with $\|\mathbf{A}\|_2 \le R$, stored as
-$n^2$ pairs of words, with a tolerance $0 < \delta \le 2^{-15}$, a parameter $\beta > 0$,
+$\mathbf{A} \in \mathbb{C}^{n \times n}$ ($n \ge 1$) be Hermitian with $\|\mathbf{A}\|_2 \le R$,
+stored as $n^2$ pairs of words, with a tolerance $0 < \delta \le 2^{-15}$, a parameter $\beta > 0$,
 a recursion depth $L \ge \lceil \log_2 \delta^{-1} \rceil + 5$ and an iteration cap $c$
 for the Newton–Schulz sign iteration, at least `newtonSchulzSteps`. The program is the
 randomized spectral bisection: at each node it shifts by a random point, computes
@@ -86,7 +86,7 @@ theorem measureReal_not_accepts_countedSpecification_le
     (M : Machine K) (dec : K → ℝ) (mm : MatMulMap (K × K)) (qr : QRMap (K × K))
     (matrixWork matrixWorkspace : MatrixOp → List ℕ → ℕ) (T : ℕ → ℕ)
     (hLit : ∀ d, domain d → IsExactNatLit dec M (max (d 0) 4))
-    (hN : ∀ d, domain d → 2 ≤ d 0) (hT : Monotone T)
+    (hN : ∀ d, domain d → 1 ≤ d 0) (hT : Monotone T)
     (hadd : ∀ i j, T i + T j ≤ T (i + j))
     (hMatrix : ∀ o ds, matrixWork o ds ≤ T (ds.foldr max 0))
     (roundUnif roundGaussian : ℝ → K)
@@ -138,14 +138,14 @@ theorem measureReal_not_accepts_countedSpecification_le
         (fun _ m => StoresApproxDiagonalization dec (inputMatrix d x)
           (2 * inputTolerance dec x * inputRadius dec x) (inputTolerance dec x / 3)
           (2, 0) (3, 0) m)} ≤ p := by
-  have hn : 1 ≤ d 0 := (hN d hd).trans' (by norm_num)
+  have hn : 1 ≤ d 0 := hN d hd
   have hRef := measureReal_not_isApproxDiagonalization_tapeMachine_le M dec mm qr roundUnif
     roundGaussian hAcc hUnif hGaussian hUnifRange hGaussianRange hMuM hMuQ hMuM0 hMuQ0 hCN hn
     (inputMatrix d x) hA (x.val.1.2 0) (x.val.1.2 1) (x.val.1.2 2) hRadius
     hRadiusPos hEps hEpsMax hp hpMax (d 1) hDepth hBeta hBetaMax hSteps hSign hStop
     hDeflate (d 2) hFuel hFloorNonneg hFloor hBound hTape hStream 0
   have hRun := measureReal_not_accepts_le_of_wordSpecification M dec mm qr _ _ _ _ _
-    (countedBisectionAlgorithm M dec mm qr domain admitted matrixWork matrixWorkspace T hLit hN hT
+    (countedBisectionAlgorithm M dec mm qr domain admitted matrixWork matrixWorkspace T hLit hT
         hadd
       hMatrix) hd x I hI P (fun omega => roundTape roundUnif roundGaussian (ideal omega)) hRef
   refine (measureReal_mono ?_).trans hRun
@@ -170,7 +170,8 @@ theorem exists_law_distributionStream :
 Theorem 4.2], for the rounded reference computation). The tape is the rounding to machine words,
 by `roundUnif` and `roundGaussian`, of a tape with independent entries whose stream of each
 distribution has that distribution's law (uniform and standard Gaussian). For a Hermitian input
-within its stated radius, a tolerance, a parameter $\beta$ and a failure probability $p$
+of order at least one, within its stated radius, a tolerance, a parameter $\beta$ and a failure
+probability $p$
 satisfying the stated size, precision, underflow and range conditions, the counted run stores a
 matrix and a real vector that diagonalize the input to within $2 \delta R$, with the
 matrix within $\delta / 3$ of unitary, except with probability at most $p$. -/
@@ -181,7 +182,7 @@ noncomputable def countedBisectionClaim (M : Machine K) (dec : K → ℝ)
     (mm : MatMulMap (K × K)) (qr : QRMap (K × K))
     (matrixWork matrixWorkspace : MatrixOp → List ℕ → ℕ) (T : ℕ → ℕ)
     (hLit : ∀ d, domain d → IsExactNatLit dec M (max (d 0) 4))
-    (hN : ∀ d, domain d → 2 ≤ d 0) (hT : Monotone T)
+    (hN : ∀ d, domain d → 1 ≤ d 0) (hT : Monotone T)
     (hadd : ∀ i j, T i + T j ≤ T (i + j))
     (hMatrix : ∀ o ds, matrixWork o ds ≤ T (ds.foldr max 0))
     (roundUnif roundGaussian : ℝ → K)
@@ -195,7 +196,7 @@ noncomputable def countedBisectionClaim (M : Machine K) (dec : K → ℝ)
     (hMuM0 : 0 ≤ muM 0) (hMuQ0 : 0 ≤ muQ 0) (hCN : 0 ≤ cN) (hFloorNonneg : 0 ≤ floor)
     {p : ℝ} (hp : 0 < p) (hpMax : p ≤ 1) :
     RandomizedClaim (countedBisectionAlgorithm M dec mm qr domain admitted matrixWork
-      matrixWorkspace T hLit hN hT hadd hMatrix) where
+      matrixWorkspace T hLit hT hadd hMatrix) where
   law _ _ := fun Ω _ μ ξ => ∃ (law : ℕ → Measure ℝ) (ideal : Ω → Tape ℝ),
     IsTapeLaw law μ ideal ∧
       (∀ dist : Computation.Dist, law (distributionStream dist) = dist.law) ∧

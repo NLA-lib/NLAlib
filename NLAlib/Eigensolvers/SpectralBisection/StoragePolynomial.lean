@@ -33,10 +33,11 @@ namespace NLAlib.SpectralBisection
 open Ops
 
 /-- In the abstract-cell dense profile with zero additional primitive workspace, the full
-instrumented solver satisfies the independent arena-and-nesting scratch polynomial.
-The root dimension is at least two; no numerical or execution-success premise is needed. -/
+instrumented solver satisfies the independent arena-and-nesting scratch polynomial, at every
+root dimension.
+No hypothesis on the root dimension and no numerical or execution-success premise is needed. -/
 theorem staticPeak_zeroWorkspace_le (matrixWork : MatrixOp → List ℕ → ℕ)
-    (d : Fin 3 → ℕ) (hn : 2 ≤ d 0) :
+    (d : Fin 3 → ℕ) :
     staticPeak (Dense.resources matrixWork (fun _ _ => 0))
       (bisectionProgram (Op := DenseOp) (Tst := CmpTst ⊕ IdxTst)) d ≤
       6 * (d 0 * d 0) * d 1 + 32 * (d 0 * d 0) + 4 * d 0 * d 1 +
@@ -50,13 +51,13 @@ theorem staticPeak_zeroWorkspace_le (matrixWork : MatrixOp → List ℕ → ℕ)
     simp [List.ofFn_succ, Fin.succ]
   simpa only [bisectionProgram, Program.environment, hd] using
     stmtPeak_solve_zero_le (Op := DenseOp) (Tst := CmpTst ⊕ IdxTst)
-      (d 0) (d 1) (d 2) (List.replicate 4 0) hn
+      (d 0) (d 1) (d 2) (List.replicate 4 0)
 
 /-- A globally bounded matrix-workspace function adds its ceiling once to the independent
 scratch polynomial. This premise covers every dimension list; replacing it by the finite
 root-size envelope requires proving that every called matrix shape stays within that root. -/
 theorem staticPeak_workspace_le (matrixWork matrixWorkspace : MatrixOp → List ℕ → ℕ)
-    (w : ℕ) (hW : ∀ o ds, matrixWorkspace o ds ≤ w) (d : Fin 3 → ℕ) (hn : 2 ≤ d 0) :
+    (w : ℕ) (hW : ∀ o ds, matrixWorkspace o ds ≤ w) (d : Fin 3 → ℕ) :
     staticPeak (Dense.resources matrixWork matrixWorkspace)
       (bisectionProgram (Op := DenseOp) (Tst := CmpTst ⊕ IdxTst)) d ≤
       6 * (d 0 * d 0) * d 1 + 32 * (d 0 * d 0) + 4 * d 0 * d 1 +
@@ -75,12 +76,12 @@ theorem staticPeak_workspace_le (matrixWork matrixWorkspace : MatrixOp → List 
     simp [List.ofFn_succ, Fin.succ]
   simpa only [bisectionProgram, Program.environment, hd] using
     stmtPeak_solve_zero_le (Op := DenseOp) (Tst := CmpTst ⊕ IdxTst)
-      (d 0) (d 1) (d 2) (List.replicate 4 0) hn
+      (d 0) (d 1) (d 2) (List.replicate 4 0)
 
 /-- An arbitrary matrix-workspace function contributes only its finite maximum on legal
 root-bounded multiplication and QR shapes. No global or monotone workspace bound is assumed. -/
 theorem staticPeak_workspaceEnvelope_le (matrixWork matrixWorkspace : MatrixOp → List ℕ → ℕ)
-    (d : Fin 3 → ℕ) (hn : 2 ≤ d 0) :
+    (d : Fin 3 → ℕ) :
     staticPeak (Dense.resources matrixWork matrixWorkspace)
       (bisectionProgram (Op := DenseOp) (Tst := CmpTst ⊕ IdxTst)) d ≤
       6 * (d 0 * d 0) * d 1 + 32 * (d 0 * d 0) + 4 * d 0 * d 1 +
@@ -101,7 +102,7 @@ theorem staticPeak_workspaceEnvelope_le (matrixWork matrixWorkspace : MatrixOp �
     simp [List.ofFn_succ, Fin.succ]
   simpa only [bisectionProgram, Program.environment, hd] using
     stmtPeak_solve_zero_le (Op := DenseOp) (Tst := CmpTst ⊕ IdxTst)
-      (d 0) (d 1) (d 2) (List.replicate 4 0) hn
+      (d 0) (d 1) (d 2) (List.replicate 4 0)
 
 /-- The same solver's complete resident memory includes its supplied matrix, parameter
 block and output capacities, together with its proven scratch polynomial. The matrix
@@ -109,14 +110,14 @@ primitives have zero additional workspace in the selected abstract-cell resource
 theorem initialBytes_add_staticPeak_zeroWorkspace_le {K : Type} [Inhabited K]
     {domain : (Fin 3 → ℕ) → Prop} {admitted : ∃ d, domain d}
     (matrixWork : MatrixOp → List ℕ → ℕ) (d : Fin 3 → ℕ)
-    (x : (problem (K := K) domain admitted).Input d) (hn : 2 ≤ d 0) :
+    (x : (problem (K := K) domain admitted).Input d) :
     (problem (K := K) domain admitted).initialBytes d x +
       staticPeak (Dense.resources matrixWork (fun _ _ => 0))
         (bisectionProgram (Op := DenseOp) (Tst := CmpTst ⊕ IdxTst)) d ≤
       6 * (d 0 * d 0) * d 1 + 36 * (d 0 * d 0) + 4 * d 0 * d 1 +
         8 * d 0 + 2 * d 1 + 27 := by
   rw [initialBytes_problem]
-  have h := staticPeak_zeroWorkspace_le matrixWork d hn
+  have h := staticPeak_zeroWorkspace_le matrixWork d
   omega
 
 /-- The independent resident-memory polynomial plus one finite matrix-workspace envelope.
@@ -124,14 +125,14 @@ The supplied raw inputs and output capacities are included in the same bound. -/
 theorem initialBytes_add_staticPeak_workspaceEnvelope_le {K : Type} [Inhabited K]
     {domain : (Fin 3 → ℕ) → Prop} {admitted : ∃ d, domain d}
     (matrixWork matrixWorkspace : MatrixOp → List ℕ → ℕ) (d : Fin 3 → ℕ)
-    (x : (problem (K := K) domain admitted).Input d) (hn : 2 ≤ d 0) :
+    (x : (problem (K := K) domain admitted).Input d) :
     (problem (K := K) domain admitted).initialBytes d x +
       staticPeak (Dense.resources matrixWork matrixWorkspace)
         (bisectionProgram (Op := DenseOp) (Tst := CmpTst ⊕ IdxTst)) d ≤
       6 * (d 0 * d 0) * d 1 + 36 * (d 0 * d 0) + 4 * d 0 * d 1 +
         8 * d 0 + 2 * d 1 + 27 + MatrixOp.workspaceEnvelope matrixWorkspace (d 0) := by
   rw [initialBytes_problem]
-  have h := staticPeak_workspaceEnvelope_le matrixWork matrixWorkspace d hn
+  have h := staticPeak_workspaceEnvelope_le matrixWork matrixWorkspace d
   omega
 
 end NLAlib.SpectralBisection

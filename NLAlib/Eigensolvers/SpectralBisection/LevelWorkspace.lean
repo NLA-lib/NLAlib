@@ -30,9 +30,11 @@ open Ops
 variable {Op Tst : Type} [Has ScalarOp Op] [Has IndexOp Op] [Has MatrixOp Op]
   [Has CmpTst Tst] [Has IdxTst Tst]
 
-/-- A large slot either writes a leaf without allocation or executes the actual node. -/
+/-- A large slot either writes a leaf without allocation or executes the actual node. Only the
+slot size enters, through $2\le k$: the leaf branch allocates nothing, and the node reservation
+is bounded by the root size. -/
 theorem stmtPeak_downLarge_zero_le (n L cap d lo k : ℕ) (offs : List ℕ)
-    (hn : 2 ≤ n) (hk : k ≤ n) :
+    (hk2 : 2 ≤ k) (hk : k ≤ n) :
     stmtPeak (fun (_ : Op) _ => 0) (downLarge (node (Op := Op) (Tst := Tst)))
       ([n, L, cap, d, lo, k] ++ offs) ≤ 18 * (n * n) + 9 := by
   apply max_le
@@ -43,12 +45,15 @@ theorem stmtPeak_downLarge_zero_le (n L cap d lo k : ℕ) (offs : List ℕ)
       exact Nat.zero_le _
     · apply stmtPeak_frame_le (d := [n, L, cap, d, lo, k])
       · simp [IExp.evalList, IExp.eval]
-      · exact fun os => stmtPeak_node_zero_le n L cap d lo k os hn hk
+      · exact fun os => stmtPeak_node_zero_le_of_two_le n L cap d lo k os hk2 hk
 
 /-- The one-dimensional leaf branch allocates nothing; every other active slot shares the
-root-size node scratch reservation. Guarded trip counts do not accumulate stored scratch. -/
+root-size node scratch reservation. Guarded trip counts do not accumulate stored scratch: the
+node branch is the guard `ifPos (k - 1)`, a loop of `1 - (1 - (k - 1))` rounds whose static
+supremum is empty at $k\le1$ and otherwise supplies $2\le k$ from its own index, so no hypothesis
+on the root size is needed. -/
 theorem stmtPeak_downNode_zero_le (n L cap d lo k : ℕ) (offs : List ℕ)
-    (hn : 2 ≤ n) (hk : k ≤ n) :
+    (hk : k ≤ n) :
     stmtPeak (fun (_ : Op) _ => 0) (downNode (node (Op := Op) (Tst := Tst)))
       ([n, L, cap, d, lo, k] ++ offs) ≤ 18 * (n * n) + 9 := by
   apply max_le
@@ -56,14 +61,18 @@ theorem stmtPeak_downNode_zero_le (n L cap d lo k : ℕ) (offs : List ℕ)
     exact Nat.zero_le _
   · apply Finset.sup_le
     intro i hi
+    have hk2 : 2 ≤ k := by
+      have hi' := Finset.mem_range.mp hi
+      simp [IExp.eval] at hi'
+      omega
     apply stmtPeak_frame_le (d := [n, L, cap, d, lo, k])
     · simp [IExp.evalList, IExp.eval]
-    · exact fun os => stmtPeak_downLarge_zero_le n L cap d lo k os hn hk
+    · exact fun os => stmtPeak_downLarge_zero_le n L cap d lo k os hk2 hk
 
 /-- The actual size query is bounded by the unused root slots. Every possible returned
 size therefore fits the same peak reservation, independently of the number of occupied slots. -/
 theorem stmtPeak_downNodes_zero_le (n L cap d : ℕ) (offs : List ℕ)
-    (hlen : offs.length = 13) (hn : 2 ≤ n) :
+    (hlen : offs.length = 13) :
     stmtPeak (fun (_ : Op) _ => 0) (downNodes (node (Op := Op) (Tst := Tst)))
       ([n, L, cap, d] ++ offs) ≤ 18 * (n * n) + 9 := by
   apply Finset.sup_le
@@ -78,14 +87,13 @@ theorem stmtPeak_downNodes_zero_le (n L cap d : ℕ) (offs : List ℕ)
   intro i hi
   apply stmtPeak_frame_le (d := [n, L, cap, d, lo, k])
   · simp [IExp.evalList, IExp.eval, hlen]
-  · exact fun os => stmtPeak_downNode_zero_le n L cap d lo k os hn hkn
+  · exact fun os => stmtPeak_downNode_zero_le n L cap d lo k os hkn
 
 variable [Has SampleOp Op]
 
 /-- Sampling and parameter computation allocate no stored buffers. The prepared slot loop
 uses the same node reservation for every position in the level. -/
-theorem stmtPeak_downLevelBody_zero_le (n L cap d : ℕ) (offs : List ℕ)
-    (hn : 2 ≤ n) :
+theorem stmtPeak_downLevelBody_zero_le (n L cap d : ℕ) (offs : List ℕ) :
     stmtPeak (fun (_ : Op) _ => 0) (downLevelBody (node (Op := Op) (Tst := Tst)))
       ([n, L, cap, d] ++ offs) ≤ 18 * (n * n) + 9 := by
   apply max_le
@@ -93,11 +101,11 @@ theorem stmtPeak_downLevelBody_zero_le (n L cap d : ℕ) (offs : List ℕ)
     exact Nat.zero_le _
   · apply stmtPeak_frame_le_of_length (d := [n, L, cap, d])
     · simp [IExp.evalList, IExp.eval]
-    · exact fun os hos => stmtPeak_downNodes_zero_le n L cap d os hos hn
+    · exact fun os hos => stmtPeak_downNodes_zero_le n L cap d os hos
 
 /-- A complete downward level adds five caller-owned scalar scratch cells to the reusable
 node reservation. The result is independent of the sign iteration cap and level number. -/
-theorem stmtPeak_downLevel_zero_le (n L cap d : ℕ) (offs : List ℕ) (hn : 2 ≤ n) :
+theorem stmtPeak_downLevel_zero_le (n L cap d : ℕ) (offs : List ℕ) :
     stmtPeak (fun (_ : Op) _ => 0) (downLevel (node (Op := Op) (Tst := Tst)))
       ([n, L, cap, d] ++ offs) ≤ 18 * (n * n) + 14 := by
   simp only [downLevel, stmtPeak_alloc]
@@ -110,7 +118,7 @@ theorem stmtPeak_downLevel_zero_le (n L cap d : ℕ) (offs : List ℕ) (hn : 2 �
       ([n, L, cap, d] ++ offs) ≤ 18 * (n * n) + 9 := by
     apply stmtPeak_frame_le (d := [n, L, cap, d])
     · simp [IExp.evalList, IExp.eval]
-    · exact fun os => stmtPeak_downLevelBody_zero_le n L cap d os hn
+    · exact fun os => stmtPeak_downLevelBody_zero_le n L cap d os
   simp [IExp.eval] at hb ⊢
   omega
 

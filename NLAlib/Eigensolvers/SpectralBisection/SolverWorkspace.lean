@@ -70,18 +70,18 @@ variable [Has SampleOp Op]
 /-- Every downward level reuses the same five scalar cells and node buffers. The level
 loop does not multiply the stored workspace by the recursion depth. -/
 theorem stmtPeak_downwardPass_zero_le (n L cap : ℕ) (offs : List ℕ)
-    (hlen : offs.length = 12) (hn : 2 ≤ n) :
+    (hlen : offs.length = 12) :
     stmtPeak (fun (_ : Op) _ => 0) (downwardPass (node (Op := Op) (Tst := Tst)))
       ([n, L, cap] ++ offs) ≤ 18 * (n * n) + 14 := by
   apply Finset.sup_le
   intro d hd
   apply stmtPeak_frame_le (d := [n, L, cap, d])
   · simp [IExp.evalList, IExp.eval, hlen]
-  · exact fun os => stmtPeak_downLevel_zero_le n L cap d os hn
+  · exact fun os => stmtPeak_downLevel_zero_le n L cap d os
 
 /-- Initialization, both passes and output copies execute sequentially. Their maximum
 scratch is the downward node reservation, excluding the already allocated eleven arenas. -/
-theorem stmtPeak_solveBody_zero_le (n L cap : ℕ) (offs : List ℕ) (hn : 2 ≤ n) :
+theorem stmtPeak_solveBody_zero_le (n L cap : ℕ) (offs : List ℕ) :
     stmtPeak (fun (_ : Op) _ => 0) (solveBody (node (Op := Op) (Tst := Tst)))
       ([n, L, cap] ++ offs) ≤ 18 * (n * n) + 14 := by
   apply max_le
@@ -90,16 +90,16 @@ theorem stmtPeak_solveBody_zero_le (n L cap : ℕ) (offs : List ℕ) (hn : 2 ≤
   · apply max_le
     · apply stmtPeak_frame_le_of_length (d := [n, L, cap])
       · simp [IExp.evalList, IExp.eval]
-      · exact fun os hos => stmtPeak_downwardPass_zero_le n L cap os hos hn
+      · exact fun os hos => stmtPeak_downwardPass_zero_le n L cap os hos
     · apply stmtPeak_frame_le (d := [n, L])
       · simp [IExp.evalList, IExp.eval]
       · exact fun os => (stmtPeak_reconstructResult_zero_le n L os).trans (by omega)
 
-/-- For root size at least two, the complete solver's stored scratch is bounded by an
-explicit polynomial, independently of its iteration cap and operation-count manifest.
-This includes all eleven arenas and nested node/sign/deflation/compression buffers.
-Primitive operations are assigned zero additional workspace in this statement. -/
-theorem stmtPeak_solve_zero_le (n L cap : ℕ) (offs : List ℕ) (hn : 2 ≤ n) :
+/-- The complete solver's stored scratch is bounded by an explicit polynomial, for every
+root size, independently of its iteration cap and operation-count manifest. This includes all
+eleven arenas and nested node/sign/deflation/compression buffers. Primitive operations are
+assigned zero additional workspace in this statement. -/
+theorem stmtPeak_solve_zero_le (n L cap : ℕ) (offs : List ℕ) :
     stmtPeak (fun (_ : Op) _ => 0) (solve (node (Op := Op) (Tst := Tst)))
       ([n, L, cap] ++ offs) ≤
       6 * (n * n) * L + 32 * (n * n) + 4 * n * L + 7 * n + 2 * L + 24 := by
@@ -114,7 +114,7 @@ theorem stmtPeak_solve_zero_le (n L cap : ℕ) (offs : List ℕ) (hn : 2 ≤ n) 
       ([n, L, cap] ++ offs) ≤ 18 * (n * n) + 14 := by
     apply stmtPeak_frame_le (d := [n, L, cap])
     · simp [IExp.evalList, IExp.eval]
-    · exact fun os => stmtPeak_solveBody_zero_le n L cap os hn
+    · exact fun os => stmtPeak_solveBody_zero_le n L cap os
   simp [IExp.eval] at hb ⊢
   nlinarith
 

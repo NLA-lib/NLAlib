@@ -1272,7 +1272,7 @@ fits in $\rho$, $k\varepsilon\le1/100$, and the explicit polynomial precision bu
 most $\eta\le1$, then <!-- value lanczosFunctionApproxFactor k -->
 $$\|f(\mathbf{H})\bar{\mathbf{v}}_1-\mathsf{functionApprox}(L,f)\|
 \le4k\delta+\eta M\,.$$
-The budget uses the degree factor <!-- value polynomialDerivativeFactor k --> $4k^2$
+The budget uses the degree factor <!-- value polynomialDerivativeFactor k --> $2k^2$
 and backward factor <!-- value lanczosBackwardFactor k --> $400k^3$, so sufficient precision
 has polynomial dependence on the step count. No continuity or Lipschitz assumption on $f$
 is required. The small matrix function and final multiplication are exact postprocessing.

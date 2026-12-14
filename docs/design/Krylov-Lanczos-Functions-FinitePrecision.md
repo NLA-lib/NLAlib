@@ -47,8 +47,8 @@ theorem LanczosRun.norm_cfc_mulVec_sub_normalizedFunctionApprox_le
 
 The interval and run-local specialization replaces `s` by `[a-ρ,a'+ρ]`, `c` by the
 existing `lanczosBackwardFactor k * L.ε * specNorm L.H`, and derives the backward-spectrum
-premise from the existing Weyl theorem. A coarse Markov estimate gives polynomial dependence
-`4 k² (M+δ)/(a'-a+2ρ)` for the scalar Lipschitz coefficient when `|f|≤M` on that interval.
+premise from the existing Weyl theorem. The sharp Markov estimate gives polynomial dependence
+`2 k² (M+δ)/(a'-a+2ρ)` for the scalar Lipschitz coefficient when `|f|≤M` on that interval.
 No exponential dependence on the iteration count is concealed in a constant.
 
 The computed physical basis result adds `sqrt(k) * L.ε * M`, from the difference between
@@ -129,7 +129,7 @@ matrix function, multiplication by the computed physical basis, and scaling.
 ## Final explicit precision statement
 
 The scalar Lipschitz coefficient is eliminated using the proved interval polynomial estimate.
-The public degree factor is `polynomialDerivativeFactor k = 4 k²`; the existing backward
+The public degree factor is `polynomialDerivativeFactor k = 2 k²`; the existing backward
 factor remains `lanczosBackwardFactor k = 400 k³`. The approximation multiplier is named `lanczosFunctionApproxFactor k`, currently `4 k`, with nonnegativity and one-sided comparison API.
 The exact final scalar-normalized signature is:
 

@@ -31,13 +31,16 @@ open Ops
 
 variable {K Op Tst : Type} [Inhabited K] [Has ScalarOp Op] [Has CmpTst Tst]
 
-/-- The fixed scalar elimination routine meets its canonical-factor specification. Every
-admitted input executes successfully, including dimension zero. The actual loop uses the
-zero-safe step, while the declared input domain ensures that these factors reconstruct the
-input matrix. -/
-theorem factor_meets {M : Machine K} {I : Interp Op Tst K} {dec : K → ℝ}
-    (hI : IsScalar M I) (hcmp : IsCmp dec I) (hM : ExactModel dec M) :
-    (factor (Op := Op) (Tst := Tst)).Meets I (factorSpec dec) := by
+/-- The loop computes canonical factors for any input predicate on square matrices.
+Pivot assumptions are needed only to deduce reconstruction from those factors. -/
+theorem factor_meets_of_pre {M : Machine K} {I : Interp Op Tst K} {dec : K → ℝ}
+    (hI : IsScalar M I) (hcmp : IsCmp dec I) (hM : ExactModel dec M)
+    (P : (n : ℕ) → List K → Prop) :
+    (factor (Op := Op) (Tst := Tst)).Meets I
+      { factorSpec dec with
+        pre := fun d _ X => match d, X with
+          | [n], [as] => P n as
+          | _, _ => False } := by
   routine_intro [n] (A, L, U) reads (as)
   let B := decodeMatrix dec n n as
   change Writes .total I τ _ (Env.frame [n] [A, L, U])
@@ -93,5 +96,15 @@ theorem factor_meets {M : Machine K} {I : Interp Op Tst K} {dec : K → ℝ}
     refine ⟨hp, [ls, us], Mem.readBlocks_of_cons ?_ (Mem.readBlocks_of_cons ?_ rfl), hlo, hup⟩
     · exact Store.Below.readBlock_of hB hl.2.1 hls
     · exact Store.Below.readBlock_of hB hl.2.2 hus
+
+/-- The fixed scalar elimination routine meets its canonical-factor specification. Every
+admitted input executes successfully, including dimension zero. The actual loop uses the
+zero-safe step, while the declared input domain ensures that these factors reconstruct the
+input matrix. -/
+theorem factor_meets {M : Machine K} {I : Interp Op Tst K} {dec : K → ℝ}
+    (hI : IsScalar M I) (hcmp : IsCmp dec I) (hM : ExactModel dec M) :
+    (factor (Op := Op) (Tst := Tst)).Meets I (factorSpec dec) :=
+  factor_meets_of_pre hI hcmp hM fun n as =>
+    ∀ i : Fin n, gaussState (decodeMatrix dec n n as) i.val i i ≠ 0
 
 end NLAlib.LU

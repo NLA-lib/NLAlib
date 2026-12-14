@@ -50,7 +50,7 @@ noncomputable def partitionedBisectionAlgorithm
     (domain : (Fin 3 → ℕ) → Prop) (admitted : ∃ d, domain d)
     (matrixWork matrixWorkspace : MatrixOp → List ℕ → ℕ) (T : ℕ → ℕ)
     (hLit : ∀ d, domain d → IsExactNatLit dec M (max (d 0) 4))
-    (hN : ∀ d, domain d → 2 ≤ d 0) (hT : Monotone T)
+    (_hN : ∀ d, domain d → 2 ≤ d 0) (hT : Monotone T)
     (hadd : ∀ i j, T i + T j ≤ T (i + j))
     (hMatrix : ∀ o ds, matrixWork o ds ≤ T (ds.foldr max 0)) :
     Algorithm
@@ -61,7 +61,7 @@ noncomputable def partitionedBisectionAlgorithm
   refine (Ops.Program.certifies_iff_exec _ _ _).mpr ?_
   intro d hd x I hI τ
   obtain ⟨st, hr, hp, hc, -, -, hm, hgood⟩ := (matrixWorkBisectionAlgorithm M dec mm qr domain
-    admitted matrixWork matrixWorkspace T hLit hN hT hadd hMatrix).correct_exec d hd x I hI τ
+    admitted matrixWork matrixWorkspace T hLit hT hadd hMatrix).correct_exec d hd x I hI τ
   rcases Dense.laws_functionalModel M dec (EntryCodec.pair K) mm qr
     (Dense.resources matrixWork matrixWorkspace) d x I hI with
     ⟨hS, hL, hMM, hQR, hSample, hC, hQ⟩

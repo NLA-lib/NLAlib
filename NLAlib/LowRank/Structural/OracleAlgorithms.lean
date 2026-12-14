@@ -14,7 +14,9 @@ public import NLAlib.Ops.CallSupport
 # Low-rank programs with batched access and local spectral reconstruction
 
 All matrices are column major. The caller supplies the starts. The returned
-buffer is a dense approximation. A separate local routine performs optional
+buffer here is a dense approximation.
+See the `OracleFactors` module for packed outputs.
+A separate local routine performs optional
 rank truncation using the same thin SVD kernel. All arithmetic is exact.
 
 ## Main results
@@ -83,8 +85,9 @@ def truncate : ProgramR :=
     call (Has.inj ProductOp.mul) [m, k - (k - (m - (m - n))), n] (W, T) → (Y)
   }
 
-/-- Given forward sketch Y, left probes P and adjoint sketch Z, form
-$Y(P^{\mathsf{T}} Y)^+Z^{\mathsf{T}}$. Read-only inputs may coincide. -/
+/-- Form the dense product
+$\mathbf{Y}(\mathbf{P}^{\mathsf{T}}\mathbf{Y})^+\mathbf{Z}^{\mathsf{T}}$.
+Read-only inputs may coincide. -/
 def reconstruct : ProgramR :=
   routine% [m, n, l, p] (Y : m * l, P : m * p, Z : n * p) → (B : m * n) {
     let T ← alloc (m * p);
@@ -193,7 +196,8 @@ def nystromSI : ProgramR :=
     run nystrom [n, l] (G, B)
   }
 
-private theorem local_zero (s : Stmt DenseSpectralOracleOp CmpTst)
+/-- A computation built from local kernels incurs no oracle costs. -/
+theorem local_zero (s : Stmt DenseSpectralOracleOp CmpTst)
     (h : s.allOps Sum.isLeft = true) (idx : List ℕ) :
     Count.oracleCost (stmtCost s idx) = 0 := by
   have hs := Stmt.allOps_callsSatisfy Sum.isLeft (fun o _ => o.isLeft = true)

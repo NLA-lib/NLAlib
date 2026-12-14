@@ -209,9 +209,12 @@ theorem product_writes (h : ExactLocal I) {B : Matrix (Fin n) (Fin l) ℝ}
   · simp [matrixMulFn]
   · simp [EntryCodec.scalar, mul_comm]
 
-private abbrev thin (m n : ℕ) := min (Fintype.card (Fin m)) (Fintype.card (Fin n))
+/-- Thin dimension of a finite matrix. -/
+abbrev thin (m n : ℕ) := min (Fintype.card (Fin m)) (Fintype.card (Fin n))
 
-private theorem svd_writes (h : ExactLocal I) (hx : Stored s b o X)
+/-- Write $\mathsf{svdU}(\mathbf{X})$, the singular values and
+$\mathsf{svdV}(\mathbf{X})$ into three consecutive buffers. -/
+theorem svd_writes (h : ExactLocal I) (hx : Stored s b o X)
     (hd : IExp.evalList ρ.idx ds = some [m, n])
     (ha : Operand.evalList ρ ins = some [(b, o)])
     (hb : Operand.evalList ρ outs = some [(z, 0), (z + 1, 0), (z + 2, 0)])

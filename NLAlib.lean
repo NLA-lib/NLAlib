@@ -1026,9 +1026,14 @@ public import NLAlib.LowRank.Structural.EarlyTruncation
 public import NLAlib.LowRank.Structural.Filter
 public import NLAlib.LowRank.Structural.FilteredResidual
 public import NLAlib.LowRank.Structural.OracleAlgorithms
+public import NLAlib.LowRank.Structural.OracleCompression
+public import NLAlib.LowRank.Structural.OracleEarly
 public import NLAlib.LowRank.Structural.OracleExecution
+public import NLAlib.LowRank.Structural.OracleFactors
 public import NLAlib.LowRank.Structural.OracleKernels
 public import NLAlib.LowRank.Structural.OracleKrylov
+public import NLAlib.LowRank.Structural.OracleLate
+public import NLAlib.LowRank.Structural.OracleResources
 public import NLAlib.LowRank.Structural.OracleTruncation
 public import NLAlib.LowRank.Structural.RangeFinder
 public import NLAlib.LowRank.Structural.RitzValues

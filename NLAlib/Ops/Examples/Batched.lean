@@ -41,7 +41,7 @@ abbrev Operation := LocalOp ⊕ BatchedOperatorOp
 /-- Route all matrix access through the common width-one adapter. -/
 def route : Table ROp Operation CmpTst := fun o =>
   if h : o ≠ .operator .matvec then .inr (.inl ⟨o, h⟩)
-  else .inl (column (.inr .forward)).impl
+  else .inl BatchedOperatorOp.matvec.impl
 
 variable {I : Interp Operation CmpTst ℝ} {n : ℕ} {A : Matrix (Fin n) (Fin n) ℝ}
 
@@ -100,21 +100,19 @@ private theorem localCost (o : LocalOp) (d : List ℕ) :
     Count.oracleCost (Count.one (.inl o : Operation) d (Tst := CmpTst)) = 0 :=
   Count.oracleCost_local _ _ rfl
 
-private theorem charged :
-    Count.oracleCost (Count.one (.inr .forward : Operation) [1] (Tst := CmpTst)) =
-      (1, 1, 0) := Count.oracleCost_one .forward [1]
-
 /-- One forward pass per streamed probe. -/
 theorem traceSum_oracleCost (n N x y : ℕ) :
     Count.oracleCost (stmtCost (traceSum n).body [N, n, x, y]) = (N, N, 0) := by
-  simp [traceSum, Routine.link, hutchRoutine, hutch, Stmt.link, route, column, Routine.impl,
-    routineNF, stmtCost, useCost, localCost, Impl.Fits, charged]
+  simp [traceSum, Routine.link, hutchRoutine, hutch, Stmt.link, route,
+    BatchedOperatorOp.matvec, column, Routine.impl,
+    routineNF, stmtCost, useCost, localCost, Impl.Fits, BatchedOperatorOp.cost]
 
 /-- The noise model adds no matrix accesses. -/
 theorem noisyProduct_oracleCost (σ : ℚ) (n x y : ℕ) :
     Count.oracleCost (stmtCost (noisyProduct σ).body [n, x, y]) = (1, 1, 0) := by
-  simp [noisyProduct, Routine.link, nmvRoutine, nmvTree, Stmt.link, route, column, Routine.impl,
-    routineNF, stmtCost, useCost, localCost, Impl.Fits, charged]
+  simp [noisyProduct, Routine.link, nmvRoutine, nmvTree, Stmt.link, route,
+    BatchedOperatorOp.matvec, column, Routine.impl,
+    routineNF, stmtCost, useCost, localCost, Impl.Fits, BatchedOperatorOp.cost]
 
 /-- Local scalar and vector operations together with batch access. -/
 abbrev FormOp := (ScalarOp ⊕ Blas1Op) ⊕ BatchedOperatorOp

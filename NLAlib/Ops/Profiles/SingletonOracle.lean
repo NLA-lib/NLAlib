@@ -21,13 +21,17 @@ width one to the same hidden matrix, with no matrix buffer or new workspace.
 
 ## Main results
 
+* `NLAlib.Ops.BatchedOperatorOp.matvec` and `NLAlib.Ops.BatchedOperatorOp.rmatvec`
+  take the ordinary matrix dimensions and vector buffers. The caller supplies no width.
 * `NLAlib.Ops.SingletonOracle.satisfies` implements the vector contract.
 * `NLAlib.Ops.SingletonOracle.table` links scalar and BLAS programs to batched access.
 -/
 
 @[expose] public section
 
-namespace NLAlib.Ops.SingletonOracle
+namespace NLAlib.Ops
+
+namespace SingletonOracle
 
 open scoped Matrix
 
@@ -83,13 +87,60 @@ theorem satisfies {o : Op} {A : Matrix (Fin m) (Fin n) ℝ}
     (column o).impl.Satisfies I .total ((matvecRel id A).spec (MatvecOperands m n)) :=
   (column_meets ho).satisfies_ofRel (implements_column o A) fun _ _ _ h => h.2.1.1
 
+end SingletonOracle
+
+namespace BatchedOperatorOp
+
+open scoped Matrix
+
+variable {Op Tst : Type} [Has BatchedOperatorOp Op]
+
+/-- Compute the forward product. Use `run matvec [m, n] (x, y)` for an
+`m × n` matrix, an input of length `n` and an output of length `m`. -/
+def matvec : Routine Op Tst :=
+  SingletonOracle.column (Has.inj BatchedOperatorOp.forward)
+
+/-- Compute the adjoint product. Use `run rmatvec [n, m] (x, y)` with
+the dimensions of the adjoint, so the input has length `m`. -/
+def rmatvec : Routine Op Tst :=
+  SingletonOracle.column (Has.inj BatchedOperatorOp.adjoint)
+
+variable {m n : ℕ} {I : Interp Op Tst ℝ} {A : Matrix (Fin m) (Fin n) ℝ}
+
+/-- Vector access requires only the batched oracle contract. -/
+theorem matvec_meets [h : IsBatchedOracle I A] :
+    matvec.Meets I (Routine.Spec.ofRel (matvecRel id A) (· = [m, n])) :=
+  SingletonOracle.column_meets (h.exact_call .forward)
+
+/-- The adjoint uses the same oracle as the forward product. -/
+theorem rmatvec_meets [h : IsBatchedOracle I A] :
+    rmatvec.Meets I (Routine.Spec.ofRel (matvecRel id Aᴴ) (· = [n, m])) :=
+  SingletonOracle.column_meets (A := Aᴴ) (h.exact_call .adjoint)
+
+/-- One forward column and one pass, independent of dimensions and offsets. -/
+@[simp] theorem matvec_oracleCost (m n x y : ℕ) :
+    Count.oracleCost (stmtCost (matvec (Op := Op) (Tst := Tst)).body [m, n, x, y]) =
+      (1, 1, 0) :=
+  Count.oracleCost_one .forward [1]
+
+/-- One adjoint column and one pass, independent of dimensions and offsets. -/
+@[simp] theorem rmatvec_oracleCost (m n x y : ℕ) :
+    Count.oracleCost (stmtCost (rmatvec (Op := Op) (Tst := Tst)).body [n, m, x, y]) =
+      (1, 0, 1) :=
+  Count.oracleCost_one .adjoint [1]
+
+end BatchedOperatorOp
+
+namespace SingletonOracle
+
+variable {Op Tst : Type} {m n : ℕ} {I : Interp Op Tst ℝ}
 variable [Has ScalarOp Op] [Has Blas1Op Op] [Has BatchedOperatorOp Op]
 
 /-- Keep local arithmetic intact and implement every matvec by one forward batch. -/
 def table : Table Standard.Operation Op Tst
   | .scalar o => .inr (Has.inj o)
   | .blas o => .inr (Has.inj o)
-  | .matvec => .inl (column (Has.inj BatchedOperatorOp.forward)).impl
+  | .matvec => .inl BatchedOperatorOp.matvec.impl
 
 /-- The exact operator seen by a vector solver is the hidden matrix itself. -/
 theorem matvec {A : Matrix (Fin m) (Fin n) ℝ} [h : IsBatchedOracle I A] :
@@ -150,4 +201,6 @@ theorem peak_le (R : Routine Standard.Operation Tst) (idx : List ℕ) :
   subst r
   rfl
 
-end NLAlib.Ops.SingletonOracle
+end SingletonOracle
+
+end NLAlib.Ops

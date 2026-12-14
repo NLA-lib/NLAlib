@@ -39,8 +39,9 @@ def system : Table DenseSpectralOracleOp Target CmpTst := fun o => .inr (.inl o)
 def linkTable : Table Signature Target CmpTst
   | .scalar o => .inr (.inl (Has.inj o))
   | .blas o => .inr (.inl (Has.inj o))
-  | .operator => .inl (column (.inl (.inr .forward))).impl
-  | .preconditioner => .inl (column (.inr .forward)).impl
+  | .operator => .inl (@BatchedOperatorOp.matvec Target CmpTst
+      (Has.sumLeft _ DenseSpectralOracleOp _ inferInstance)).impl
+  | .preconditioner => .inl BatchedOperatorOp.matvec.impl
 
 /-- The original arithmetic budget with separately priced oracle applications. -/
 noncomputable def charge : Signature → List ℕ → Count Target CmpTst

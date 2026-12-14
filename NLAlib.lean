@@ -1736,6 +1736,7 @@ public import NLAlib.Ops.Counted
 public import NLAlib.Ops.CountedLoop
 public import NLAlib.Ops.Dependence
 public import NLAlib.Ops.Examples.Backward
+public import NLAlib.Ops.Examples.Batched
 public import NLAlib.Ops.Examples.Bilinear
 public import NLAlib.Ops.Examples.Bits
 public import NLAlib.Ops.Examples.Built

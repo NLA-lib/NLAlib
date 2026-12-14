@@ -150,7 +150,7 @@ theorem IsMeasurableFamily.exists_posSemidef_le_measureReal_lt_frobNorm_sub_mul_
       {X | (X, (alg s).run (O X)) ∈ Bᶜ} := by
     have he := hb.preimage (measurable_id.prodMk ((h.isMeasurable s).measurable_run ho))
     refine le_trans ?_ (probReal_compl_eq_one_sub (μ := gaussianMatrix d M) he).symm.le
-    have hn := measureReal_large_norm_of_hasLaw_gaussianMatrix HasLaw.id hd hk
+    have hn := measureReal_specNorm_sq_gt_le_of_hasLaw_gaussianMatrix HasLaw.id hd hk
     have hu := (h.isMeasurable s).measureReal_frobNorm_sub_shiftedGram_mul_run_sq_le
       hε hk hd hc hq (hp s)
     rw [le_sub_comm]

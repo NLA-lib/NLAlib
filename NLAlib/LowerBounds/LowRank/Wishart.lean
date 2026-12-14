@@ -154,7 +154,8 @@ private theorem measureReal_large_inverse (hX : HasLaw X (gaussianMatrix d m) μ
 
 omit [DecidableEq d] in
 /-- Gaussian spectral tail at six times the square root of the ambient dimension. -/
-theorem measureReal_large_norm_of_hasLaw_gaussianMatrix (hX : HasLaw X (gaussianMatrix d m) μ)
+theorem measureReal_specNorm_sq_gt_le_of_hasLaw_gaussianMatrix
+    (hX : HasLaw X (gaussianMatrix d m) μ)
     (hd : Fintype.card m + k = Fintype.card d) (hk : 2 ≤ k) :
     μ.real {ω | 36 * (Fintype.card d : ℝ) < specNorm (X ω) ^ 2} ≤ 1 / 20 := by
   have := hX.isProbabilityMeasure
@@ -217,7 +218,7 @@ theorem measureReal_frobNorm_shiftedGram_le_and_trace_lt_le_of_hasLaw_gaussianMa
   have := hX.isProbabilityMeasure
   have hr := ae_rank_eq_min_of_hasLaw_gaussianMatrix hX
   rw [min_eq_right (by omega)] at hr
-  have hn := measureReal_large_norm_of_hasLaw_gaussianMatrix hX hd hk
+  have hn := measureReal_specNorm_sq_gt_le_of_hasLaw_gaussianMatrix hX hd hk
   have hi := measureReal_large_inverse hX hd hk
   refine le_trans (measureReal_mono_ae ?_) ((measureReal_union_le _ _).trans
     ((add_le_add hn hi).trans (by norm_num)))

@@ -22,7 +22,7 @@ oracle calls are required for compression or rank truncation.
 * `NLAlib.QueryAlgorithm.run_rbkiSumQueries` gives the exact projection onto the sum.
 * `NLAlib.QueryAlgorithm.usesSide_rbkiSumQueries` gives the forward and adjoint schedule.
 * `NLAlib.QueryAlgorithm.eval_rbkiSumRoutine_transcript` connects the buffers to the answers.
-* `NLAlib.QueryAlgorithm.integral_frobNorm_sub_truncatedSVD_run_rbkiSumQueries_sq_le`
+* `integral_frobNorm_sub_truncatedSVD_run_rbkiSumQueries_sq_le_of_hasLaw_gaussianMatrix`
   transfers the Gaussian relative-error bound to the query algorithm.
 -/
 
@@ -304,7 +304,7 @@ theorem eval_rbkiSumRoutine_transcript {I : Interp OperatorPairOp Empty ℝ} (τ
 
 /-- The Gaussian two-run guarantee transferred to the matvec algorithm.
 The starts need only have the stated marginal laws. The rank truncation is local. -/
-theorem integral_frobNorm_sub_truncatedSVD_run_rbkiSumQueries_sq_le
+theorem integral_frobNorm_sub_truncatedSVD_run_rbkiSumQueries_sq_le_of_hasLaw_gaussianMatrix
     {μ : Measure S} {k j : ℕ} {U : S → Matrix (Fin n) (Fin (2 * k + 1)) ℝ}
     {V : S → Matrix (Fin n) (Fin (2 * (k + j) + 1)) ℝ}
     (hu : HasLaw U (gaussianMatrix (Fin n) (Fin (2 * k + 1))) μ)

@@ -91,7 +91,7 @@ private theorem exists_frame_projection {P : Matrix d d ℝ} (hP : IsStarProject
 
 omit [DecidableEq m] in
 /-- Average energy left in the complement of a Gaussian block sampled in two fixed frames. -/
-theorem integral_frobNorm_one_sub_rangeProjector_mul_frame_sq
+theorem HasOrthonormalCols.integral_frobNorm_one_sub_rangeProjector_mul_frame_sq
     {V : Matrix d s ℝ} (hV : HasOrthonormalCols V)
     {B : Matrix m t ℝ} (hB : HasOrthonormalCols B)
     (C : Matrix d b ℝ) (hC : V * Vᴴ * C = C)
@@ -132,7 +132,7 @@ theorem integral_frobNorm_one_sub_rangeProjector_resample_mul_sq_le
       ∂gaussianMatrix d m ≤ (1 - (F.rank : ℝ) / E.rank) * frobNorm C ^ 2 := by
   obtain ⟨V, hV, hv⟩ := exists_frame_projection hE
   obtain ⟨B, hB, hb⟩ := exists_frame_projection hF
-  have he := integral_frobNorm_one_sub_rangeProjector_mul_frame_sq hV hB C
+  have he := hV.integral_frobNorm_one_sub_rangeProjector_mul_frame_sq hB C
     (by rwa [hv]) (by simpa)
   simp only [Fintype.card_fin] at he
   rw [← he]

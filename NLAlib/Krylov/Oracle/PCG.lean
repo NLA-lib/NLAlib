@@ -6,13 +6,14 @@ Authors: NLAlib contributors
 module
 
 public import NLAlib.Krylov.Oracle
+public import NLAlib.Ops.Profiles.IndexedOracle
 public import NLAlib.Krylov.CG.HSPCG.ZeroStart
 
 /-!
 # Two independently charged matrix oracles for PCG
 
-The left summand supplies local operations and the system oracle. The right
-summand is a separate oracle for the applied inverse preconditioner.
+The system uses channel `false` and the applied inverse preconditioner uses
+channel `true`. Both channels share the same local scalar and vector operations.
 
 ## Main results
 
@@ -30,25 +31,24 @@ open Ops Ops.RealKernels Ops.SingletonOracle CG.HSPCG
 open scoped MatrixOrder
 
 /-- Keep the two matrices distinct even when they have the same dimension. -/
-abbrev Target := DenseSpectralOracleOp ⊕ BatchedOperatorOp
+abbrev Target := IndexedOracle.Operation DenseSpectralOp Bool
 
 /-- Embed the system model in the two-oracle model. -/
-def system : Table DenseSpectralOracleOp Target CmpTst := fun o => .inr (.inl o)
+def system : Table DenseSpectralOracleOp Target CmpTst := IndexedOracle.select false
 
 /-- Each matrix application uses a width-one batch on its own channel. -/
 def linkTable : Table Signature Target CmpTst
-  | .scalar o => .inr (.inl (Has.inj o))
-  | .blas o => .inr (.inl (Has.inj o))
-  | .operator => .inl (@BatchedOperatorOp.matvec Target CmpTst
-      (Has.sumLeft _ DenseSpectralOracleOp _ inferInstance)).impl
-  | .preconditioner => .inl BatchedOperatorOp.matvec.impl
+  | .scalar o => system (Has.inj o)
+  | .blas o => system (Has.inj o)
+  | .operator => .inl (IndexedOracle.matvec false).impl
+  | .preconditioner => .inl (IndexedOracle.matvec true).impl
 
 /-- The original arithmetic budget with separately priced oracle applications. -/
 noncomputable def charge : Signature → List ℕ → Count Target CmpTst
-  | .scalar o, d => Count.one (.inl (Has.inj o)) d
-  | .blas o, d => Count.one (.inl (Has.inj o)) d
-  | .operator, _ => Count.one (.inl (.inr .forward)) [1]
-  | .preconditioner, _ => Count.one (.inr .forward) [1]
+  | .scalar o, d => Count.one (IndexedOracle.embed false (Has.inj o : DenseSpectralOracleOp)) d
+  | .blas o, d => Count.one (IndexedOracle.embed false (Has.inj o : DenseSpectralOracleOp)) d
+  | .operator, _ => Count.one (.inr (false, .forward)) [1]
+  | .preconditioner, _ => Count.one (.inr (true, .forward)) [1]
 
 /-- Full operation bound, including scalar and vector arithmetic. -/
 theorem count_le (R : Routine Signature CmpTst) (idx : List ℕ) :
@@ -61,34 +61,26 @@ theorem count_le (R : Routine Signature CmpTst) (idx : List ℕ) :
 
 /-- Select passes and directional widths for either system or preconditioner. -/
 noncomputable def queries (prec : Bool) : Count Target CmpTst →+ ℕ × ℕ × ℕ :=
-  Count.lift fun k d => match k with
-    | .inl (.inl (.inr o)) => if prec then 0 else o.cost d
-    | .inl (.inr o) => if prec then o.cost d else 0
-    | _ => 0
+  IndexedOracle.queries prec
 
 /-- Resource bounds hold for every run below the static budget. -/
-theorem queries_mono (prec : Bool) : Monotone (queries prec) := by
-  intro a b hab
-  obtain ⟨c, rfl⟩ := exists_add_of_le hab
-  rw [map_add]
-  exact ⟨Nat.le_add_right _ _, Nat.le_add_right _ _, Nat.le_add_right _ _⟩
+theorem queries_mono (prec : Bool) : Monotone (queries prec) :=
+  IndexedOracle.queries_mono prec
 
 private theorem scalar (p : Bool) (o : ScalarOp) (d : List ℕ) :
-    queries p (charge (Has.inj o) d) = 0 := by
-  change queries p (Count.one (.inl (Has.inj o)) d) = 0
-  simp [queries, Count.one, Count.lift_single]
+    queries p (charge (Has.inj o) d) = 0 :=
+  IndexedOracle.queries_local p _ d
 
 private theorem vector (p : Bool) (o : Blas1Op) (d : List ℕ) :
-    queries p (charge (Has.inj o) d) = 0 := by
-  change queries p (Count.one (.inl (Has.inj o)) d) = 0
-  simp [queries, Count.one, Count.lift_single]
+    queries p (charge (Has.inj o) d) = 0 :=
+  IndexedOracle.queries_local p _ d
 
 private theorem products (p : Bool) (d : List ℕ) :
     queries p (charge (Has.inj OperatorOp.matvec) d) +
       queries p (charge (Tagged.inj Preconditioner OperatorOp.matvec) d) = (1, 1, 0) := by
-  change queries p (Count.one (.inl (.inr .forward)) [1]) +
-    queries p (Count.one (.inr .forward) [1]) = _
-  cases p <;> simp [queries, Count.one, Count.lift_single] <;> rfl
+  change queries p (Count.one (.inr (false, .forward)) [1]) +
+    queries p (Count.one (.inr (true, .forward)) [1]) = _
+  cases p <;> simp [queries, BatchedOperatorOp.cost]
 
 variable {I : Interp Target CmpTst ℝ} {n : ℕ} {A P : Matrix (Fin n) (Fin n) ℝ}
 
@@ -108,8 +100,8 @@ def solve : Routine Target CmpTst :=
 
 /-- The two exact forward kernels realize the original PCG recurrence. -/
 theorem solve_meets (h : Local (I.link system))
-    (ha : I.IsFn .total (.inl (.inr .forward)) (BatchedOperatorOp.kernel A .forward) AnyOperands)
-    (hp : I.IsFn .total (.inr .forward) (BatchedOperatorOp.kernel P .forward) AnyOperands)
+    (ha : I.IsFn .total (.inr (false, .forward)) (BatchedOperatorOp.kernel A .forward) AnyOperands)
+    (hp : I.IsFn .total (.inr (true, .forward)) (BatchedOperatorOp.kernel P .forward) AnyOperands)
     (a : A.PosDef) (p : P.PosDef) :
     solve.Meets I (solveSpec id A P) := by
   have hA : IsExactMatvec id A (I.link linkTable) :=
@@ -135,8 +127,8 @@ def zero : Routine Target CmpTst :=
 
 /-- The two exact forward kernels realize the original PCG recurrence. -/
 theorem zero_meets (h : Local (I.link system))
-    (ha : I.IsFn .total (.inl (.inr .forward)) (BatchedOperatorOp.kernel A .forward) AnyOperands)
-    (hp : I.IsFn .total (.inr .forward) (BatchedOperatorOp.kernel P .forward) AnyOperands)
+    (ha : I.IsFn .total (.inr (false, .forward)) (BatchedOperatorOp.kernel A .forward) AnyOperands)
+    (hp : I.IsFn .total (.inr (true, .forward)) (BatchedOperatorOp.kernel P .forward) AnyOperands)
     (a : A.PosDef) (p : P.PosDef) :
     zero.Meets I (zeroStartSpec id A P) := by
   have hA : IsExactMatvec id A (I.link linkTable) :=

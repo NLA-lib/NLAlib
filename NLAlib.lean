@@ -1887,6 +1887,7 @@ public import NLAlib.Ops.Profiles.ExactBlas
 public import NLAlib.Ops.Profiles.ExactLinear
 public import NLAlib.Ops.Profiles.ExactLinearScalar
 public import NLAlib.Ops.Profiles.ExactScalarLinear
+public import NLAlib.Ops.Profiles.IndexedOracle
 public import NLAlib.Ops.Profiles.NearestMachine
 public import NLAlib.Ops.Profiles.RCLikeScalar
 public import NLAlib.Ops.Profiles.RCLikeScalarTrees

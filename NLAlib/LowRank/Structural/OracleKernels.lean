@@ -21,8 +21,16 @@ and `NLAlib.SpectralKernels.truncate_writes` from the matrix layer.
 
 namespace NLAlib.LowRank.Oracle
 
-export NLAlib.SpectralKernels (ExactLocal Stored thin exactLocal_of_contracts transpose_writes
-  product_writes svd_writes pseudoinverse_writes truncate_writes)
+export NLAlib.SpectralKernels (ExactLocal Stored thin transpose_writes product_writes svd_writes)
+
+/-- Derive the local execution contract from the individual kernel contracts. -/
+alias exactLocal_of_contracts := SpectralKernels.exactLocal_of_contracts
+
+/-- The cross-sketch inverse writes its Moore–Penrose pseudoinverse. -/
+alias pseudoinverse_writes := SpectralKernels.pseudoinverse_writes
+
+/-- The local truncation writes the truncated SVD. -/
+alias truncate_writes := SpectralKernels.truncate_writes
 
 namespace Stored
 

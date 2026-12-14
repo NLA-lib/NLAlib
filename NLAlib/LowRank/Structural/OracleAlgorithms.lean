@@ -37,8 +37,24 @@ open scoped Matrix
 
 local notation "ProgramR" => Routine DenseSpectralOracleOp CmpTst
 
-export NLAlib.SpectralKernels (transpose pseudoinverse truncate local_zero
-  mul_conjTranspose_svdU_eq_pinv mul_conjTranspose_svdV_eq_truncatedSVD)
+export NLAlib.SpectralKernels (local_zero)
+
+-- Keep the public low-rank declaration names available to the Explorer and downstream imports.
+/-- Local transpose used in the low-rank reconstruction. -/
+abbrev transpose : ProgramR := SpectralKernels.transpose
+
+/-- Local pseudoinverse of the cross sketch. -/
+abbrev pseudoinverse : ProgramR := SpectralKernels.pseudoinverse
+
+/-- Local rank truncation by a thin SVD. -/
+abbrev truncate : ProgramR := SpectralKernels.truncate
+
+/-- Identify the local inverse obtained from the singular factors. -/
+alias mul_conjTranspose_svdU_eq_pinv := SpectralKernels.mul_conjTranspose_svdU_eq_pinv
+
+/-- Identify the local truncation obtained from the leading singular factors. -/
+alias mul_conjTranspose_svdV_eq_truncatedSVD :=
+  SpectralKernels.mul_conjTranspose_svdV_eq_truncatedSVD
 
 /-- Form the dense product
 $\mathbf{Y}(\mathbf{P}^{\mathsf{T}}\mathbf{Y})^+\mathbf{Z}^{\mathsf{T}}$.

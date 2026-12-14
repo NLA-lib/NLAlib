@@ -49,7 +49,8 @@ def factorSpace (m l p : ℕ) := m * p + p * l + l * p + inverseSpace p l
 theorem factor_resources (m n l p i j k b : ℕ) :
     localWork sv (stmtCost factor.body [m, n, l, p, i, j, k, b]) = factorWork sv m l p ∧
     stmtPeak (fun _ _ => 0) factor.body [m, n, l, p, i, j, k, b] = factorSpace m l p := by
-  simp [factor, transpose, stmtCost, stmtPeak, useCost, IExp.evalList, IExp.eval,
+  simp [factor, transpose, SpectralKernels.transpose, stmtCost, stmtPeak,
+    useCost, IExp.evalList, IExp.eval,
     Finset.sum_const, price_one, factorWork, factorSpace, add_assoc,
     (pseudoinverse_resources sv p l 0 0).1, (pseudoinverse_resources sv p l 0 0).2]
   simp [Has.inj, arithmeticPrice]
@@ -68,7 +69,8 @@ def liftSpace (d n k : ℕ) :=
 theorem liftFactors_resources (m d n k : ℕ) :
     localWork sv (stmtCost liftFactors.body [m, d, n, k, 0, 0, 0]) = liftWork sv m d n k ∧
     stmtPeak (fun _ _ => 0) liftFactors.body [m, d, n, k, 0, 0, 0] = liftSpace d n k := by
-  simp [liftFactors, transpose, stmtCost, stmtPeak, useCost, IExp.evalList, IExp.eval,
+  simp [liftFactors, transpose, SpectralKernels.transpose, stmtCost, stmtPeak,
+    useCost, IExp.evalList, IExp.eval,
     Finset.sum_const, price_one, liftWork, liftSpace, add_assoc, clip, Has.inj, arithmeticPrice]
 
 /-- Work of late truncation without forming the target. -/
@@ -85,7 +87,8 @@ def compressSpace (m n p k : ℕ) :=
 theorem compress_resources (m n p k : ℕ) :
     localWork sv (stmtCost compress.body [m, n, p, k, 0, 0]) = compressWork sv m n p k ∧
     stmtPeak (fun _ _ => 0) compress.body [m, n, p, k, 0, 0] = compressSpace m n p k := by
-  simp [compress, transpose, stmtCost, stmtPeak, useCost, IExp.evalList, IExp.eval,
+  simp [compress, transpose, SpectralKernels.transpose, stmtCost, stmtPeak,
+    useCost, IExp.evalList, IExp.eval,
     Finset.sum_const, price_one, compressWork, compressSpace, add_assoc, clip,
     Has.inj, arithmeticPrice, (liftFactors_resources sv m (min m p) n k).1,
     (liftFactors_resources sv m (min m p) n k).2]
@@ -104,7 +107,8 @@ def sketchSpace (m l k : ℕ) :=
 theorem truncate_resources (m l k : ℕ) :
     localWork sv (stmtCost truncate.body [m, l, k, 0, 0]) = sketchWork sv m l k ∧
     stmtPeak (fun _ _ => 0) truncate.body [m, l, k, 0, 0] = sketchSpace m l k := by
-  simp [truncate, transpose, stmtCost, stmtPeak, useCost, IExp.evalList, IExp.eval,
+  simp [truncate, SpectralKernels.truncate, SpectralKernels.transpose, stmtCost, stmtPeak,
+    useCost, IExp.evalList, IExp.eval,
     Finset.sum_const, price_one, sketchWork, sketchSpace, add_assoc, clip, Has.inj,
         arithmeticPrice]
 

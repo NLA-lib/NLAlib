@@ -8,7 +8,6 @@ module
 public import NLAlib.Ops.Examples.NoisyLinked
 public import NLAlib.Ops.Examples.Hutch
 public import NLAlib.Ops.Examples.Bilinear
-public import NLAlib.Matrix.Factorizations.DenseSpectralOracle
 public import NLAlib.Ops.Profiles.SingletonOracle
 
 /-!
@@ -16,13 +15,22 @@ public import NLAlib.Ops.Profiles.SingletonOracle
 
 A streaming estimator keeps one probe at a time. Its queries are independent
 of past responses even though it sends them in separate passes.
+
+## Main results
+
+* `NLAlib.Ops.Examples.Batched.traceSum_meets` and
+  `NLAlib.Ops.Examples.Batched.traceSum_oracleCost` certify the result and query budget.
+* `NLAlib.Ops.Examples.Batched.noisyProduct_meets` and
+  `NLAlib.Ops.Examples.Batched.noisyProduct_oracleCost` certify the result and query budget.
+* `NLAlib.Ops.Examples.Batched.form_meets` and
+  `NLAlib.Ops.Examples.Batched.form_oracleCost` certify the result and query budget.
 -/
 
 @[expose] public section
 
 namespace NLAlib.Ops.Examples.Batched
 
-open SingletonOracle RealKernels
+open SingletonOracle
 
 /-- The local alphabet excludes the old matrix call. -/
 abbrev LocalOp := {o : ROp // o ≠ .operator .matvec}
@@ -108,13 +116,19 @@ theorem noisyProduct_oracleCost (σ : ℚ) (n x y : ℕ) :
   simp [noisyProduct, Routine.link, nmvRoutine, nmvTree, Stmt.link, route, column, Routine.impl,
     routineNF, stmtCost, useCost, localCost, Impl.Fits, charged]
 
-/-- The rectangular bilinear form in the dense spectral oracle model. -/
-def form (m n : ℕ) : Routine DenseSpectralOracleOp CmpTst :=
+/-- Local scalar and vector operations together with batch access. -/
+abbrev FormOp := (ScalarOp ⊕ Blas1Op) ⊕ BatchedOperatorOp
+
+instance : Has ScalarOp FormOp := Has.sumLeft _ _ _ inferInstance
+instance : Has Blas1Op FormOp := Has.sumLeft _ _ _ inferInstance
+
+/-- A rectangular bilinear form using the vector part of the oracle model. -/
+def form (m n : ℕ) : Routine FormOp CmpTst :=
   (bilinearRoutine (Op := Standard.Operation) m n).link table
 
 /-- A local dot product and one exact forward query realize the bilinear form. -/
 theorem form_meets {m n : ℕ} {B : Matrix (Fin m) (Fin n) ℝ}
-    {J : Interp DenseSpectralOracleOp CmpTst ℝ} [IsBatchedOracle J B] (hk : Local J) :
+    {J : Interp FormOp CmpTst ℝ} [IsBatchedOracle J B] (hk : Local J) :
     (form m n).Meets J
       (Routine.Spec.ofRel (bilinearRel id B 0) fun d => d = [m, n]) :=
   (bilinearRoutine_meets (matvec (A := B)) hk.blas_link.dot_zero trivial).of_link
@@ -122,9 +136,9 @@ theorem form_meets {m n : ℕ} {B : Matrix (Fin m) (Fin n) ℝ}
 /-- The dot product adds no matrix accesses. -/
 theorem form_oracleCost (m n x y z : ℕ) :
     Count.oracleCost (stmtCost (form m n).body [m, n, x, y, z]) ≤ (1, 1, 0) := by
-  refine (Count.oracleCost_mono (count_le (Op := DenseSpectralOracleOp)
+  refine (Count.oracleCost_mono (count_le (Op := FormOp)
     (bilinearRoutine (Op := Standard.Operation) (Tst := CmpTst) m n) [m, n, x, y, z])).trans ?_
-  have hd : Count.oracleCost (price (Op := DenseSpectralOracleOp) (Tst := CmpTst)
+  have hd : Count.oracleCost (price (Op := FormOp) (Tst := CmpTst)
       (Has.inj Blas1Op.dot) [m]) = 0 := Count.oracleCost_local _ _ rfl
   simp only [bilinearRoutine, stmtCost_bilinear, bilinearCount, map_add, Count.substitute_one,
     hd, add_zero]

@@ -15,6 +15,11 @@ public import NLAlib.Ops.Profiles.BatchedOracle
 The first response determines the basis. The basis and projected probes are
 ready together for the second pass. The common driver's data operand has
 length zero and is never passed to a kernel.
+
+## Main results
+
+* `NLAlib.HutchPlusPlus.Oracle.estimate_meets` and
+  `NLAlib.HutchPlusPlus.Oracle.estimate_oracleCost` certify the result and query budget.
 -/
 
 @[expose] public section

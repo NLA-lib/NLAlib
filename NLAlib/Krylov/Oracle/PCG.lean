@@ -13,6 +13,13 @@ public import NLAlib.Krylov.CG.HSPCG.ZeroStart
 
 The left summand supplies local operations and the system oracle. The right
 summand is a separate oracle for the applied inverse preconditioner.
+
+## Main results
+
+* `NLAlib.Krylov.Oracle.PCG.solve_meets` and
+  `NLAlib.Krylov.Oracle.PCG.solve_oracleCost` certify the result and query budget.
+* `NLAlib.Krylov.Oracle.PCG.zero_meets` and
+  `NLAlib.Krylov.Oracle.PCG.zero_oracleCost` certify the result and query budget.
 -/
 
 @[expose] public section

@@ -13,6 +13,11 @@ public import NLAlib.Ops.Profiles.BatchedOracle
 
 Every step submits all columns together. The adjoint input depends on the
 forward response and its basis extension, so it is a separate pass.
+
+## Main results
+
+* `NLAlib.Krylov.GolubKahan.Band.Oracle.solve_meets` and
+  `NLAlib.Krylov.GolubKahan.Band.Oracle.solve_oracleCost` certify the result and query budget.
 -/
 
 @[expose] public section

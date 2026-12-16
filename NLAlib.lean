@@ -1079,6 +1079,7 @@ public import NLAlib.LowRank.Structural.Truncation
 public import NLAlib.LowerBounds.Eigensolvers.Precision
 public import NLAlib.LowerBounds.Krylov.LinearSystems
 public import NLAlib.LowerBounds.LowRank.Adaptive
+public import NLAlib.LowerBounds.LowRank.Batches
 public import NLAlib.LowerBounds.LowRank.BlockKrylovSum
 public import NLAlib.LowerBounds.LowRank.BlockSize
 public import NLAlib.LowerBounds.LowRank.EarlyTruncation
@@ -1088,6 +1089,7 @@ public import NLAlib.LowerBounds.LowRank.FewPasses
 public import NLAlib.LowerBounds.LowRank.FiniteSpectrum
 public import NLAlib.LowerBounds.LowRank.Minimax
 public import NLAlib.LowerBounds.LowRank.NuclearMinimax
+public import NLAlib.LowerBounds.LowRank.Oracle
 public import NLAlib.LowerBounds.LowRank.Posterior
 public import NLAlib.LowerBounds.LowRank.RangeRecovery
 public import NLAlib.LowerBounds.LowRank.RotationInvariant

@@ -1931,6 +1931,7 @@ public import NLAlib.Ops.Probability
 public import NLAlib.Ops.Profile
 public import NLAlib.Ops.Profiles.AdaptiveCallSupport
 public import NLAlib.Ops.Profiles.AdaptiveStdModelCalls
+public import NLAlib.Ops.Profiles.BatchedError
 public import NLAlib.Ops.Profiles.BatchedOracle
 public import NLAlib.Ops.Profiles.Blas
 public import NLAlib.Ops.Profiles.BlasCert

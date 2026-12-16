@@ -982,6 +982,7 @@ public import NLAlib.Krylov.Oracle
 public import NLAlib.Krylov.Oracle.Execution
 public import NLAlib.Krylov.Oracle.LeastSquares
 public import NLAlib.Krylov.Oracle.PCG
+public import NLAlib.Krylov.Oracle.ShortMINRES
 public import NLAlib.Krylov.Oracle.Solvers
 public import NLAlib.Krylov.Oracle.Work
 public import NLAlib.Krylov.Orthogonalization.CGS2.Extend

@@ -8,7 +8,7 @@ module
 public import NLAlib.LowRank.Gaussian.OracleBounds
 public import NLAlib.LowRank.Gaussian.NystromBlockKrylov
 public import NLAlib.LowRank.Gaussian.BlockKrylovFrobenius
-public import NLAlib.LowRank.Gaussian.BlockKrylovSum
+public import NLAlib.LowRank.Gaussian.BlockKrylovSumTail
 public import NLAlib.LowRank.Gaussian.RangeFinderTail
 public import NLAlib.LowRank.Gaussian.NystromTail
 public import NLAlib.LowRank.Gaussian.GeneralizedNystrom
@@ -464,5 +464,39 @@ theorem integral_frobNorm_sub_earlyLateRSVDFactors_sq_le
   simpa only [Fintype.card_fin] using
     integral_frobNorm_sub_earlyTruncatedRSVD_sq_le_of_hasLaw_gaussianMatrix
       A hX (k := j) (by simpa) (by simpa)
+
+/-- The two-space Frobenius tail for arbitrary optimal cuts. The first depth and
+second width depend on the inverse cube root of the requested relative error. -/
+theorem measureReal_frobNorm_sub_lateRBKISumFactors_gt_le
+    [IsBatchedOracle (I.link includeCore) A]
+    (hS : IsSample I) (h : ExactLocal (I.link includeCore)) (r d k : ℕ)
+    (ht : IsTapeLaw law μ ξ) (hg : law Stream.gauss = gaussianReal 0 1)
+    (hz : z < s.store.length)
+    (hc : m * (capped m n (r * (p + l) + d * l) k) +
+        (capped m n (r * (p + l) + d * l) k) * n ≤ s.store.len z)
+    {j : ℕ} (hk : 0 < k) (hl : k + 2 ≤ l) (hp : k + j + 2 ≤ p)
+    {ε δ : ℝ} (hε : 0 < ε) (hε1 : ε ≤ 1) (hδ : 0 < δ)
+    (hj : Real.exp 2 * k / (ε * 2) ^ (3 : ℝ)⁻¹ ≤ (j : ℝ) + 1)
+    (hq : 1 + (2 ^ (6 : ℝ)⁻¹ / (2 * ε ^ (3 : ℝ)⁻¹) + Real.sqrt (4 * 2 + 1) / 8) *
+      Real.log (256 * k ^ 3 * (2 + 1) * (min m n : ℕ) / (ε ^ 2 * δ)) ≤ ((r + d : ℕ) : ℝ))
+    (hr : 1 + Real.sqrt (4 * 2 + 1) / 8 *
+      Real.log (256 * k ^ 2 * ((k : ℝ) + j) * (2 + 1) * (min m n : ℕ) / (ε ^ 2 * δ)) ≤ r) :
+    μ.real {ω | (1 + ε) * frobNorm (A - truncatedSVD A k) < frobNorm (A -
+      result lateRBKISumFactors I s z m n (capped m n (r * (p + l) + d * l) k)
+        [m, n, l, p, r, d, k] (ξ ω))} ≤ δ := by
+  obtain ⟨X, Z, hX, hZ, _, he⟩ :=
+    lateRBKISumFactors_gaussian (A := A) (l := l) (p := p) hS h r d k ht hg hz hc
+  have hb := measureReal_schattenNorm_sub_truncatedSVD_rbkiSum_gt_le_of_hasLaw_gaussianMatrix
+    (p := 2) le_rfl (by norm_num) A hX hZ (j := j) (q₁ := r + d) (q₂ := r)
+    hk (by simpa) (by simpa) hε hε1 hδ (by simpa) (by simpa using hq) (by simpa using hr)
+  simp only [schattenNorm_two] at hb
+  have := hX.isProbabilityMeasure
+  refine le_trans (measureReal_mono ?_) hb
+  intro ω hω
+  simp only [Set.mem_ofPred_eq] at hω ⊢
+  exact lt_of_lt_of_eq hω (by
+    apply le_antisymm
+    · exact le_of_sq_le_sq (projected (he ω)).le (frobNorm_nonneg _)
+    · exact le_of_sq_le_sq (projected (he ω)).ge (frobNorm_nonneg _))
 
 end NLAlib.LowRank.Gaussian

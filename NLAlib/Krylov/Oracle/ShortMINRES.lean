@@ -13,9 +13,14 @@ public import NLAlib.Krylov.Oracle.LeastSquares
 
 Specialize the preconditioned Paige–Saunders recurrence to one Lanczos vector
 per step, a real dot product, and a guarded reciprocal of the Givens pivot.
+
+## Main results
+
+* `NLAlib.Krylov.OracleSolvers.shortState_eq` identifies the Paige–Saunders state.
+* `NLAlib.Krylov.OracleSolvers.shortState_x_eq_gmresIterate` gives the GMRES iterate.
 -/
 
-@[expose] public noncomputable section
+@[expose] public section
 
 namespace NLAlib.Krylov.OracleSolvers
 
@@ -24,7 +29,7 @@ open scoped Matrix
 variable {n : ℕ} (A : Matrix (Fin n) (Fin n) ℝ) (b : Fin n → ℝ)
 
 /-- The real update with the two stored rotations and directions. -/
-def shortStep (s : MINRESState ℝ (Fin n)) : MINRESState ℝ (Fin n) :=
+noncomputable def shortStep (s : MINRESState ℝ (Fin n)) : MINRESState ℝ (Fin n) :=
   let v := s.lanczos.cur
   let w := A *ᵥ v - s.lanczos.beta • s.lanczos.prev
   let a := v ⬝ᵥ w
@@ -40,7 +45,7 @@ def shortStep (s : MINRESState ℝ (Fin n)) : MINRESState ℝ (Fin n) :=
     -(sn * s.phi), d, s.d₁, s.x + (c * s.phi) • d⟩
 
 /-- Exact zero-start recurrence with no preconditioner. -/
-def shortState : ℕ → MINRESState ℝ (Fin n)
+noncomputable def shortState : ℕ → MINRESState ℝ (Fin n)
   | 0 => ⟨⟨0, unitVector b, unitVector b, 0⟩, 1, 0, 1, 0, magnitude b, 0, 0, 0⟩
   | k + 1 => shortStep A (shortState k)
 

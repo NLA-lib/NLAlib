@@ -13,9 +13,15 @@ public import NLAlib.Matrix.Factorizations.Givens
 
 The two solvers share the bidiagonalization. Both produce iterates in the
 normal-equation Krylov space even when a normalization or a rotation breaks down.
+
+## Main results
+
+* `NLAlib.Krylov.OracleSolvers.gkStep_products` gives the product identities.
+* `NLAlib.Krylov.OracleSolvers.qrState_mem` locates the LSQR solution.
+* `NLAlib.Krylov.OracleSolvers.mrState_mem` locates the LSMR solution.
 -/
 
-@[expose] public noncomputable section
+@[expose] public section
 
 namespace NLAlib.Krylov.OracleSolvers
 
@@ -24,10 +30,10 @@ open scoped Matrix
 variable {m n : ℕ}
 
 /-- Euclidean length used in the vector normalization. -/
-def magnitude (v : Fin n → ℝ) := Real.sqrt (v ⬝ᵥ v)
+noncomputable def magnitude (v : Fin n → ℝ) := Real.sqrt (v ⬝ᵥ v)
 
 /-- Unit vector with the zero vector left unchanged. -/
-def unitVector (v : Fin n → ℝ) := (magnitude v)⁻¹ • v
+noncomputable def unitVector (v : Fin n → ℝ) := (magnitude v)⁻¹ • v
 
 /-- Normalizing and rescaling restores even a zero input. -/
 theorem magnitude_smul_unitVector (v : Fin n → ℝ) : magnitude v • unitVector v = v := by
@@ -52,13 +58,13 @@ structure GK (m n : ℕ) where
 variable (A : Matrix (Fin m) (Fin n) ℝ) (b : Fin m → ℝ)
 
 /-- The initial adjoint product. -/
-def gkStart : GK m n :=
+noncomputable def gkStart : GK m n :=
   let u := unitVector b
   let z := Aᴴ *ᵥ u
   ⟨u, unitVector z, magnitude z, magnitude b⟩
 
 /-- One forward product followed by one adjoint product. -/
-def gkStep (p : GK m n) : GK m n :=
+noncomputable def gkStep (p : GK m n) : GK m n :=
   let w := A *ᵥ p.v - p.alpha • p.u
   let u := unitVector w
   let z := Aᴴ *ᵥ u - magnitude w • p.v
@@ -72,7 +78,7 @@ theorem gkStep_products (p : GK m n) :
   simp only [gkStep, magnitude_smul_unitVector, add_sub_cancel, and_self]
 
 /-- The real Givens pivot. -/
-def pivot (a b : ℝ) := Real.sqrt (a * a + b * b)
+noncomputable def pivot (a b : ℝ) := Real.sqrt (a * a + b * b)
 
 /-- The rotation computed from a nonnegative pivot uses the identity at zero. -/
 theorem rotation_eq (a b : ℝ) :
@@ -100,7 +106,7 @@ structure QRState (m n : ℕ) where
   f : ℝ
 
 /-- LSQR with the rotation convention of the library. Division at zero returns zero. -/
-def qrStep (s : QRState m n) : QRState m n :=
+noncomputable def qrStep (s : QRState m n) : QRState m n :=
   let p := gkStep A s.p
   let (c, sn) := givensCoeffs s.u p.beta
   let r := pivot s.u p.beta
@@ -108,7 +114,7 @@ def qrStep (s : QRState m n) : QRState m n :=
     c * p.alpha, -(sn * s.f)⟩
 
 /-- The LSQR state after the prescribed number of product pairs. -/
-def qrState : ℕ → QRState m n
+noncomputable def qrState : ℕ → QRState m n
   | 0 => let p := gkStart A b; ⟨p, 0, p.v, p.alpha, p.beta⟩
   | k + 1 => qrStep A (qrState k)
 
@@ -126,7 +132,7 @@ structure MRState (m n : ℕ) extends QRState m n where
   rhoBar : ℝ
 
 /-- Apply the second rotation to the transpose of the triangular factor. -/
-def mrStep (s : MRState m n) : MRState m n :=
+noncomputable def mrStep (s : MRState m n) : MRState m n :=
   let p := gkStep A s.p
   let (c, sn) := givensCoeffs s.u p.beta
   let r := pivot s.u p.beta
@@ -138,17 +144,17 @@ def mrStep (s : MRState m n) : MRState m n :=
     c * p.alpha, -(sn' * s.f)⟩, d, c', sn', r, r'⟩
 
 /-- The LSMR state after the prescribed number of product pairs. -/
-def mrState : ℕ → MRState m n
+noncomputable def mrState : ℕ → MRState m n
   | 0 => let p := gkStart A b; ⟨⟨p, 0, p.v, p.alpha, p.alpha * p.beta⟩, 0, 1, 0, 1, 1⟩
   | k + 1 => mrStep A (mrState k)
 
-private abbrev K (k : ℕ) := krylovSpace (Aᴴ * A) (Aᴴ *ᵥ b) k
+private noncomputable abbrev K (k : ℕ) := krylovSpace (Aᴴ * A) (Aᴴ *ᵥ b) k
 
 private theorem start_mem :
     Aᴴ *ᵥ (gkStart A b).u ∈ K A b 1 ∧ (gkStart A b).v ∈ K A b 1 := by
   have hu : Aᴴ *ᵥ unitVector b ∈ K A b 1 := by
     rw [unitVector, Matrix.mulVec_smul]
-    exact Submodule.smul_mem _ _ (self_mem_krylovSpace _ _ (by decide : 0 < 1))
+    exact Submodule.smul_mem _ _ (self_mem_krylovSpace _ _ Nat.zero_lt_one)
   exact ⟨hu, Submodule.smul_mem _ _ hu⟩
 
 private theorem step_mem {k : ℕ} {p : GK m n}

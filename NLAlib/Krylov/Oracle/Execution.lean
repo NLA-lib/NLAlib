@@ -12,6 +12,10 @@ public import NLAlib.Krylov.Oracle.Solvers
 # Exact full orthogonalization
 
 The projected solve uses the pseudoinverse even after Arnoldi breakdown.
+
+## Main results
+
+* `NLAlib.Krylov.OracleSolvers.fom_meets` verifies the returned Galerkin iterate.
 -/
 
 @[expose] public section
@@ -40,29 +44,15 @@ noncomputable def fomSpec (A : Matrix (Fin n) (Fin n) ℝ) : Routine.Spec ℝ :=
   spec% [m, k] (bs) → (xs) requires m = n ensures
     xs = List.ofFn (cgIterate A (decv id n bs) 0 k)
 
-/-- The basis is a prefix of the longer output even when the process breaks down. -/
-private theorem storedBasis {s : Mem ℝ} {b : Fin n → ℝ} {v k : ℕ}
-    (hv : Stored s v 0 (mgsArnoldiMatrix A b (k + 1))) :
-    Stored s v 0 (mgsArnoldiMatrix A b k) :=
-  Stored.of_get fun i j => hv.get i j.castSucc
-
 /-- The exact computation returns the FOM iterate at every horizon. -/
 theorem fom_meets [IsBatchedOracle I A] (h : ExactLocal I)
     (hB : RCLikeBlas.IsExact I) : fom.Meets I (fomSpec A) := by
   routine_intro [m, k] (B, X) reads (bs) memory μ
   obtain rfl : n = m := Eq.symm hpre
   let b := decv id n bs
-  let D : Matrix (Fin n) (Fin 1) ℝ := Matrix.of fun i _ => b i
   have hx : μ.store.readBlock B.1 B.2 n = some (List.ofFn b) := by
     simp only [b, ofFn_decv (Store.length_of_readBlock hbs), hbs]
-  have hd : Stored μ B.1 B.2 D := by
-    unfold Stored
-    rw [Nat.mul_comm]
-    apply Store.readBlock_scalar_matrix_of_columns
-    intro j
-    have hj : j.val = 0 := by omega
-    change μ.store.readBlock B.1 (B.2 + j.val * n) n = some (List.ofFn b)
-    simpa [hj] using hx
+  have hd := storedColumn (B := B) hx
   let a := μ.store.length
   obtain ⟨hb, hz⟩ : B.1 < a ∧ X.1 < a := by simpa [a] using hl
   have hc : X.2 + n ≤ μ.store.len X.1 := by simpa using hroom
@@ -82,23 +72,13 @@ theorem fom_meets [IsBatchedOracle I A] (h : ExactLocal I)
   refine Writes.seq_le ((basis_writes (A := A) h.scalar hB h.cmp b k live
     (by simp; omega) (by simp) (he.readBlock_of hb hx) (by simp [h₀])
     (by simp [h₁])).in_frame rfl rfl live) ?_ ?_
-  · apply le_sup_of_le_right
-    simp only [Fp.blocks]
-    exact sup_le (by intro i j hij; exact le_of_eq hij.1.symm)
-      (sup_le (by intro i j hij; exact le_trans (Nat.le_succ _) (le_of_eq hij.1.symm)) bot_le)
+  · exact le_sup_of_le_right (basisFootprint a _ _)
   intro u hu ⟨pu, hread⟩
-  have hv : Stored u a 0 (mgsArnoldiMatrix A b (k + 1)) ∧
-      Stored u (a + 1) 0 (A * mgsArnoldiMatrix A b k) := by
-    obtain ⟨vs, rest, hv, hrest, heq⟩ := Mem.readBlocks_cons_eq_some.mp hread
-    obtain ⟨ys, _, hy, _, rfl⟩ := Mem.readBlocks_cons_eq_some.mp hrest
-    simp only [List.cons.injEq] at heq
-    obtain ⟨rfl, rfl, _⟩ := heq
-    simpa [Stored, Nat.mul_comm n] using And.intro hv hy
+  have hv := storedPair (A := A) (b := b) hread
   have q := storedBasis hv.1
   have d := (hd.extend he hb).keep hu (by simp [Fp.blocks, Store.inBlock]; omega)
   refine Writes.seq_le ((transpose_writes (z := a + 2) (w := 0) h q (by omega)
-    (by simp [hu.len_eq, h₂])).in_frame rfl rfl
-      (by simp [hu.length_eq, hs]))
+    (by simp [hu.len_eq, h₂])).in_frame rfl rfl (by simp [hu.length_eq, hs]))
     (Fp.inBlock_le_sup_above (by dsimp [a]; omega)) ?_
   intro u2 f2 ⟨p2, tr⟩
   have y := hv.2.keep f2 (by simp [Store.inBlock])
@@ -114,8 +94,7 @@ theorem fom_meets [IsBatchedOracle I A] (h : ExactLocal I)
       (by simp [f3.length_eq, f2.length_eq, hu.length_eq, hs]))
     (Fp.inBlock_le_sup_above (by dsimp [a]; omega)) ?_
   intro u4 f4 ⟨p4, z⟩
-  have tr := tr.keep f3 (by simp [Store.inBlock])
-  have tr := tr.keep f4 (by simp [Store.inBlock])
+  have tr := (tr.keep f3 (by simp [Store.inBlock])).keep f4 (by simp [Store.inBlock])
   have d := d.keep f2 (by simp [Store.inBlock]; omega)
   have d := d.keep f3 (by simp [Store.inBlock]; omega)
   have d := d.keep f4 (by simp [Store.inBlock]; omega)
@@ -130,10 +109,8 @@ theorem fom_meets [IsBatchedOracle I A] (h : ExactLocal I)
     (by simp [f5.len_eq, f4.len_eq, f3.len_eq, f2.len_eq, hu.len_eq, h₆]))
     (Fp.inBlock_le_sup_above (by dsimp [a]; omega)) ?_
   intro u6 f6 ⟨p6, coef⟩
-  have q := q.keep f2 (by simp [Store.inBlock])
-  have q := q.keep f3 (by simp [Store.inBlock])
-  have q := q.keep f4 (by simp [Store.inBlock])
-  have q := q.keep f5 (by simp [Store.inBlock])
+  have q := (q.keep f2 (by simp [Store.inBlock])).keep f3 (by simp [Store.inBlock])
+  have q := (q.keep f4 (by simp [Store.inBlock])).keep f5 (by simp [Store.inBlock])
   have q := q.keep f6 (by simp [Store.inBlock])
   refine (product_writes (z := X.1) (w := X.2) h q coef rfl rfl rfl
     (by simp [f6.length_eq, f5.length_eq, f4.length_eq, f3.length_eq,
@@ -142,16 +119,10 @@ theorem fom_meets [IsBatchedOracle I A] (h : ExactLocal I)
       (he X.1 hz).1] using hc)).mono ?_ ?_
   · simp only [mul_one]; exact le_sup_of_le_left le_sup_left
   intro t _ ⟨pt, hout⟩ s' _ keep
-  have hout' := Store.readBlock_scalar_matrix_column
-    (A := mgsArnoldiMatrix A b k *
-      (pinv ((mgsArnoldiMatrix A b k)ᴴ * (A * mgsArnoldiMatrix A b k)) *
-        ((mgsArnoldiMatrix A b k)ᴴ * D)))
-    (s := t.store) (b := X.1) (off := X.2) (by simpa [Stored] using hout) 0
-  simp only [Fin.val_zero, zero_mul, add_zero] at hout'
   refine ⟨pt.trans (p6.trans (p5.trans (p4.trans (p3.trans (p2.trans pu))))),
     [List.ofFn (cgIterate A b 0 k)],
     Mem.readBlocks_of_cons ?_ rfl, rfl⟩
   rw [fom_eq]
-  exact keep.readBlock_of hz hout'
+  exact keep.readBlock_of hz (readColumn hout)
 
 end NLAlib.Krylov.OracleSolvers

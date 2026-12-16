@@ -64,21 +64,15 @@ noncomputable def gmresSpec (A : Matrix (Fin n) (Fin n) ℝ) : Routine.Spec ℝ 
     xs = List.ofFn (gmresIterate A (decv id n bs) 0 k)
 
 /-- The basis is a prefix of the longer output even when the process breaks down. -/
-private theorem storedBasis {s : Mem ℝ} {b : Fin n → ℝ} {v k : ℕ}
+theorem storedBasis {s : Mem ℝ} {b : Fin n → ℝ} {v k : ℕ}
     (hv : Stored s v 0 (mgsArnoldiMatrix A b (k + 1))) :
     Stored s v 0 (mgsArnoldiMatrix A b k) :=
   Stored.of_get fun i j => hv.get i j.castSucc
 
-/-- The exact computation returns the analyzed GMRES iterate at every horizon. -/
-theorem gmres_meets [IsBatchedOracle I A] (h : ExactLocal I)
-    (hB : RCLikeBlas.IsExact I) : gmres.Meets I (gmresSpec A) := by
-  routine_intro [m, k] (B, X) reads (bs) memory μ
-  obtain rfl : n = m := Eq.symm hpre
-  let b := decv id n bs
-  let D : Matrix (Fin n) (Fin 1) ℝ := Matrix.of fun i _ => b i
-  have hx : μ.store.readBlock B.1 B.2 n = some (List.ofFn b) := by
-    simp only [b, ofFn_decv (Store.length_of_readBlock hbs), hbs]
-  have hd : Stored μ B.1 B.2 D := by
+/-- Read a right-hand side as a single-column matrix. -/
+theorem storedColumn {μ : Mem ℝ} {B : ℕ × ℕ} {b : Fin n → ℝ}
+    (hx : μ.store.readBlock B.1 B.2 n = some (List.ofFn b)) :
+    Stored μ B.1 B.2 (Matrix.of fun i (_ : Fin 1) => b i) := by
     unfold Stored
     rw [Nat.mul_comm]
     apply Store.readBlock_scalar_matrix_of_columns
@@ -86,6 +80,43 @@ theorem gmres_meets [IsBatchedOracle I A] (h : ExactLocal I)
     have hj : j.val = 0 := by omega
     change μ.store.readBlock B.1 (B.2 + j.val * n) n = some (List.ofFn b)
     simpa [hj] using hx
+
+/-- Recover a vector from a matrix product with one column. -/
+theorem readColumn {t : Mem ℝ} {z o : ℕ} {D : Matrix (Fin n) (Fin 1) ℝ}
+    (h : Stored t z o D) : t.store.readBlock z o n = some (List.ofFn (D.col 0)) := by
+  have h' := Store.readBlock_scalar_matrix_column (A := D) (s := t.store)
+    (b := z) (off := o) (by simpa [Stored] using h) 0
+  simpa only [Fin.val_zero, zero_mul, add_zero] using h'
+
+/-- The two consecutive outputs are entirely in the allocated scratch region. -/
+theorem basisFootprint (a m l : ℕ) :
+    Fp.blocks [(a, 0), (a + 1, 0)] [m, l] ≤ Fp.above a := by
+    simp only [Fp.blocks]
+    exact sup_le (by intro i j hij; exact le_of_eq hij.1.symm)
+      (sup_le (by intro i j hij; exact le_trans (Nat.le_succ _) (le_of_eq hij.1.symm)) bot_le)
+
+/-- Decode the two outputs of the Arnoldi routine in matrix form. -/
+theorem storedPair {u : Mem ℝ} {a k : ℕ} {b : Fin n → ℝ}
+    (hread : u.readBlocks [(a, 0), (a + 1, 0)] [(k + 1) * n, k * n] =
+      some [(EntryCodec.scalar ℝ).packFinMatrix (mgsArnoldiMatrix A b (k + 1)),
+        (EntryCodec.scalar ℝ).packFinMatrix (A * mgsArnoldiMatrix A b k)]) :
+    Stored u a 0 (mgsArnoldiMatrix A b (k + 1)) ∧
+    Stored u (a + 1) 0 (A * mgsArnoldiMatrix A b k) := by
+    obtain ⟨vs, rest, hv, hrest, heq⟩ := Mem.readBlocks_cons_eq_some.mp hread
+    obtain ⟨ys, _, hy, _, rfl⟩ := Mem.readBlocks_cons_eq_some.mp hrest
+    simp only [List.cons.injEq] at heq
+    obtain ⟨rfl, rfl, _⟩ := heq
+    simpa [Stored, Nat.mul_comm n] using And.intro hv hy
+
+/-- The exact computation returns the analyzed GMRES iterate at every horizon. -/
+theorem gmres_meets [IsBatchedOracle I A] (h : ExactLocal I)
+    (hB : RCLikeBlas.IsExact I) : gmres.Meets I (gmresSpec A) := by
+  routine_intro [m, k] (B, X) reads (bs) memory μ
+  obtain rfl : n = m := Eq.symm hpre
+  let b := decv id n bs
+  have hx : μ.store.readBlock B.1 B.2 n = some (List.ofFn b) := by
+    simp only [b, ofFn_decv (Store.length_of_readBlock hbs), hbs]
+  have hd := storedColumn (B := B) hx
   let a := μ.store.length
   obtain ⟨hb, hz⟩ : B.1 < a ∧ X.1 < a := by simpa [a] using hl
   have hc : X.2 + n ≤ μ.store.len X.1 := by simpa using hroom
@@ -101,18 +132,9 @@ theorem gmres_meets [IsBatchedOracle I A] (h : ExactLocal I)
   refine Writes.seq_le ((basis_writes (A := A) h.scalar hB h.cmp b k live
     (by simp; omega) (by simp) (he.readBlock_of hb hx) (by simp [h₀])
     (by simp [h₁])).in_frame rfl rfl live) ?_ ?_
-  · apply le_sup_of_le_right
-    simp only [Fp.blocks]
-    exact sup_le (by intro i j hij; exact le_of_eq hij.1.symm)
-      (sup_le (by intro i j hij; exact le_trans (Nat.le_succ _) (le_of_eq hij.1.symm)) bot_le)
+  · exact le_sup_of_le_right (basisFootprint a _ _)
   intro u hu ⟨pu, hread⟩
-  have hv : Stored u a 0 (mgsArnoldiMatrix A b (k + 1)) ∧
-      Stored u (a + 1) 0 (A * mgsArnoldiMatrix A b k) := by
-    obtain ⟨vs, rest, hv, hrest, heq⟩ := Mem.readBlocks_cons_eq_some.mp hread
-    obtain ⟨ys, _, hy, _, rfl⟩ := Mem.readBlocks_cons_eq_some.mp hrest
-    simp only [List.cons.injEq] at heq
-    obtain ⟨rfl, rfl, _⟩ := heq
-    simpa [Stored, Nat.mul_comm n] using And.intro hv hy
+  have hv := storedPair (A := A) (b := b) hread
   refine Writes.seq_le ((pseudoinverse_writes (z := a + 2) h hv.2
     (by rw [hu.length_eq, hs]; omega) (by rw [hu.length_eq, hs]; omega)
     (by rw [hu.len_eq, h₂])).in_frame rfl rfl (by simp [hu.length_eq, hs]))
@@ -131,14 +153,10 @@ theorem gmres_meets [IsBatchedOracle I A] (h : ExactLocal I)
     (by simpa [hw.len_eq, hv'.len_eq, hu.len_eq, (he X.1 hz).1] using hc)).mono ?_ ?_
   · simp only [mul_one]; exact le_sup_of_le_left le_sup_left
   intro t _ ⟨pt, hout⟩ s' _ keep
-  have hout' := Store.readBlock_scalar_matrix_column
-    (A := mgsArnoldiMatrix A b k * (pinv (A * mgsArnoldiMatrix A b k) * D))
-    (s := t.store) (b := X.1) (off := X.2) (by simpa [Stored] using hout) 0
-  simp only [Fin.val_zero, zero_mul, add_zero] at hout'
   refine ⟨pt.trans (pw.trans (pv.trans pu)), [List.ofFn (gmresIterate A b 0 k)],
     Mem.readBlocks_of_cons ?_ rfl, rfl⟩
   rw [gmres_eq]
-  exact keep.readBlock_of hz hout'
+  exact keep.readBlock_of hz (readColumn hout)
 
 private theorem inverse_local (idx : List ℕ) :
     Count.oracleCost (stmtCost pseudoinverse.body idx) = 0 :=

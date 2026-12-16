@@ -13,9 +13,14 @@ public import NLAlib.Krylov.LinearSystems.Galerkin
 
 Each block step computes a Galerkin correction in the current search space.
 The proof allows dependencies among right-hand sides at every iteration.
+
+## Main results
+
+* `NLAlib.Krylov.OracleSolvers.blockState_correction` identifies the local solve.
+* `NLAlib.Krylov.OracleSolvers.blockState_mem` bounds the Krylov spaces.
 -/
 
-@[expose] public noncomputable section
+@[expose] public section
 
 namespace NLAlib.Krylov.OracleSolvers
 
@@ -35,7 +40,7 @@ structure BlockState (n l : ℕ) where
 variable (A : Matrix (Fin n) (Fin n) ℝ) (B : Matrix (Fin n) (Fin l) ℝ)
 
 /-- A block step needs only the image of the search directions. -/
-def blockStep (s : BlockState n l) : BlockState n l :=
+noncomputable def blockStep (s : BlockState n l) : BlockState n l :=
   let q := A * s.p
   let g := s.rᴴ * s.r
   let d := pinv (s.pᴴ * q) * g
@@ -43,7 +48,7 @@ def blockStep (s : BlockState n l) : BlockState n l :=
   ⟨s.x + s.p * d, r, r + s.p * (pinv g * (rᴴ * r))⟩
 
 /-- Block CG starting at zero. -/
-def blockState : ℕ → BlockState n l
+noncomputable def blockState : ℕ → BlockState n l
   | 0 => ⟨0, B, B⟩
   | k + 1 => blockStep A (blockState k)
 

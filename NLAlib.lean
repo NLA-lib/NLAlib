@@ -979,6 +979,7 @@ public import NLAlib.Krylov.LinearSystems.PCGRecurrence
 public import NLAlib.Krylov.LinearSystems.Richardson
 public import NLAlib.Krylov.LinearSystems.WorstCase
 public import NLAlib.Krylov.Oracle
+public import NLAlib.Krylov.Oracle.BlockCG
 public import NLAlib.Krylov.Oracle.Execution
 public import NLAlib.Krylov.Oracle.LeastSquares
 public import NLAlib.Krylov.Oracle.PCG

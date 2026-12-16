@@ -982,6 +982,7 @@ public import NLAlib.Krylov.Oracle
 public import NLAlib.Krylov.Oracle.BlockCG
 public import NLAlib.Krylov.Oracle.Execution
 public import NLAlib.Krylov.Oracle.LeastSquares
+public import NLAlib.Krylov.Oracle.NormalResidual
 public import NLAlib.Krylov.Oracle.PCG
 public import NLAlib.Krylov.Oracle.ShortMINRES
 public import NLAlib.Krylov.Oracle.Solvers

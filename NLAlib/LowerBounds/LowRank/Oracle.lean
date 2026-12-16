@@ -6,6 +6,7 @@ Authors: NLAlib contributors
 module
 
 public import NLAlib.LowerBounds.LowRank.Batches
+public import NLAlib.LowRank.Gaussian.OracleResults
 public import NLAlib.LowRank.Structural.Truncation
 
 /-!

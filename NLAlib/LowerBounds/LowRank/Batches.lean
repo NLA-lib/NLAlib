@@ -6,7 +6,6 @@ Authors: NLAlib contributors
 module
 
 public import NLAlib.LowerBounds.LowRank.FewPasses
-public import NLAlib.LowRank.Gaussian.OracleResults
 
 /-!
 # Two batches as a pass-structured query algorithm
@@ -199,7 +198,7 @@ theorem natCast_div_lt_of_batches [MeasurableSpace S] {m : ℕ} {ε : ℝ}
     Fintype.equivOfCardEq (by simp [hn])
   refine natCast_div_lt_of_forall_le_measureReal_frobNorm_sub_mul_sq_le hε hε₁ hεk hm
     (batches_measurable E (V := V) (G := G) hu hv hg)
-    (fun s => batches_pass E (U s) (V s) (G s)) (fun _ i _ => by split <;> decide) ρ ?_
+    (fun s => batches_pass E (U s) (V s) (G s)) (fun _ i _ => by split <;> omega) ρ ?_
   intro A ha
   refine (hs _ (ha.submatrix E.symm)).trans (measureReal_mono ?_)
   intro s h

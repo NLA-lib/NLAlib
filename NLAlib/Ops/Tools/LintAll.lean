@@ -11,6 +11,7 @@ public import NLAlib.Ops.Profiles.AdaptiveCallSupport
 public import NLAlib.Ops.Profiles.NearestMachine
 public import NLAlib.Ops.Profiles.RealKernels
 public import NLAlib.Ops.Profiles.BatchedOracle
+public import NLAlib.Ops.Profiles.BatchedError
 public import NLAlib.Ops.Profiles.IndexedOracle
 public import NLAlib.Ops.Profiles.DecodedScalarInteger
 public import NLAlib.Ops.TypedValueMap

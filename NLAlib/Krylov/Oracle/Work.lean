@@ -131,8 +131,6 @@ theorem lsqr_localWork (m n k b x : ℕ) :
   simp only [Finset.sum_const, Finset.card_range, smul_eq_mul]
   ring
 
--- Simplify the two nested rotations and three guarded divisions inside the loop.
-set_option maxHeartbeats 550000 in
 /-- Static local arithmetic budget under the spectral kernel price schedule. -/
 theorem lsmr_localWork (m n k b x : ℕ) :
     localWork sv (stmtCost lsmr.body [m, n, k, b, x]) =
@@ -145,8 +143,6 @@ theorem lsmr_localWork (m n k b x : ℕ) :
   simp only [Finset.sum_const, Finset.card_range, smul_eq_mul]
   ring
 
--- Expand the guarded Lanczos normalization and the two previous rotations.
-set_option maxHeartbeats 550000 in
 /-- Static local arithmetic budget under the spectral kernel price schedule. -/
 theorem minres_localWork (n k b x : ℕ) :
     localWork sv (stmtCost minres.body [n, k, b, x]) =

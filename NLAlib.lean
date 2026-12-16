@@ -1021,6 +1021,7 @@ public import NLAlib.LowRank.Gaussian.Nystrom
 public import NLAlib.LowRank.Gaussian.NystromBlockKrylov
 public import NLAlib.LowRank.Gaussian.NystromTail
 public import NLAlib.LowRank.Gaussian.OracleBounds
+public import NLAlib.LowRank.Gaussian.OracleErrors
 public import NLAlib.LowRank.Gaussian.OracleLaw
 public import NLAlib.LowRank.Gaussian.OracleResults
 public import NLAlib.LowRank.Gaussian.RangeFinder

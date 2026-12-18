@@ -185,18 +185,18 @@ def lsqr : Solver :=
     let a ← alloc 1;
     let b ← alloc 1;
     let t ← alloc 1;
-    run clear [n] (X);
-    call (Has.inj Blas1Op.copy) [m] (B) → (U);
-    run normalizeVector [m] (U, b);
-    call (Has.inj BatchedOperatorOp.adjoint) [1] (U) → (V);
-    run normalizeVector [n] (V, a);
-    call (Has.inj Blas1Op.copy) [n] (V) → (H);
     let u ← alloc 1;
     let f ← alloc 1;
     let c ← alloc 1;
     let s ← alloc 1;
     let r ← alloc 1;
     let y ← alloc 1;
+    run clear [n] (X);
+    call (Has.inj Blas1Op.copy) [m] (B) → (U);
+    run normalizeVector [m] (U, b);
+    call (Has.inj BatchedOperatorOp.adjoint) [1] (U) → (V);
+    run normalizeVector [n] (V, a);
+    call (Has.inj Blas1Op.copy) [n] (V) → (H);
     call (Has.inj ScalarOp.copy) [] (a) → (u);
     call (Has.inj ScalarOp.copy) [] (b) → (f);
     for j < k {
@@ -245,12 +245,6 @@ def lsmr : Solver :=
     let a ← alloc 1;
     let b ← alloc 1;
     let t ← alloc 1;
-    run clear [n] (X);
-    call (Has.inj Blas1Op.copy) [m] (B) → (U);
-    run normalizeVector [m] (U, b);
-    call (Has.inj BatchedOperatorOp.adjoint) [1] (U) → (V);
-    run normalizeVector [n] (V, a);
-    call (Has.inj Blas1Op.copy) [n] (V) → (H);
     let D ← alloc n;
     let u ← alloc 1;
     let f ← alloc 1;
@@ -263,6 +257,12 @@ def lsmr : Solver :=
     let y ← alloc 1;
     let g ← alloc 1;
     let w ← alloc 1;
+    run clear [n] (X);
+    call (Has.inj Blas1Op.copy) [m] (B) → (U);
+    run normalizeVector [m] (U, b);
+    call (Has.inj BatchedOperatorOp.adjoint) [1] (U) → (V);
+    run normalizeVector [n] (V, a);
+    call (Has.inj Blas1Op.copy) [n] (V) → (H);
     call (Has.inj ScalarOp.copy) [] (a) → (u);
     call (Has.inj ScalarOp.mul) [] (a, b) → (f);
     call (Has.inj (ScalarOp.lit 1)) [] () → (C);
@@ -436,13 +436,19 @@ theorem minres_oracleCost (n k b x : ℕ) :
 /-- Explicit scratch entries, independent of the iteration cap. -/
 theorem lsqr_stmtPeak (m n k b x : ℕ) :
     stmtPeak (fun _ _ => 0) lsqr.body [m, n, k, b, x] = 2 * m + 3 * n + 9 := by
-  simp [lsqr, stmtPeak, clear, normalizeVector, rotate, quotient, bidiagonal, qrUpdate]
+  have hz : (Finset.range n).sup (fun _ => (0 : ℕ)) = 0 :=
+    Nat.eq_zero_of_le_zero (Finset.sup_le fun _ _ => le_rfl)
+  simp [hz, lsqr, stmtPeak, clear, normalizeVector, rotate, quotient, bidiagonal, qrUpdate]
   omega
 
+set_option maxHeartbeats 400000 in
+-- Evaluate the offsets of all twenty scratch buffers in the two rotation frames.
 /-- Explicit scratch entries, independent of the iteration cap. -/
 theorem lsmr_stmtPeak (m n k b x : ℕ) :
     stmtPeak (fun _ _ => 0) lsmr.body [m, n, k, b, x] = 2 * m + 4 * n + 14 := by
-  simp [lsmr, stmtPeak, clear, normalizeVector, rotate, quotient, bidiagonal, mrUpdate]
+  have hz : (Finset.range n).sup (fun _ => (0 : ℕ)) = 0 :=
+    Nat.eq_zero_of_le_zero (Finset.sup_le fun _ _ => le_rfl)
+  simp [hz, lsmr, stmtPeak, clear, normalizeVector, rotate, quotient, bidiagonal, mrUpdate]
   omega
 
 /-- Explicit scratch entries, independent of the iteration cap. -/

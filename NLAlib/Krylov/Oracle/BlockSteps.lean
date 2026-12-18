@@ -143,7 +143,7 @@ theorem blockForward (A : Matrix (Fin m) (Fin m) ℝ) [IsBatchedOracle I A]
       ((z, .mat (A * U)) :: f) := by
   intro τ s H
   have hu : Stored s (L.ptr x).1 (L.ptr x).2 U := H.read hx dx
-  refine (LowRank.Oracle.forward_writes (A := A) (z := (L.ptr z).1) (w := (L.ptr z).2)
+  refine (SpectralKernels.forward_writes (A := A) (z := (L.ptr z).1) (w := (L.ptr z).2)
     hu hd hi ho (H.live dx) (H.live dz) (H.room dz nz)).mono (H.cover dz nz) ?_
   exact fun _ fr ht => ⟨ht.1, H.put dz fr _ ht.2⟩
 

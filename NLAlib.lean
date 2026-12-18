@@ -1350,6 +1350,7 @@ public import NLAlib.Matrix.Factorizations.MGS.Sweep
 public import NLAlib.Matrix.Factorizations.Nystrom
 public import NLAlib.Matrix.Factorizations.NystromGram
 public import NLAlib.Matrix.Factorizations.NystromOrder
+public import NLAlib.Matrix.Factorizations.OracleExecution
 public import NLAlib.Matrix.Factorizations.Polar
 public import NLAlib.Matrix.Factorizations.PolarFrames
 public import NLAlib.Matrix.Factorizations.Procrustes

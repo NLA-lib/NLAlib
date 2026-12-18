@@ -6,7 +6,7 @@ Authors: NLAlib contributors
 module
 
 public import NLAlib.Krylov.Oracle.Registers
-public import NLAlib.LowRank.Structural.OracleExecution
+public import NLAlib.Matrix.Factorizations.OracleExecution
 
 /-!
 # Vector operations on solver buffers
@@ -140,7 +140,7 @@ theorem forward (A : Matrix (Fin m) (Fin n) ℝ) [IsBatchedOracle I A]
       ((z, .vec (A *ᵥ w)) :: f) := by
   intro τ s H
   have hw := Arnoldi.storedColumn (μ := s) (B := L.ptr x) (b := w) (H.read hx dx)
-  refine (LowRank.Oracle.forward_writes (A := A) (z := (L.ptr z).1) (w := (L.ptr z).2)
+  refine (SpectralKernels.forward_writes (A := A) (z := (L.ptr z).1) (w := (L.ptr z).2)
     hw hd hi ho (H.live dx) (H.live dz) (by simpa using H.room dz nz)).mono ?_ ?_
   · simpa [Layout.block] using H.cover dz nz
   intro t fr ht
@@ -156,7 +156,7 @@ theorem adjoint (A : Matrix (Fin m) (Fin n) ℝ) [IsBatchedOracle I A]
       ((z, .vec (Aᴴ *ᵥ w)) :: f) := by
   intro τ s H
   have hw := Arnoldi.storedColumn (μ := s) (B := L.ptr x) (b := w) (H.read hx dx)
-  refine (LowRank.Oracle.adjoint_writes (A := A) (z := (L.ptr z).1) (w := (L.ptr z).2)
+  refine (SpectralKernels.adjoint_writes (A := A) (z := (L.ptr z).1) (w := (L.ptr z).2)
     hw hd hi ho (H.live dx) (H.live dz) (by simpa using H.room dz nz)).mono ?_ ?_
   · simpa [Layout.block] using H.cover dz nz
   intro t fr ht

@@ -6,6 +6,7 @@ Authors: NLAlib contributors
 module
 
 public import NLAlib.LowRank.Structural.OracleKernels
+public import NLAlib.Matrix.Factorizations.OracleExecution
 
 /-!
 # Exact execution of low-rank approximations
@@ -104,37 +105,11 @@ variable {A : Matrix (Fin m) (Fin n) ℝ} {X : Matrix (Fin n) (Fin l) ℝ}
   {P : Matrix (Fin m) (Fin p) ℝ} {b o z w : ℕ}
   {ρ : Env} {ds : List IExp} {ins outs : List Operand}
 
-/-- One exact forward batch on a stored block. -/
-theorem forward_writes [h : IsBatchedOracle I A]
-    (hx : Stored s b o X)
-    (hd : IExp.evalList ρ.idx ds = some [l])
-    (ha : Operand.evalList ρ ins = some [(b, o)])
-    (hb : Operand.evalList ρ outs = some [(z, w)])
-    (hl : b < s.store.length) (hz : z < s.store.length) (hc : w + m * l ≤ s.store.len z) :
-    Writes .total I τ (.call (Has.inj BatchedOperatorOp.forward) ds ins outs) ρ
-      (Store.inBlock z w (m * l)) (fun t => t.pos = s.pos ∧ Stored t z w (A * X)) s := by
-  unfold Stored at *
-  refine writes_call_fn1 (h.exact_call .forward) (z := (z, w))
-    hd ha hb rfl rfl trivial ?_ ?_ (BatchedOperatorOp.kernel_forward A X) ?_ hc
-  · simp [Mem.Live, hl, hz]
-  · simp [BatchedOperatorOp.kernel, Mem.readBlocks, hx]
-  · simp [EntryCodec.scalar, mul_comm]
+/-- Forward product in the shared matrix execution model. -/
+alias forward_writes := SpectralKernels.forward_writes
 
-/-- One exact adjoint batch on a stored block. -/
-theorem adjoint_writes [h : IsBatchedOracle I A]
-    {Y : Matrix (Fin m) (Fin l) ℝ} (hx : Stored s b o Y)
-    (hd : IExp.evalList ρ.idx ds = some [l])
-    (ha : Operand.evalList ρ ins = some [(b, o)])
-    (hb : Operand.evalList ρ outs = some [(z, w)])
-    (hl : b < s.store.length) (hz : z < s.store.length) (hc : w + n * l ≤ s.store.len z) :
-    Writes .total I τ (.call (Has.inj BatchedOperatorOp.adjoint) ds ins outs) ρ
-      (Store.inBlock z w (n * l)) (fun t => t.pos = s.pos ∧ Stored t z w (Aᴴ * Y)) s := by
-  unfold Stored at *
-  refine writes_call_fn1 (h.exact_call .adjoint) (z := (z, w))
-    hd ha hb rfl rfl trivial ?_ ?_ (BatchedOperatorOp.kernel_adjoint A Y) ?_ hc
-  · simp [Mem.Live, hl, hz]
-  · simp [BatchedOperatorOp.kernel, Mem.readBlocks, hx]
-  · simp [EntryCodec.scalar, mul_comm]
+/-- Adjoint product in the shared matrix execution model. -/
+alias adjoint_writes := SpectralKernels.adjoint_writes
 
 /-- A joint batch followed by local reconstruction returns generalized Nyström.
 The output buffer holds $\mathsf{gn}(\mathbf{A},\mathbf{X},\mathbf{P})$. -/

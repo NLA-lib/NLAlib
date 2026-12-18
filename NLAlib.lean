@@ -986,6 +986,7 @@ public import NLAlib.Krylov.Oracle.LSMR
 public import NLAlib.Krylov.Oracle.LSQR
 public import NLAlib.Krylov.Oracle.LeastSquares
 public import NLAlib.Krylov.Oracle.Loop
+public import NLAlib.Krylov.Oracle.MINRES
 public import NLAlib.Krylov.Oracle.NormalResidual
 public import NLAlib.Krylov.Oracle.PCG
 public import NLAlib.Krylov.Oracle.Registers

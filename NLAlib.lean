@@ -982,6 +982,8 @@ public import NLAlib.Krylov.Oracle
 public import NLAlib.Krylov.Oracle.Bidiagonal
 public import NLAlib.Krylov.Oracle.BlockCG
 public import NLAlib.Krylov.Oracle.Execution
+public import NLAlib.Krylov.Oracle.LSMR
+public import NLAlib.Krylov.Oracle.LSQR
 public import NLAlib.Krylov.Oracle.LeastSquares
 public import NLAlib.Krylov.Oracle.Loop
 public import NLAlib.Krylov.Oracle.NormalResidual

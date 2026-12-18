@@ -12,7 +12,7 @@ No decoded vector or initialized zero buffer is inserted by preprocessing. Store
 a separate interface when an implementation supports them.
 
 The exact carried HSCG and fully reorthogonalized solvers stop at the earlier of the cap and
-exact convergence. Fixed-horizon HSCG and PCG state the grade restriction in raw-input
+exact convergence. Fixed-horizon PCG states the grade restriction in raw-input
 admissibility, together with a raw-buffer witness at every admitted size. The rounded carried solver retains its
 actual stored `CGRun`, computed residual product, residual-gap and energy/backward stability
 claims, under the existing spectral and precision assumptions.
@@ -30,7 +30,7 @@ for the actual word operations; a storage-format tag alone does not establish IE
 The exact certificates cover positive-definite systems. Their stopping rules and output state
 do not assert the legacy non-positive-curvature status interface. The guarded carried and
 reorthogonalized implementations admit arbitrary right-hand sides and caps; the prescribed
-horizon of fixed HSCG and PCG must not exceed the corresponding Krylov grade.
+horizon of PCG must not exceed the corresponding Krylov grade.
 
 The sequential cache kernel is the actual dot-over-sum tree linked with sequential scalar
 summation. Its mixed error and zero-cache threshold use only the supplied residual and an
@@ -54,7 +54,7 @@ dense loops. The program receives raw RHS words and uninitialized state capacity
 zero initialization, and returns the same exact recurrence as the matrix-free interface.
 
 Stored carried CG and reorthogonalized CG admit arbitrary RHS words and caps for raw SPD
-matrices. The fixed-horizon CG and PCG interfaces include their initial Krylov-grade condition
+matrices. The fixed-horizon PCG interface includes its initial Krylov-grade condition
 in raw-input admission. Each size has an explicit joint raw matrix/RHS witness; this is a
 nonemptiness proof and supplies no desired output or successful execution. Resident payload
 includes every supplied matrix word and output slot. Canonical instrumentation is applied to

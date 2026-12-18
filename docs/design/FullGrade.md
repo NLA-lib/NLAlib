@@ -1,12 +1,11 @@
-# Full-grade positive definite systems for CG and PCG
+# Full-grade positive definite systems for PCG
 
 ## 1. The gap
 
-`NLAlib.Krylov.CG.HSCG.Certification` and `NLAlib.Krylov.CG.HSPCG.Certification` build a
+`NLAlib.Krylov.CG.HSPCG.Certification` builds a
 canonical `Ops.Algorithm` certificate whose `Domain.inhabited` field is the hypothesis
 
     supply : ∀ d, domain d → ∃ x, accepts d x
-    accepts (HSCG)  d x = x.1.PosDef ∧ d 1 ≤ krylovGrade x.1 x.2
     accepts (HSPCG) d x = x.1.PosDef ∧ x.2.1.PosDef ∧ d 1 ≤ krylovGrade (x.2.1 * x.1) (x.2.1 *ᵥ x.2.2)
 
 For every order `n` the same explicit positive definite system has grade `n` and
@@ -34,23 +33,15 @@ identity separately so the dependency is visible.
 
 This construction includes the empty system. Its Vandermonde determinant is one.
 
-## 3. Discharge for the two certificates
+## 3. PCG admission
 
-Both certificates use the shared domain in `NLAlib/Krylov/Basic/FullGrade.lean`.
+The PCG certificate uses the domain in `NLAlib/Krylov/Basic/FullGrade.lean`.
 
 * `fullGradeDomain d := d 1 ≤ d 0` — the size/horizon domain "horizon at most the order".
 * `fullGradeDomain_admitted : ∃ d, fullGradeDomain d` — witness `d = ![0, 0]`, i.e. the **empty**
   system, `n = k = 0`: the `n = 0` case is exercised, not just discussed.
 * `fullGradeDomain_iff_exists_posDef` proves maximality. No Krylov grade exceeds the order.
 
-The CG application in `NLAlib/Krylov/CG/HSCG/Supply.lean` provides these results.
-
-* `accepts_fullGrade : accepts d (fullGradeMatrix (d 0), fullGradeRhs (d 0))` for `d 1 ≤ d 0`.
-* `fullGradeDomain_supply : ∀ d, fullGradeDomain d → ∃ x, accepts d x`.
-* `countedAlgorithmFullGradeDomain` — the canonical counted CG certificate on this domain.
-* `cg_checked_of_fullGradeDomain` — the evaluator-level statement (same conclusion as
-  `Certification.cg_checked`) with `d 1 ≤ d 0` in place of `supply`.
-
-`NLAlib/Krylov/CG/HSPCG/Supply.lean` does the same for PCG with the **identity preconditioner**
+`NLAlib/Krylov/CG/HSPCG/Supply.lean` constructs the PCG witness with the **identity preconditioner**
 `P = 1` (`Matrix.PosDef.one`; `1 * A = A`, `1 *ᵥ b = b`, so the preconditioned grade is the
 plain grade).

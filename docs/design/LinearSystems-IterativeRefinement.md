@@ -150,7 +150,7 @@ statements cited (Algorithm 1.1, equation (2.3), Theorem 3.2, Corollary 3.3). Th
 the normwise argument, written directly; they do not follow the paper's componentwise proof.
 Reused in the library: `specNorm`, `pseudoConditionNumber_of_isUnit`, `norm_toLp_mulVec_le`;
 the shape of `CGRun` and of `matvecErrorRel`/`IsMatvec`; `HSPCG.Model` and
-`HSCG.Certification` as the pattern of a model and a certificate with an unstored matrix.
+`HSCG.Carried.Certification` as the pattern of a model and a certificate with an unstored matrix.
 `richardsonIterate` is the exact iteration of which this is the rounded form; no bridge is
 stated, because the run has no exact preconditioner matrix to compare with.
 Searched and not found: a refinement run, a relative-error solve contract, a rounded

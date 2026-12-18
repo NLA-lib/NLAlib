@@ -13,19 +13,14 @@ public import NLAlib.Ops.Logic.RoutineIntro
 public import NLAlib.Ops.RoutineSyntax
 
 /-!
-# Exact Hestenes–Stiefel rounds
+# Decoded Hestenes–Stiefel states
 
-The stored vectors decode to the existing mathematical CG state. A round is specified against
-exact scalar, BLAS1 and matrix-vector contracts. The state must satisfy nonbreakdown because
-the scalar contract constrains division only at nonzero divisors.
+The stored iterate, residual and direction determine a mathematical CG state.
 
 ## Main results
 
-* `NLAlib.Krylov.CG.HSCG.decodedState` reads a mathematical state from three lists.
-* `NLAlib.Krylov.CG.HSCG.stepRel` is the exact one-round contract.
-* `NLAlib.Krylov.CG.HSCG.stepRoutine_meets` certifies the round against exact operation
-  contracts.
-* `NLAlib.Krylov.CG.HSCG.runs_step` supplies its operation counts and workspace.
+* `NLAlib.Krylov.CG.HSCG.decodedState_step` identifies the update from its vector equations.
+* `NLAlib.Krylov.CG.HSCG.StoresState` relates three live buffers to the state.
 -/
 
 @[expose] public section
@@ -35,27 +30,11 @@ namespace NLAlib.Krylov.CG.HSCG
 open Ops
 open scoped Matrix
 
-variable {K Op Tst : Type} [Inhabited K]
-variable [Has ScalarOp Op] [Has Blas1Op Op] [Has OperatorOp Op]
+variable {K : Type} [Inhabited K]
 
 /-- Decode the iterate, residual and direction blocks as the mathematical CG state. -/
 def decodedState (dec : K → ℝ) (n : ℕ) (xs rs ps : List K) : CGState ℝ (Fin n) :=
   ⟨decv dec n xs, decv dec n rs, decv dec n ps⟩
-
-/-- A round computes the existing Hestenes–Stiefel recurrence on the decoded state. -/
-@[simps (attr := storeNF)]
-noncomputable def stepRel (dec : K → ℝ) {n : ℕ} (A : Matrix (Fin n) (Fin n) ℝ) :
-    BlockRel K where
-  nd := 1
-  inLens d := [d.headD 0, d.headD 0, d.headD 0]
-  outLens d := [d.headD 0, d.headD 0, d.headD 0]
-  dom _ X _ := match X with
-    | [xs, rs, ps] => Nonbreakdown A (decodedState dec n xs rs ps)
-    | _ => False
-  rel _ X _ Y := match X, Y with
-    | [xs, rs, ps], [xs', rs', ps'] =>
-        decodedState dec n xs' rs' ps' = cgStep A (decodedState dec n xs rs ps)
-    | _, _ => False
 
 /-- The scalar CG coefficients and three vector equations determine the decoded next state. -/
 theorem decodedState_step {dec : K → ℝ} {n : ℕ}
@@ -76,90 +55,6 @@ theorem decodedState_step {dec : K → ℝ} {n : ℕ}
   have hrf : (fun i => decv dec n rs i - a * (A *ᵥ decv dec n ps) i) =
       decv dec n rs' := hr.symm
   rw [← ha, ← hr, hrf, ← hb, ← hx, ← hp]
-
-/-- At the dimension of the matrix, a nonbreaking state is advanced by one round of the
-Hestenes–Stiefel recurrence. -/
-noncomputable def stepSpec (dec : K → ℝ) {n : ℕ} (A : Matrix (Fin n) (Fin n) ℝ) :
-    Routine.Spec K :=
-  .ofRel (stepRel dec A) (· = [n])
-
-/-- One nonbreaking Hestenes–Stiefel round meets its specification under exact operation
-contracts. -/
-theorem stepRoutine_meets {M : Machine K} {dec : K → ℝ} {n : ℕ}
-    {A : Matrix (Fin n) (Fin n) ℝ} {I : Interp Op Tst K}
-    (hS : IsScalar M I) (hM : ExactModel dec M)
-    (hB : IsExactBlas1 dec (fun _ => True) I) (hA : IsExactMatvec dec A I) :
-    (stepRoutine (Op := Op) (Tst := Tst)).Meets I (stepSpec dec A) := by
-  routine_intro [n'] (x, r, p) reads (xs, rs, ps)
-  obtain ⟨hn, hdom⟩ := hpre
-  obtain rfl : n = n' := (List.head_eq_of_cons_eq hn).symm
-  change Nonbreakdown A (decodedState dec n xs rs ps) at hdom
-  refine writes_allocs (lens := [.var 0, .var 0, .const 4]) (ns := [n, n, 4]) rfl
-    fun s₁ hs₁ hlen hB₁ => ?_
-  have hq : s₁.len m.store.length = n := by simpa using hlen 0 (by simp)
-  have hz : s₁.len (m.store.length + 1) = n := by simpa using hlen 1 (by simp)
-  have ht : s₁.len (m.store.length + 2) = 4 := by simpa using hlen 2 (by simp)
-  dsimp only [Env.frame, List.append, List.range_succ, List.range_zero, List.map,
-    List.length_cons, List.length_nil, Nat.add_zero] at *
-  step hB.dot as m₁ hfr₁ ⟨hpos₁, rr, hrr, herr⟩
-  step hA as m₂ hfr₂ ⟨hpos₂, qs, hqs, heq⟩
-  step hB.dot as m₃ hfr₃ ⟨hpos₃, pq, hpq, hepq⟩
-  step (hS .div) as m₄ hfr₄ ⟨hpos₄, a, ha, hea⟩
-  step hB.axpy as m₅ hfr₅ ⟨hpos₅, xs', hxs', hex⟩
-  step (hS .neg) as m₆ hfr₆ ⟨hpos₆, na, hna, hena⟩
-  step hB.axpy as m₇ hfr₇ ⟨hpos₇, rs', hrs', her⟩
-  step hB.dot as m₈ hfr₈ ⟨hpos₈, rr', hrr', herr'⟩
-  -- Keep the reads needed by the direction update and discard the earlier frame chain.
-  have hx₈ : m₈.store.readBlock x.1 x.2 n = some xs' := by kept
-  have hr₈ : m₈.store.readBlock r.1 r.2 n = some rs' := by kept
-  have hp₈ : m₈.store.readBlock p.1 p.2 n = some ps := by kept
-  have hrr₈ : m₈.store.get (m.store.length + 2) 0 = some rr := by kept
-  clear hfr₁ hfr₂ hfr₃ hfr₄ hfr₅ hfr₆ hfr₇
-  step (hS .div) as m₉ hfr₉ ⟨hpos₉, b, hb, heb⟩
-  step hB.copy as m₁₀ hfr₁₀ ⟨hpos₁₀, zs, hzs, rfl⟩
-  step hB.axpy as m₁₁ hfr₁₁ ⟨hpos₁₁, ps', hps', hep⟩
-  step hB.copy as m₁₂ hfr₁₂ ⟨hpos₁₂, ps'', hps'', rfl⟩
-  have hrrd := dotExactRel_decoded (dec := dec) (n := n) herr
-  have hpqd := dotExactRel_decoded (dec := dec) (n := n) hepq
-  have hrrd' := dotExactRel_decoded (dec := dec) (n := n) herr'
-  have hrr0 : dec rr ≠ 0 := by rw [hrrd]; exact hdom.1
-  have hpq0 : dec pq ≠ 0 := by rw [hpqd, heq]; exact hdom.2
-  have had : dec a = (decv dec n rs ⬝ᵥ decv dec n rs) /
-      (decv dec n ps ⬝ᵥ (A *ᵥ decv dec n ps)) := by
-    rw [← hea, hM.div rr pq hpq0, hrrd, hpqd, heq]
-  have hbd : dec b = (decv dec n zs ⬝ᵥ decv dec n zs) /
-      (decv dec n rs ⬝ᵥ decv dec n rs) := by
-    rw [← heb, hM.div rr' rr hrr0, hrrd', hrrd]
-  have hnad : dec na = -dec a := hena ▸ hM.neg a
-  have hrvec : decv dec n zs = decv dec n rs - dec a • (A *ᵥ decv dec n ps) := by
-    simpa [heq, hnad, sub_eq_add_neg, neg_smul] using
-      (axpyExactRel_decoded (dec := dec) (n := n) her)
-  have hstep := decodedState_step A xs rs ps xs' zs ps'' (dec a) (dec b) had hbd
-    (axpyExactRel_decoded hex) hrvec (axpyExactRel_decoded hep)
-  intro s₂ hs₂ hB₂
-  routine_exit
-  exact hstep
-
-/-- The exact round terminates with the specified CG state, its closed operation counts and
-its declared workspace. The output contract also preserves every cell outside the three state
-blocks and preserves the tape position. -/
-theorem runs_step {M : Machine K} {dec : K → ℝ} {n : ℕ}
-    {A : Matrix (Fin n) (Fin n) ℝ} {I : Interp Op Tst K}
-    (hS : IsScalar M I) (hM : ExactModel dec M)
-    (hB : IsExactBlas1 dec (fun _ => True) I) (hA : IsExactMatvec dec A I)
-    (W : Op → List ℕ → ℕ) {τ : Tape K} {μ : Mem K} {x r p : ℕ × ℕ}
-    {xs rs ps : List K} (hxr : x.1 ≠ r.1) (hxp : x.1 ≠ p.1) (hrp : r.1 ≠ p.1)
-    (hl : μ.Live [x, r, p]) (hx : μ.store.readBlock x.1 x.2 n = some xs)
-    (hr : μ.store.readBlock r.1 r.2 n = some rs)
-    (hp : μ.store.readBlock p.1 p.2 n = some ps)
-    (hdom : Nonbreakdown A (decodedState dec n xs rs ps))
-    (hz : μ.Room [x, r, p] [n, n, n]) :
-    ConditionalRuns I W τ step (Env.frame [n] [x, r, p, x, r, p]) μ
-      (stepCount n) (stepPeak W n)
-      ((stepRel dec A).Post [n] [xs, rs, ps] [x, r, p] [] μ) := by
-  exact ((stepRoutine_meets hS hM hB hA).runs_ofRel W (d := [n]) (args := [x, r, p]) (τ := τ)
-    (xs := [xs, rs, ps]) rfl rfl hl (by routine_sep) (by reads) rfl hdom hz rfl rfl).mono
-    (le_of_eq (staticCost_step ..)) (staticPeak_step_le ..) fun _ h => h
 
 /-- Three blocks store a decoded mathematical CG state. -/
 def StoresState (dec : K → ℝ) (n : ℕ) (x r p : ℕ × ℕ) (s : CGState ℝ (Fin n))

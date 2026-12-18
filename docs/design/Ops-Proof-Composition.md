@@ -6,7 +6,7 @@ accounting and all existing statements. No target/check/approval changes.
 
 ## First trial: state iteration
 
-Existing CG.HSCG.rounds_writes and CG.HSPCG.rounds_writes independently rebuild the same
+The proof of `CG.HSPCG.rounds_writes` uses the
 constant-footprint invariant, frame dimensions/operands, liveness and capacity preservation,
 position chaining and Function.iterate step. The transition/state/validity differ; the program
 composition does not. Mathlib Function.iterate supplies the mathematical iteration.
@@ -49,15 +49,14 @@ CG/PCG proof bodies lose 26 lines of repeated execution bookkeeping.
 
 Three new consequences test mathematical reuse:
 
-- `CG.HSCG.runs_solve_polynomial`: a polynomial energy-error bound on the stored CG iterate.
-- `CG.HSPCG.runs_solve_polynomial`: the corresponding preconditioned bound.
+- `CG.HSPCG.runs_solve_polynomial`: a polynomial energy-error bound for PCG.
 - `Lanczos.runs_solve_basis`: the stored basis agrees with the pure Arnoldi matrix, including
   the existing zero/breakdown convention.
 
-The two polynomial proofs take six tactic lines each; the basis proof takes three. They apply
+Both proofs apply
 existing pure mathematics after the existing solver result, without unfolding instructions.
 They retain exactly the original conditional run budgets and hypotheses. In particular the
-fixed-horizon CG/PCG results retain the Krylov-grade restriction and exact-operation contracts.
+fixed-horizon PCG results retain the Krylov-grade restriction and exact-operation contracts.
 These are not floating-point accuracy claims or new canonical solver certificates.
 
 `Algorithm.mapPost` separately tests the same pattern on the canonical core. It changes only
@@ -105,8 +104,7 @@ solution of the input system. The conclusion is the existing total `ConditionalR
 with stored output energy error at most `4 * rho ^ (2 * q)` times initial energy error,
 where `rho = (Real.sqrt (a' / a) - 1) / (Real.sqrt (a' / a) + 1)`.
 
-`CG/HSCG/Bounds.lean` adds `runs_solve_chebyshev` with `q = k` and the existing grade
-restriction. `CG/HSCG/Carried/Bounds.lean` adds the same name with
+`CG/HSCG/Carried/Bounds.lean` proves `runs_solve_chebyshev` with
 `q = min cap (krylovGrade A (b - A *ᵥ x₀))`, accepting every cap and exact comparisons.
 The full signatures follow the existing `runs_solve` buffer and model arguments, adding
 `{a a' : ℝ} (ha : 0 < a) (hspectrum : spectrum ℝ A ⊆ Set.Icc a a')` and

@@ -359,8 +359,7 @@ The broadcast scalar remains outside the output; scratch is removed before retur
 implements `axpy` for four operand layouts, four routines (`axpyRoutine`, `axpyInPlaceRoutine`,
 `axpyOnXRoutine`, `axpySelfRoutine`); this lemma, stated for every layout, is their common
 proof.
-Shared by the trees of `NLAlib.Krylov.CG.HSCG.step`, `NLAlib.Krylov.CG.HSCG.initializeState`,
-`NLAlib.Krylov.CG.HSCG.initializeRoutine` and 26 more. -/
+Used by `NLAlib.Krylov.CG.HSCG.initializeState` and other routines. -/
 theorem axpy_writes (hS : IsScalar (RCLikeBlas.machine : Machine 𝕜) I)
     {n : ℕ} {a x y out : ℕ × ℕ} (xs ys : List 𝕜) (alpha : 𝕜)
     (hl : m.Live [a, x, y, out]) (hA : m.store.get a.1 a.2 = some alpha)

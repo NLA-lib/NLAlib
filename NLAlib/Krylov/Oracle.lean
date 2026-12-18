@@ -6,7 +6,6 @@ Authors: NLAlib contributors
 module
 
 public import NLAlib.Krylov.CG.HSCG.Carried.ZeroStart
-public import NLAlib.Krylov.CG.HSCG.ZeroStart
 public import NLAlib.Krylov.CG.Reorth.ZeroStart
 public import NLAlib.Krylov.Lanczos.Reorth.Exact
 public import NLAlib.Krylov.Lanczos.Exact
@@ -80,47 +79,6 @@ private theorem chargedProduct (d : List ℕ) :
   Count.oracleCost_one .forward [1]
 
 variable [IsBatchedOracle I A]
-
-/-- Fixed-horizon conjugate gradient. -/
-def fixedCG : Solver :=
-  (CG.HSCG.solveRoutine : Source).link table
-
-/-- The linked solver inherits the original exact specification, including its domain. -/
-theorem fixedCG_meets (h : Local I) (hp : A.PosDef) :
-    fixedCG.Meets I (CG.HSCG.solveSpec id A) :=
-  (CG.HSCG.solveRoutine_meets h.scalar_link exactModel_exactMachine
-    h.blas_link (matvec (A := A)) hp).of_link
-
-/-- At most one forward pass per round, plus the initial residual product. -/
-theorem fixedCG_oracleCost (n k b x u r p : ℕ) :
-    Count.oracleCost (stmtCost fixedCG.body [n, k, b, x, u, r, p]) ≤
-      (1 + k, 1 + k, 0) := by
-  refine (Count.oracleCost_mono (count_le (Op := TargetOp)
-    (CG.HSCG.solveRoutine : Source) [n, k, b, x, u, r, p])).trans ?_
-  simp [CG.HSCG.solveRoutine, CG.HSCG.staticCost_solve, CG.HSCG.solveCount,
-    CG.HSCG.initializeCount, CG.HSCG.stepCount, chargedProduct, chargedScalar,
-    chargedVector]
-
-/-- Fixed-horizon conjugate gradient starting from zero. -/
-def fixedCGZero : Solver :=
-  (CG.HSCG.zeroStartRoutine : Source).link table
-
-/-- The linked solver inherits the original exact specification, including its domain. -/
-theorem fixedCGZero_meets (h : Local I) (hp : A.PosDef) :
-    fixedCGZero.Meets I (CG.HSCG.zeroStartSpec id A) :=
-  (CG.HSCG.zeroStartRoutine_meets h.scalar_link exactModel_exactMachine
-    h.blas_link (matvec (A := A)) hp).of_link
-
-/-- At most one forward pass per round, plus the initial residual product. -/
-theorem fixedCGZero_oracleCost (n k b x r p : ℕ) :
-    Count.oracleCost (stmtCost fixedCGZero.body [n, k, b, x, r, p]) ≤
-      (1 + k, 1 + k, 0) := by
-  refine (Count.oracleCost_mono (count_le (Op := TargetOp)
-    (CG.HSCG.zeroStartRoutine : Source) [n, k, b, x, r, p])).trans ?_
-  simp [CG.HSCG.zeroStartRoutine, CG.HSCG.zeroStart, CG.HSCG.solveRoutine, fillRoutine,
-    stmtCost, IExp.evalList, IExp.eval, stmtCost_fillMap, CG.HSCG.staticCost_solve,
-    CG.HSCG.solveCount, CG.HSCG.initializeCount, CG.HSCG.stepCount, chargedProduct,
-    chargedScalar, chargedVector]
 
 /-- Capped CG with carried residual product. -/
 def cg : Solver :=

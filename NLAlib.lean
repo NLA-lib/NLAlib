@@ -707,7 +707,6 @@ public import NLAlib.Krylov.Basic.Grade
 public import NLAlib.Krylov.Basic.KrylovVandermonde
 public import NLAlib.Krylov.Basic.Space
 public import NLAlib.Krylov.CG.HSCG.Alg
-public import NLAlib.Krylov.CG.HSCG.Bounds
 public import NLAlib.Krylov.CG.HSCG.Carried.Alg
 public import NLAlib.Krylov.CG.HSCG.Carried.Bounds
 public import NLAlib.Krylov.CG.HSCG.Carried.Certification
@@ -740,16 +739,9 @@ public import NLAlib.Krylov.CG.HSCG.Carried.Solve
 public import NLAlib.Krylov.CG.HSCG.Carried.StoredCertification
 public import NLAlib.Krylov.CG.HSCG.Carried.StoredRoutine
 public import NLAlib.Krylov.CG.HSCG.Carried.ZeroStart
-public import NLAlib.Krylov.CG.HSCG.Certification
 public import NLAlib.Krylov.CG.HSCG.Exact
 public import NLAlib.Krylov.CG.HSCG.Initialization
 public import NLAlib.Krylov.CG.HSCG.Linked
-public import NLAlib.Krylov.CG.HSCG.Rounds
-public import NLAlib.Krylov.CG.HSCG.Solve
-public import NLAlib.Krylov.CG.HSCG.StoredCertification
-public import NLAlib.Krylov.CG.HSCG.StoredRoutine
-public import NLAlib.Krylov.CG.HSCG.Supply
-public import NLAlib.Krylov.CG.HSCG.ZeroStart
 public import NLAlib.Krylov.CG.HSPCG.Alg
 public import NLAlib.Krylov.CG.HSPCG.Bounds
 public import NLAlib.Krylov.CG.HSPCG.Certification

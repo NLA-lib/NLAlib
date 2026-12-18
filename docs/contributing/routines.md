@@ -285,7 +285,7 @@ A loop over a routine:
 lemma about values (`iterate_bound`). A loop that is the last statement of a routine ends in
 `case exit`, which proves the final obligation directly, as in both examples; otherwise the
 proof continues after the loop and ends with **routine_exit**. Another loop over a routine is
-`NLAlib/Krylov/CG/HSCG/Rounds.lean`. The loops of `NLAlib/Ops/Blas/Sum.lean`,
+`NLAlib/Krylov/CG/HSPCG/Rounds.lean`. The loops of `NLAlib/Ops/Blas/Sum.lean`,
 `NLAlib/Ops/Blas/Level1.lean` and `NLAlib/Ops/Examples/Strided.lean` are proved with the rules
 below these tactics (the weakest-precondition rules of a loop and of a call); they are not the
 model for a new routine.
@@ -326,7 +326,7 @@ admitted size and one admitted input at each size, so that the certificate is no
 A restriction on the inputs goes in `accepts`, where the `_checked` theorem shows it as a
 hypothesis. An input that no buffer holds (the matrix of a matrix-free solver) is declared
 `Unstored`, and the certificate then states `Inputs.Oracles`
-(`NLAlib/Krylov/CG/HSCG/Certification.lean`; [programs](programs.md), item 7).
+(`NLAlib/Krylov/CG/HSPCG/Certification.lean`; [programs](programs.md), item 7).
 
 ### 2.5 The certificate
 
@@ -383,7 +383,7 @@ contracts of the model into the hypotheses of the judgment; its first component 
 `Routine.Domain.certify` is for a certificate that states exactly the specification of its
 routine. A solver whose certificate states a different `Specification` (a residual bound read
 on values, a count in calls of an oracle) uses `Routine.Domain.algorithm`, and
-`(…).withCountPoly` for its closed-form work; `NLAlib/Krylov/CG/HSCG/Certification.lean` is
+`(…).withCountPoly` for its closed-form work; `NLAlib/Krylov/CG/HSPCG/Certification.lean` is
 the model for that.
 
 ### 2.6 The readable statement

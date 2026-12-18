@@ -18,8 +18,8 @@ matrix is Mathlib's Vandermonde matrix at the distinct nodes `i + 1`, so it is i
 Krylov vectors are independent up to the dimension, and the grade equals the order.
 
 A horizon $q$ is at most the grade exactly when the first $q$ Krylov vectors span a
-$q$-dimensional space. The diagonal example witnesses admission for the fixed-horizon CG
-and PCG certificates, with the identity preconditioner for PCG. The construction includes
+$q$-dimensional space. The diagonal example witnesses admission for the fixed-horizon PCG
+certificate with the identity preconditioner. The construction includes
 $n=0$, where the grade and the only admissible horizon are both zero.
 
 ## Main definitions
@@ -138,7 +138,7 @@ theorem exists_posDef_krylovGrade_eq (n : ℕ) :
   ⟨fullGradeMatrix n, fullGradeRhs n, fullGradeMatrix_posDef n, krylovGrade_fullGradeMatrix n⟩
 
 /-- A positive definite system of order $n$ with grade at least $k$, for every $k \le n$: the form
-the fixed-horizon CG admission needs. -/
+used for PCG with the identity preconditioner. -/
 theorem exists_posDef_le_krylovGrade {n k : ℕ} (hk : k ≤ n) :
     ∃ (A : Matrix (Fin n) (Fin n) ℝ) (b : Fin n → ℝ), A.PosDef ∧ k ≤ krylovGrade A b :=
   ⟨fullGradeMatrix n, fullGradeRhs n, fullGradeMatrix_posDef n,
@@ -146,7 +146,7 @@ theorem exists_posDef_le_krylovGrade {n k : ℕ} (hk : k ≤ n) :
 
 namespace Krylov.CG
 
-/-- Shared size domain for fixed-horizon CG and PCG. -/
+/-- Size domain for fixed-horizon PCG. -/
 def fullGradeDomain (d : Fin 2 → ℕ) : Prop := d 1 ≤ d 0
 
 /-- The empty system witnesses inhabitance. -/

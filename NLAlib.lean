@@ -981,6 +981,8 @@ public import NLAlib.Krylov.LinearSystems.WorstCase
 public import NLAlib.Krylov.Oracle
 public import NLAlib.Krylov.Oracle.Bidiagonal
 public import NLAlib.Krylov.Oracle.BlockCG
+public import NLAlib.Krylov.Oracle.BlockExecution
+public import NLAlib.Krylov.Oracle.BlockSteps
 public import NLAlib.Krylov.Oracle.Execution
 public import NLAlib.Krylov.Oracle.LSMR
 public import NLAlib.Krylov.Oracle.LSQR

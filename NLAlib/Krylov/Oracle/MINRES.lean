@@ -46,54 +46,54 @@ private theorem symRun (A : Matrix (Fin n) (Fin n) ℝ)
       18].map L.ptr)) symUpdate
       ((4, .vec (A *ᵥ s.lanczos.cur)) :: symFile s) (symFile (shortStep A s)) := by
   unfold symUpdate
-  refine Runs.seq (neg h 8 16 rfl rfl rfl (by decide) rfl rfl) ?_
+  refine Runs.seq (neg h 8 16 rfl rfl rfl (by simp) rfl rfl) ?_
   refine Runs.seq (subtract hB 16 2 4 rfl rfl rfl rfl rfl rfl
-    (by decide) (by decide) (by decide) rfl rfl rfl) ?_
+    (by simp) (by simp) (by simp) rfl rfl rfl) ?_
   refine Runs.seq (dot hB 3 4 7 rfl rfl rfl rfl rfl
-    (by decide) (by decide) (by decide) rfl rfl rfl) ?_
-  refine Runs.seq (neg h 7 16 rfl rfl rfl (by decide) rfl rfl) ?_
+    (by simp) (by simp) (by simp) rfl rfl rfl) ?_
+  refine Runs.seq (neg h 7 16 rfl rfl rfl (by simp) rfl rfl) ?_
   refine Runs.seq (subtract hB 16 3 4 rfl rfl rfl rfl rfl rfl
-    (by decide) (by decide) (by decide) rfl rfl rfl) ?_
-  refine Runs.seq (copy hB 3 2 rfl rfl rfl (by decide) (by decide) rfl rfl rfl) ?_
-  refine Runs.seq (copy hB 4 3 rfl rfl rfl (by decide) (by decide) rfl rfl rfl) ?_
-  refine Runs.seq (mul h 12 8 17 rfl rfl rfl rfl rfl (by decide) rfl rfl) ?_
-  refine Runs.seq (mul h 11 8 18 rfl rfl rfl rfl rfl (by decide) rfl rfl) ?_
+    (by simp) (by simp) (by simp) rfl rfl rfl) ?_
+  refine Runs.seq (copy hB 3 2 rfl rfl rfl (by simp) (by simp) rfl rfl rfl) ?_
+  refine Runs.seq (copy hB 4 3 rfl rfl rfl (by simp) (by simp) rfl rfl rfl) ?_
+  refine Runs.seq (mul h 12 8 17 rfl rfl rfl rfl rfl (by simp) rfl rfl) ?_
+  refine Runs.seq (mul h 11 8 18 rfl rfl rfl rfl rfl (by simp) rfl rfl) ?_
   refine Runs.seq (Runs.wrap [n] [3, 8]
-    (normalize_run h hB 3 8 rfl rfl rfl (by decide) (by decide) (by decide)) rfl rfl rfl) ?_
-  refine Runs.seq (mul h 9 18 16 rfl rfl rfl rfl rfl (by decide) rfl rfl) ?_
-  refine Runs.seq (mul h 10 7 14 rfl rfl rfl rfl rfl (by decide) rfl rfl) ?_
-  refine Runs.seq (plus h 16 14 16 rfl rfl rfl rfl rfl (by decide) rfl rfl) ?_
-  refine Runs.seq (mul h 10 18 14 rfl rfl rfl rfl rfl (by decide) rfl rfl) ?_
-  refine Runs.seq (mul h 9 7 15 rfl rfl rfl rfl rfl (by decide) rfl rfl) ?_
-  refine Runs.seq (neg h 14 14 rfl rfl rfl (by decide) rfl rfl) ?_
-  refine Runs.seq (plus h 15 14 14 rfl rfl rfl rfl rfl (by decide) rfl rfl) ?_
-  refine Runs.seq (move h 9 11 rfl rfl rfl (by decide) rfl rfl) ?_
-  refine Runs.seq (move h 10 12 rfl rfl rfl (by decide) rfl rfl) ?_
+    (normalize_run h hB 3 8 rfl rfl rfl (by simp) (by simp) (by simp)) rfl rfl rfl) ?_
+  refine Runs.seq (mul h 9 18 16 rfl rfl rfl rfl rfl (by simp) rfl rfl) ?_
+  refine Runs.seq (mul h 10 7 14 rfl rfl rfl rfl rfl (by simp) rfl rfl) ?_
+  refine Runs.seq (plus h 16 14 16 rfl rfl rfl rfl rfl (by simp) rfl rfl) ?_
+  refine Runs.seq (mul h 10 18 14 rfl rfl rfl rfl rfl (by simp) rfl rfl) ?_
+  refine Runs.seq (mul h 9 7 15 rfl rfl rfl rfl rfl (by simp) rfl rfl) ?_
+  refine Runs.seq (neg h 14 14 rfl rfl rfl (by simp) rfl rfl) ?_
+  refine Runs.seq (plus h 15 14 14 rfl rfl rfl rfl rfl (by simp) rfl rfl) ?_
+  refine Runs.seq (move h 9 11 rfl rfl rfl (by simp) rfl rfl) ?_
+  refine Runs.seq (move h 10 12 rfl rfl rfl (by simp) rfl rfl) ?_
   refine Runs.seq (Runs.wrap [] [14, 8, 9, 10, 15, 18]
     (rotate_run h 14 8 9 10 15 18 rfl rfl rfl rfl rfl rfl rfl rfl
-      (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-      (by decide) (by decide) (by decide) (by decide) (by decide)) rfl rfl rfl) ?_
-  refine Runs.seq (copy hB 2 4 rfl rfl rfl (by decide) (by decide) rfl rfl rfl) ?_
-  refine Runs.seq (neg h 17 17 rfl rfl rfl (by decide) rfl rfl) ?_
+      (by simp) (by simp) (by simp) (by simp) (by simp) (by simp)
+      (by simp) (by simp) (by simp) (by simp) (by simp)) rfl rfl rfl) ?_
+  refine Runs.seq (copy hB 2 4 rfl rfl rfl (by simp) (by simp) rfl rfl rfl) ?_
+  refine Runs.seq (neg h 17 17 rfl rfl rfl (by simp) rfl rfl) ?_
   refine Runs.seq (subtract hB 17 6 4 rfl rfl rfl rfl rfl rfl
-    (by decide) (by decide) (by decide) rfl rfl rfl) ?_
-  refine Runs.seq (neg h 16 16 rfl rfl rfl (by decide) rfl rfl) ?_
+    (by simp) (by simp) (by simp) rfl rfl rfl) ?_
+  refine Runs.seq (neg h 16 16 rfl rfl rfl (by simp) rfl rfl) ?_
   refine Runs.seq (subtract hB 16 5 4 rfl rfl rfl rfl rfl rfl
-    (by decide) (by decide) (by decide) rfl rfl rfl) ?_
-  refine Runs.seq (copy hB 5 6 rfl rfl rfl (by decide) (by decide) rfl rfl rfl) ?_
-  refine Runs.seq (one h 14 rfl (by decide) rfl) ?_
+    (by simp) (by simp) (by simp) rfl rfl rfl) ?_
+  refine Runs.seq (copy hB 5 6 rfl rfl rfl (by simp) (by simp) rfl rfl rfl) ?_
+  refine Runs.seq (one h 14 rfl (by simp) rfl) ?_
   refine Runs.seq (Runs.wrap [] [14, 15, 16]
-    (quotient_run h 14 15 16 rfl rfl rfl rfl rfl (by decide)
+    (quotient_run h 14 15 16 rfl rfl rfl rfl rfl (by simp)
       (Real.sqrt_nonneg _)) rfl rfl rfl) ?_
   refine Runs.seq (Runs.wrap [n] [5]
-    (clear_run h 5 n rfl (by decide)) rfl rfl rfl) ?_
+    (clear_run h 5 n rfl (by simp)) rfl rfl rfl) ?_
   refine Runs.seq (axpy hB 16 4 5 rfl rfl rfl rfl rfl rfl
-    (by decide) (by decide) (by decide) rfl rfl rfl) ?_
-  refine Runs.seq (mul h 9 13 16 rfl rfl rfl rfl rfl (by decide) rfl rfl) ?_
+    (by simp) (by simp) (by simp) rfl rfl rfl) ?_
+  refine Runs.seq (mul h 9 13 16 rfl rfl rfl rfl rfl (by simp) rfl rfl) ?_
   refine Runs.seq (axpy hB 16 5 1 rfl rfl rfl rfl rfl rfl
-    (by decide) (by decide) (by decide) rfl rfl rfl) ?_
-  refine Runs.seq (mul h 10 13 13 rfl rfl rfl rfl rfl (by decide) rfl rfl) ?_
-  refine Runs.forget (neg h 13 13 rfl rfl rfl (by decide) rfl rfl) ?_
+    (by simp) (by simp) (by simp) rfl rfl rfl) ?_
+  refine Runs.seq (mul h 10 13 13 rfl rfl rfl rfl rfl (by simp) rfl rfl) ?_
+  refine Runs.forget (neg h 13 13 rfl rfl rfl (by simp) rfl rfl) ?_
   simp only [symFile, shortStep, guard_eq, List.forall_mem_cons, List.not_mem_nil,
     false_implies, implies_true, and_true]
   simp only [lookup, Nat.reduceEqDiff, if_true, if_false, zero_add, and_self]
@@ -105,27 +105,27 @@ private theorem minresRun (A : Matrix (Fin n) (Fin n) ℝ) [IsBatchedOracle I A]
       ⟨[n, k, B.2, X.2], [B.1, X.1] ++ (List.range 17).map (a + ·)⟩
       (afterAlloc 17 minres.body) [(0, .vec b)] (symFile (shortState A b k)) := by
   refine Runs.seq (Runs.wrap [n] [1]
-    (clear_run h 1 n rfl (by decide)) rfl rfl rfl) ?_
+    (clear_run h 1 n rfl (by simp)) rfl rfl rfl) ?_
   refine Runs.seq (Runs.wrap [n] [2]
-    (clear_run h 2 n rfl (by decide)) rfl rfl rfl) ?_
+    (clear_run h 2 n rfl (by simp)) rfl rfl rfl) ?_
   refine Runs.seq (Runs.wrap [n] [5]
-    (clear_run h 5 n rfl (by decide)) rfl rfl rfl) ?_
+    (clear_run h 5 n rfl (by simp)) rfl rfl rfl) ?_
   refine Runs.seq (Runs.wrap [n] [6]
-    (clear_run h 6 n rfl (by decide)) rfl rfl rfl) ?_
-  refine Runs.seq (copy hB 0 3 rfl rfl rfl (by decide) (by decide) rfl rfl rfl) ?_
+    (clear_run h 6 n rfl (by simp)) rfl rfl rfl) ?_
+  refine Runs.seq (copy hB 0 3 rfl rfl rfl (by simp) (by simp) rfl rfl rfl) ?_
   refine Runs.seq (Runs.wrap [n] [3, 13]
-    (normalize_run h hB 3 13 rfl rfl rfl (by decide) (by decide) (by decide)) rfl rfl rfl) ?_
-  refine Runs.seq (zero h 8 rfl (by decide) rfl) ?_
-  refine Runs.seq (one h 9 rfl (by decide) rfl) ?_
-  refine Runs.seq (one h 11 rfl (by decide) rfl) ?_
-  refine Runs.seq (zero h 10 rfl (by decide) rfl) ?_
-  refine Runs.seq (zero h 12 rfl (by decide) rfl) ?_
+    (normalize_run h hB 3 13 rfl rfl rfl (by simp) (by simp) (by simp)) rfl rfl rfl) ?_
+  refine Runs.seq (zero h 8 rfl (by simp) rfl) ?_
+  refine Runs.seq (one h 9 rfl (by simp) rfl) ?_
+  refine Runs.seq (one h 11 rfl (by simp) rfl) ?_
+  refine Runs.seq (zero h 10 rfl (by simp) rfl) ?_
+  refine Runs.seq (zero h 12 rfl (by simp) rfl) ?_
   refine Runs.loop (fun i => symFile (shortState A b i)) k rfl ?_ ?_
   · simp only [symFile, List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true,
       and_true]
     exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
   · intro i
-    refine Runs.seq (forward A 3 4 rfl rfl rfl (by decide) rfl rfl rfl) ?_
+    refine Runs.seq (forward A 3 4 rfl rfl rfl (by simp) rfl rfl rfl) ?_
     exact Runs.wrap [n] [2, 3, 4, 5, 6, 1, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]
       (symRun A h hB (shortState A b i)) rfl rfl rfl
 

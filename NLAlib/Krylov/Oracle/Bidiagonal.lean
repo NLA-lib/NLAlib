@@ -42,20 +42,20 @@ theorem bidiagonal_run (A : Matrix (Fin m) (Fin n) ℝ) [IsBatchedOracle I A]
     Runs I L (sizes m n ds) (Env.frame [m, n] ([2, 4, 3, 5, 7, 8, 9].map L.ptr))
       bidiagonal (pair p f) (pair (gkStep A p) f) := by
   unfold bidiagonal
-  refine Runs.seq (forward A 4 3 rfl rfl rfl (by decide) rfl rfl rfl) ?_
-  refine Runs.seq (neg h 7 9 rfl rfl rfl (by decide) rfl rfl) ?_
+  refine Runs.seq (forward A 4 3 rfl rfl rfl (by simp) rfl rfl rfl) ?_
+  refine Runs.seq (neg h 7 9 rfl rfl rfl (by simp) rfl rfl) ?_
   refine Runs.seq (subtract hB 9 2 3 rfl rfl rfl rfl rfl rfl
-    (by decide) (by decide) (by decide) rfl rfl rfl) ?_
-  refine Runs.seq (copy hB 3 2 rfl rfl rfl (by decide) (by decide) rfl rfl rfl) ?_
+    (by simp) (by simp) (by simp) rfl rfl rfl) ?_
+  refine Runs.seq (copy hB 3 2 rfl rfl rfl (by simp) (by simp) rfl rfl rfl) ?_
   refine Runs.seq (Runs.wrap [m] [2, 8]
-    (normalize_run h hB 2 8 rfl rfl rfl (by decide) (by decide) (by decide)) rfl rfl rfl) ?_
-  refine Runs.seq (adjoint A 2 5 rfl rfl rfl (by decide) rfl rfl rfl) ?_
-  refine Runs.seq (neg h 8 9 rfl rfl rfl (by decide) rfl rfl) ?_
+    (normalize_run h hB 2 8 rfl rfl rfl (by simp) (by simp) (by simp)) rfl rfl rfl) ?_
+  refine Runs.seq (adjoint A 2 5 rfl rfl rfl (by simp) rfl rfl rfl) ?_
+  refine Runs.seq (neg h 8 9 rfl rfl rfl (by simp) rfl rfl) ?_
   refine Runs.seq (subtract hB 9 4 5 rfl rfl rfl rfl rfl rfl
-    (by decide) (by decide) (by decide) rfl rfl rfl) ?_
-  refine Runs.seq (copy hB 5 4 rfl rfl rfl (by decide) (by decide) rfl rfl rfl) ?_
+    (by simp) (by simp) (by simp) rfl rfl rfl) ?_
+  refine Runs.seq (copy hB 5 4 rfl rfl rfl (by simp) (by simp) rfl rfl rfl) ?_
   refine Runs.forget (Runs.wrap [n] [4, 7]
-    (normalize_run h hB 4 7 rfl rfl rfl (by decide) (by decide) (by decide)) rfl rfl rfl) ?_
+    (normalize_run h hB 4 7 rfl rfl rfl (by simp) (by simp) (by simp)) rfl rfl rfl) ?_
   simp only [pair, List.forall_mem_cons]
   refine ⟨rfl, rfl, rfl, rfl, ?_⟩
   intro q hq

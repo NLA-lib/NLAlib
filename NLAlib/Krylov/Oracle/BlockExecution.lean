@@ -44,28 +44,28 @@ private theorem blockRun (A : Matrix (Fin n) (Fin n) ℝ)
   have ht : (blockSizes n l)[5]? = some (l * n) := by rw [Nat.mul_comm l n]; rfl
   unfold blockUpdate
   refine Runs.seq (Runs.wrap [n, l] [2, 5]
-    (blockTranspose h 2 5 rfl rfl ht (by decide) (by decide)) rfl rfl rfl) ?_
-  refine Runs.seq (blockProduct h 5 4 8 rfl rfl ht rfl rfl (by decide) rfl rfl rfl) ?_
+    (blockTranspose h 2 5 rfl rfl ht (by simp) (by simp)) rfl rfl rfl) ?_
+  refine Runs.seq (blockProduct h 5 4 8 rfl rfl ht rfl rfl (by simp) rfl rfl rfl) ?_
   refine Runs.seq (Runs.wrap [l, l] [8, 9]
-    (blockInverse h 8 9 rfl rfl rfl (by decide) ho) rfl rfl rfl) ?_
-  refine Runs.seq (blockProduct h 9 7 10 rfl rfl rfl rfl rfl (by decide) rfl rfl rfl) ?_
-  refine Runs.seq (blockProduct h 2 10 6 rfl rfl rfl rfl rfl (by decide) rfl rfl rfl) ?_
+    (blockInverse h 8 9 rfl rfl rfl (by simp) ho) rfl rfl rfl) ?_
+  refine Runs.seq (blockProduct h 9 7 10 rfl rfl rfl rfl rfl (by simp) rfl rfl rfl) ?_
+  refine Runs.seq (blockProduct h 2 10 6 rfl rfl rfl rfl rfl (by simp) rfl rfl rfl) ?_
   refine Runs.seq (blockAxpy hB 11 6 1 rfl rfl rfl rfl rfl rfl
-    (by decide) (by decide) (by decide) rfl rfl rfl) ?_
-  refine Runs.seq (blockProduct h 4 10 6 rfl rfl rfl rfl rfl (by decide) rfl rfl rfl) ?_
+    (by simp) (by simp) (by simp) rfl rfl rfl) ?_
+  refine Runs.seq (blockProduct h 4 10 6 rfl rfl rfl rfl rfl (by simp) rfl rfl rfl) ?_
   refine Runs.seq (blockAxpy hB 12 6 3 rfl rfl rfl rfl rfl rfl
-    (by decide) (by decide) (by decide) rfl rfl rfl) ?_
+    (by simp) (by simp) (by simp) rfl rfl rfl) ?_
   refine Runs.seq (Runs.wrap [n, l] [3, 5]
-    (blockTranspose h 3 5 rfl rfl ht (by decide) (by decide)) rfl rfl rfl) ?_
-  refine Runs.seq (blockProduct h 5 3 8 rfl rfl ht rfl rfl (by decide) rfl rfl rfl) ?_
+    (blockTranspose h 3 5 rfl rfl ht (by simp) (by simp)) rfl rfl rfl) ?_
+  refine Runs.seq (blockProduct h 5 3 8 rfl rfl ht rfl rfl (by simp) rfl rfl rfl) ?_
   refine Runs.seq (Runs.wrap [l, l] [7, 9]
-    (blockInverse h 7 9 rfl rfl rfl (by decide) ho) rfl rfl rfl) ?_
-  refine Runs.seq (blockProduct h 9 8 10 rfl rfl rfl rfl rfl (by decide) rfl rfl rfl) ?_
-  refine Runs.seq (blockCopy hB 8 7 rfl rfl rfl (by decide) (by decide) rfl rfl rfl) ?_
-  refine Runs.seq (blockProduct h 2 10 6 rfl rfl rfl rfl rfl (by decide) rfl rfl rfl) ?_
-  refine Runs.seq (blockCopy hB 3 2 rfl rfl rfl (by decide) (by decide) rfl rfl rfl) ?_
+    (blockInverse h 7 9 rfl rfl rfl (by simp) ho) rfl rfl rfl) ?_
+  refine Runs.seq (blockProduct h 9 8 10 rfl rfl rfl rfl rfl (by simp) rfl rfl rfl) ?_
+  refine Runs.seq (blockCopy hB 8 7 rfl rfl rfl (by simp) (by simp) rfl rfl rfl) ?_
+  refine Runs.seq (blockProduct h 2 10 6 rfl rfl rfl rfl rfl (by simp) rfl rfl rfl) ?_
+  refine Runs.seq (blockCopy hB 3 2 rfl rfl rfl (by simp) (by simp) rfl rfl rfl) ?_
   refine Runs.forget (blockAxpy hB 11 6 2 rfl rfl rfl rfl rfl rfl
-    (by decide) (by decide) (by decide) rfl rfl rfl) ?_
+    (by simp) (by simp) (by simp) rfl rfl rfl) ?_
   simp only [blockFile, blockStep, List.forall_mem_cons, List.not_mem_nil,
     false_implies, implies_true, and_true]
   simp only [lookup, Nat.reduceEqDiff, if_true, if_false, one_smul, neg_smul,
@@ -78,21 +78,21 @@ private theorem blockCGRun (A : Matrix (Fin n) (Fin n) ℝ) [IsBatchedOracle I A
       ⟨[n, l, k, B.2, X.2], [B.1, X.1] ++ (List.range 11).map (a + ·)⟩
       (afterAlloc 11 blockCG.body) [(0, .mat b)] (blockFile (blockState A b k)) := by
   have ht : (blockSizes n l)[5]? = some (l * n) := by rw [Nat.mul_comm l n]; rfl
-  refine Runs.seq (one h 11 rfl (by decide) rfl) ?_
-  refine Runs.seq (neg h 11 12 rfl rfl rfl (by decide) rfl rfl) ?_
+  refine Runs.seq (one h 11 rfl (by simp) rfl) ?_
+  refine Runs.seq (neg h 11 12 rfl rfl rfl (by simp) rfl rfl) ?_
   refine Runs.seq (Runs.wrap [n * l] [1]
-    (blockClear h 1 n l rfl (by decide)) rfl rfl rfl) ?_
-  refine Runs.seq (blockCopy hB 0 3 rfl rfl rfl (by decide) (by decide) rfl rfl rfl) ?_
-  refine Runs.seq (blockCopy hB 0 2 rfl rfl rfl (by decide) (by decide) rfl rfl rfl) ?_
+    (blockClear h 1 n l rfl (by simp)) rfl rfl rfl) ?_
+  refine Runs.seq (blockCopy hB 0 3 rfl rfl rfl (by simp) (by simp) rfl rfl rfl) ?_
+  refine Runs.seq (blockCopy hB 0 2 rfl rfl rfl (by simp) (by simp) rfl rfl rfl) ?_
   refine Runs.seq (Runs.wrap [n, l] [3, 5]
-    (blockTranspose h 3 5 rfl rfl ht (by decide) (by decide)) rfl rfl rfl) ?_
-  refine Runs.seq (blockProduct h 5 3 7 rfl rfl ht rfl rfl (by decide) rfl rfl rfl) ?_
+    (blockTranspose h 3 5 rfl rfl ht (by simp) (by simp)) rfl rfl rfl) ?_
+  refine Runs.seq (blockProduct h 5 3 7 rfl rfl ht rfl rfl (by simp) rfl rfl rfl) ?_
   refine Runs.loop (fun i => blockFile (blockState A b i)) k rfl ?_ ?_
   · simp only [blockFile, List.forall_mem_cons, List.not_mem_nil, false_implies,
       implies_true, and_true]
     exact ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
   · intro i
-    refine Runs.seq (blockForward A 2 4 rfl rfl rfl (by decide) rfl rfl rfl) ?_
+    refine Runs.seq (blockForward A 2 4 rfl rfl rfl (by simp) rfl rfl rfl) ?_
     exact Runs.wrap [n, l] [1, 3, 2, 4, 7, 5, 8, 9, 10, 6, 11, 12]
       (blockRun A h hB (blockState A b i) rfl) rfl rfl rfl
 

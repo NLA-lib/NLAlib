@@ -32,7 +32,7 @@ variable {L : Layout} {d : List ℕ} {f : File} {m n l : ℕ}
 
 local notation "C" => EntryCodec.scalar ℝ
 
-private theorem entry (X : Matrix (Fin m) (Fin n) ℝ) (i : Fin m) (j : Fin n) :
+private theorem packedEntry (X : Matrix (Fin m) (Fin n) ℝ) (i : Fin m) (j : Fin n) :
     ((C).packFinMatrix X).getD (j.val * m + i.val) 0 = X i j := by
   have hv := (C).vec_packFinMatrix X i j ⟨0, Nat.zero_lt_one⟩
   simpa [EntryCodec.scalar, vec, List.getD_eq_getElem?_getD,
@@ -59,8 +59,8 @@ theorem blockAxpy (h : RCLikeBlas.IsExact I) (x y z : ℕ)
   apply Stored.of_get
   intro i j
   have hij : j.val * m + i.val < m * n := by rw [mul_comm m n]; exact Idx.add_lt_mul j.isLt i.isLt
-  have hu := entry U i j
-  have hv := entry V i j
+  have hu := packedEntry U i j
+  have hv := packedEntry V i j
   simp [List.getD_eq_getElem?_getD, EntryCodec.scalar, Idx.add_lt_mul j.isLt i.isLt] at hu hv
   simpa [Value.words, List.getD_eq_getElem?_getD, hij, EntryCodec.scalar, hu, hv,
     Idx.add_lt_mul j.isLt i.isLt] using Store.get_of_readBlock ht.2 hij 0

@@ -41,45 +41,45 @@ private theorem lsmrUpdate (A : Matrix (Fin m) (Fin n) ℝ)
       21].map L.ptr))
       mrUpdate (pair (gkStep A s.p) (lsmrKeep s)) (lsmrFile (mrStep A s)) := by
   unfold mrUpdate
-  refine Runs.seq (mul h 15 18 21 rfl rfl rfl rfl rfl (by decide) rfl rfl) ?_
+  refine Runs.seq (mul h 15 18 21 rfl rfl rfl rfl rfl (by simp) rfl rfl) ?_
   refine Runs.seq (Runs.wrap [] [11, 8, 13, 14, 15, 9]
     (rotate_run h 11 8 13 14 15 9 rfl rfl rfl rfl rfl rfl rfl rfl
-      (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-      (by decide) (by decide) (by decide) (by decide) (by decide)) rfl rfl rfl) ?_
-  refine Runs.seq (mul h 14 7 19 rfl rfl rfl rfl rfl (by decide) rfl rfl) ?_
-  refine Runs.seq (mul h 13 7 11 rfl rfl rfl rfl rfl (by decide) rfl rfl) ?_
-  refine Runs.seq (mul h 17 15 20 rfl rfl rfl rfl rfl (by decide) rfl rfl) ?_
-  refine Runs.seq (mul h 20 15 20 rfl rfl rfl rfl rfl (by decide) rfl rfl) ?_
+      (by simp) (by simp) (by simp) (by simp) (by simp) (by simp)
+      (by simp) (by simp) (by simp) (by simp) (by simp)) rfl rfl rfl) ?_
+  refine Runs.seq (mul h 14 7 19 rfl rfl rfl rfl rfl (by simp) rfl rfl) ?_
+  refine Runs.seq (mul h 13 7 11 rfl rfl rfl rfl rfl (by simp) rfl rfl) ?_
+  refine Runs.seq (mul h 17 15 20 rfl rfl rfl rfl rfl (by simp) rfl rfl) ?_
+  refine Runs.seq (mul h 20 15 20 rfl rfl rfl rfl rfl (by simp) rfl rfl) ?_
   refine Runs.seq (Runs.wrap [] [20, 21, 9]
-    (quotient_run h 20 21 9 rfl rfl rfl rfl rfl (by decide)
+    (quotient_run h 20 21 9 rfl rfl rfl rfl rfl (by simp)
       (mul_nonneg hr hR)) rfl rfl rfl) ?_
-  refine Runs.seq (neg h 9 9 rfl rfl rfl (by decide) rfl rfl) ?_
-  refine Runs.seq (copy hB 6 5 rfl rfl rfl (by decide) (by decide) rfl rfl rfl) ?_
+  refine Runs.seq (neg h 9 9 rfl rfl rfl (by simp) rfl rfl) ?_
+  refine Runs.seq (copy hB 6 5 rfl rfl rfl (by simp) (by simp) rfl rfl rfl) ?_
   refine Runs.seq (subtract hB 9 10 5 rfl rfl rfl rfl rfl rfl
-    (by decide) (by decide) (by decide) rfl rfl rfl) ?_
-  refine Runs.seq (copy hB 5 10 rfl rfl rfl (by decide) (by decide) rfl rfl rfl) ?_
-  refine Runs.seq (mul h 16 15 20 rfl rfl rfl rfl rfl (by decide) rfl rfl) ?_
+    (by simp) (by simp) (by simp) rfl rfl rfl) ?_
+  refine Runs.seq (copy hB 5 10 rfl rfl rfl (by simp) (by simp) rfl rfl rfl) ?_
+  refine Runs.seq (mul h 16 15 20 rfl rfl rfl rfl rfl (by simp) rfl rfl) ?_
   refine Runs.seq (Runs.wrap [] [20, 19, 16, 17, 18, 9]
     (rotate_run h 20 19 16 17 18 9 rfl rfl rfl rfl rfl rfl rfl rfl
-      (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-      (by decide) (by decide) (by decide) (by decide) (by decide)) rfl rfl rfl) ?_
-  refine Runs.seq (mul h 16 12 20 rfl rfl rfl rfl rfl (by decide) rfl rfl) ?_
-  refine Runs.seq (mul h 17 12 12 rfl rfl rfl rfl rfl (by decide) rfl rfl) ?_
-  refine Runs.seq (neg h 12 12 rfl rfl rfl (by decide) rfl rfl) ?_
-  refine Runs.seq (mul h 15 18 21 rfl rfl rfl rfl rfl (by decide) rfl rfl) ?_
+      (by simp) (by simp) (by simp) (by simp) (by simp) (by simp)
+      (by simp) (by simp) (by simp) (by simp) (by simp)) rfl rfl rfl) ?_
+  refine Runs.seq (mul h 16 12 20 rfl rfl rfl rfl rfl (by simp) rfl rfl) ?_
+  refine Runs.seq (mul h 17 12 12 rfl rfl rfl rfl rfl (by simp) rfl rfl) ?_
+  refine Runs.seq (neg h 12 12 rfl rfl rfl (by simp) rfl rfl) ?_
+  refine Runs.seq (mul h 15 18 21 rfl rfl rfl rfl rfl (by simp) rfl rfl) ?_
   refine Runs.seq (Runs.wrap [] [20, 21, 9]
-    (quotient_run h 20 21 9 rfl rfl rfl rfl rfl (by decide)
+    (quotient_run h 20 21 9 rfl rfl rfl rfl rfl (by simp)
       (by exact mul_nonneg (Real.sqrt_nonneg _) (Real.sqrt_nonneg _))) rfl rfl rfl) ?_
   refine Runs.seq (axpy hB 9 10 1 rfl rfl rfl rfl rfl rfl
-    (by decide) (by decide) (by decide) rfl rfl rfl) ?_
+    (by simp) (by simp) (by simp) rfl rfl rfl) ?_
   refine Runs.seq (Runs.wrap [] [19, 15, 9]
-    (quotient_run h 19 15 9 rfl rfl rfl rfl rfl (by decide)
+    (quotient_run h 19 15 9 rfl rfl rfl rfl rfl (by simp)
       (Real.sqrt_nonneg _)) rfl rfl rfl) ?_
-  refine Runs.seq (neg h 9 9 rfl rfl rfl (by decide) rfl rfl) ?_
-  refine Runs.seq (copy hB 4 5 rfl rfl rfl (by decide) (by decide) rfl rfl rfl) ?_
+  refine Runs.seq (neg h 9 9 rfl rfl rfl (by simp) rfl rfl) ?_
+  refine Runs.seq (copy hB 4 5 rfl rfl rfl (by simp) (by simp) rfl rfl rfl) ?_
   refine Runs.seq (subtract hB 9 6 5 rfl rfl rfl rfl rfl rfl
-    (by decide) (by decide) (by decide) rfl rfl rfl) ?_
-  refine Runs.forget (copy hB 5 6 rfl rfl rfl (by decide) (by decide) rfl rfl rfl) ?_
+    (by simp) (by simp) (by simp) rfl rfl rfl) ?_
+  refine Runs.forget (copy hB 5 6 rfl rfl rfl (by simp) (by simp) rfl rfl rfl) ?_
   simp only [lsmrFile, pair, lsmrKeep, List.forall_mem_cons, List.not_mem_nil, false_implies,
     implies_true, and_true]
   exact ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
@@ -91,22 +91,22 @@ private theorem lsmrRun (A : Matrix (Fin m) (Fin n) ℝ) [IsBatchedOracle I A]
       ⟨[m, n, k, B.2, X.2], [B.1, X.1] ++ (List.range 20).map (a + ·)⟩
       (afterAlloc 20 lsmr.body) [(0, .vec b)] (lsmrFile (mrState A b k)) := by
   refine Runs.seq (Runs.wrap [n] [1]
-    (clear_run h 1 n rfl (by decide)) rfl rfl rfl) ?_
-  refine Runs.seq (copy hB 0 2 rfl rfl rfl (by decide) (by decide) rfl rfl rfl) ?_
+    (clear_run h 1 n rfl (by simp)) rfl rfl rfl) ?_
+  refine Runs.seq (copy hB 0 2 rfl rfl rfl (by simp) (by simp) rfl rfl rfl) ?_
   refine Runs.seq (Runs.wrap [m] [2, 8]
-    (normalize_run h hB 2 8 rfl rfl rfl (by decide) (by decide) (by decide)) rfl rfl rfl) ?_
-  refine Runs.seq (adjoint A 2 4 rfl rfl rfl (by decide) rfl rfl rfl) ?_
+    (normalize_run h hB 2 8 rfl rfl rfl (by simp) (by simp) (by simp)) rfl rfl rfl) ?_
+  refine Runs.seq (adjoint A 2 4 rfl rfl rfl (by simp) rfl rfl rfl) ?_
   refine Runs.seq (Runs.wrap [n] [4, 7]
-    (normalize_run h hB 4 7 rfl rfl rfl (by decide) (by decide) (by decide)) rfl rfl rfl) ?_
-  refine Runs.seq (copy hB 4 6 rfl rfl rfl (by decide) (by decide) rfl rfl rfl) ?_
-  refine Runs.seq (move h 7 11 rfl rfl rfl (by decide) rfl rfl) ?_
-  refine Runs.seq (mul h 7 8 12 rfl rfl rfl rfl rfl (by decide) rfl rfl) ?_
-  refine Runs.seq (one h 16 rfl (by decide) rfl) ?_
-  refine Runs.seq (zero h 17 rfl (by decide) rfl) ?_
-  refine Runs.seq (one h 15 rfl (by decide) rfl) ?_
-  refine Runs.seq (one h 18 rfl (by decide) rfl) ?_
+    (normalize_run h hB 4 7 rfl rfl rfl (by simp) (by simp) (by simp)) rfl rfl rfl) ?_
+  refine Runs.seq (copy hB 4 6 rfl rfl rfl (by simp) (by simp) rfl rfl rfl) ?_
+  refine Runs.seq (move h 7 11 rfl rfl rfl (by simp) rfl rfl) ?_
+  refine Runs.seq (mul h 7 8 12 rfl rfl rfl rfl rfl (by simp) rfl rfl) ?_
+  refine Runs.seq (one h 16 rfl (by simp) rfl) ?_
+  refine Runs.seq (zero h 17 rfl (by simp) rfl) ?_
+  refine Runs.seq (one h 15 rfl (by simp) rfl) ?_
+  refine Runs.seq (one h 18 rfl (by simp) rfl) ?_
   refine Runs.seq (Runs.wrap [n] [10]
-    (clear_run h 10 n rfl (by decide)) rfl rfl rfl) ?_
+    (clear_run h 10 n rfl (by simp)) rfl rfl rfl) ?_
   refine Runs.loop (fun i => lsmrFile (mrState A b i)) k rfl ?_ ?_
   · simp only [lsmrFile, pair, lsmrKeep, List.forall_mem_cons, List.not_mem_nil,
       false_implies, implies_true, and_true]

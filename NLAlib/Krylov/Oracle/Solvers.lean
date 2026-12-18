@@ -441,8 +441,6 @@ theorem lsqr_stmtPeak (m n k b x : ℕ) :
   simp [hz, lsqr, stmtPeak, clear, normalizeVector, rotate, quotient, bidiagonal, qrUpdate]
   omega
 
-set_option maxHeartbeats 400000 in
--- Evaluate the offsets of all twenty scratch buffers in the two rotation frames.
 /-- Explicit scratch entries, independent of the iteration cap. -/
 theorem lsmr_stmtPeak (m n k b x : ℕ) :
     stmtPeak (fun _ _ => 0) lsmr.body [m, n, k, b, x] = 2 * m + 4 * n + 14 := by

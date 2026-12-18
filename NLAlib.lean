@@ -552,6 +552,7 @@ public import NLAlib.Estimation.Trace.HutchPlusPlus.Evaluate
 public import NLAlib.Estimation.Trace.HutchPlusPlus.Finish
 public import NLAlib.Estimation.Trace.HutchPlusPlus.Math
 public import NLAlib.Estimation.Trace.HutchPlusPlus.Oracle
+public import NLAlib.Estimation.Trace.HutchPlusPlus.OracleCertification
 public import NLAlib.Estimation.Trace.HutchPlusPlus.Prepare
 public import NLAlib.Estimation.Trace.HutchPlusPlus.Probability
 public import NLAlib.Estimation.Trace.HutchPlusPlus.Project
@@ -699,6 +700,7 @@ public import NLAlib.ForMathlib.Topology.Order.IntermediateValue
 public import NLAlib.ForMathlib.Topology.UniformSpace.UniformApproximation
 public import NLAlib.Krylov.Arnoldi.GMRES
 public import NLAlib.Krylov.Arnoldi.Oracle
+public import NLAlib.Krylov.Arnoldi.OracleCertification
 public import NLAlib.Krylov.Arnoldi.Resources
 public import NLAlib.Krylov.Basic.BlockSpace
 public import NLAlib.Krylov.Basic.Compression
@@ -856,6 +858,7 @@ public import NLAlib.Krylov.GolubKahan.Band.Alg
 public import NLAlib.Krylov.GolubKahan.Band.Certification
 public import NLAlib.Krylov.GolubKahan.Band.Linked
 public import NLAlib.Krylov.GolubKahan.Band.Oracle
+public import NLAlib.Krylov.GolubKahan.Band.OracleCGS2
 public import NLAlib.Krylov.GolubKahan.Band.Run
 public import NLAlib.Krylov.GolubKahan.Band.Solve
 public import NLAlib.Krylov.GolubKahan.Band.StoredExtension
@@ -975,6 +978,7 @@ public import NLAlib.Krylov.Oracle.Bidiagonal
 public import NLAlib.Krylov.Oracle.BlockCG
 public import NLAlib.Krylov.Oracle.BlockExecution
 public import NLAlib.Krylov.Oracle.BlockSteps
+public import NLAlib.Krylov.Oracle.Certification
 public import NLAlib.Krylov.Oracle.Execution
 public import NLAlib.Krylov.Oracle.LSMR
 public import NLAlib.Krylov.Oracle.LSQR
@@ -1063,12 +1067,15 @@ public import NLAlib.LowRank.Structural.BlockKrylov
 public import NLAlib.LowRank.Structural.BlockKrylovSum
 public import NLAlib.LowRank.Structural.BlockKrylovSumRoutine
 public import NLAlib.LowRank.Structural.EarlyTruncation
+public import NLAlib.LowRank.Structural.FactorInputs
 public import NLAlib.LowRank.Structural.Filter
 public import NLAlib.LowRank.Structural.FilteredResidual
 public import NLAlib.LowRank.Structural.Gaussian
+public import NLAlib.LowRank.Structural.GaussianCertification
 public import NLAlib.LowRank.Structural.GaussianFactors
 public import NLAlib.LowRank.Structural.GaussianResources
 public import NLAlib.LowRank.Structural.OracleAlgorithms
+public import NLAlib.LowRank.Structural.OracleCertification
 public import NLAlib.LowRank.Structural.OracleCompression
 public import NLAlib.LowRank.Structural.OracleEarly
 public import NLAlib.LowRank.Structural.OracleExecution
@@ -1353,6 +1360,7 @@ public import NLAlib.Matrix.Factorizations.RookPivoting
 public import NLAlib.Matrix.Factorizations.RookPivotingProgress
 public import NLAlib.Matrix.Factorizations.SketchedLowRank
 public import NLAlib.Matrix.Factorizations.SpectralExecution
+public import NLAlib.Matrix.Factorizations.SpectralModel
 public import NLAlib.Matrix.Factorizations.SpectralResources
 public import NLAlib.Matrix.Factorizations.SpectralRoutines
 public import NLAlib.Matrix.Factorizations.Triangular
@@ -1831,6 +1839,7 @@ public import NLAlib.Ops.Examples.FixedPoint
 public import NLAlib.Ops.Examples.Gemm
 public import NLAlib.Ops.Examples.GramSchmidt
 public import NLAlib.Ops.Examples.Hutch
+public import NLAlib.Ops.Examples.HutchBatches
 public import NLAlib.Ops.Examples.HutchLinked
 public import NLAlib.Ops.Examples.Integrator
 public import NLAlib.Ops.Examples.IntegratorLink
@@ -1934,6 +1943,7 @@ public import NLAlib.Ops.Logic.WeightedLoop
 public import NLAlib.Ops.Logic.While
 public import NLAlib.Ops.Logic.Writes
 public import NLAlib.Ops.LoopOperationCount
+public import NLAlib.Ops.Manifest
 public import NLAlib.Ops.MonomialWork
 public import NLAlib.Ops.MonomialWorkspace
 public import NLAlib.Ops.Notes
@@ -1946,6 +1956,7 @@ public import NLAlib.Ops.Profiles.AdaptiveStdModelCalls
 public import NLAlib.Ops.Profiles.BatchedError
 public import NLAlib.Ops.Profiles.BatchedOracle
 public import NLAlib.Ops.Profiles.Blas
+public import NLAlib.Ops.Profiles.BlasBatches
 public import NLAlib.Ops.Profiles.BlasCert
 public import NLAlib.Ops.Profiles.BoundedFunctional
 public import NLAlib.Ops.Profiles.Confined
@@ -1976,6 +1987,7 @@ public import NLAlib.Ops.Profiles.RealStar
 public import NLAlib.Ops.Profiles.RoundedBlas
 public import NLAlib.Ops.Profiles.RoundedScalarBlas
 public import NLAlib.Ops.Profiles.SampledBinary
+public import NLAlib.Ops.Profiles.Sampling
 public import NLAlib.Ops.Profiles.ScalarArithmetic
 public import NLAlib.Ops.Profiles.ScalarIndex
 public import NLAlib.Ops.Profiles.ScalarInteger

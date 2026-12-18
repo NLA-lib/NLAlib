@@ -7,7 +7,10 @@ module
 
 public meta import NLAlib.Ops.Tools.Lint
 public import NLAlib.Ops.AdaptiveExecution
+public import NLAlib.Ops.Examples.HutchBatches
+public import NLAlib.Ops.Manifest
 public import NLAlib.Ops.Profiles.AdaptiveCallSupport
+public import NLAlib.Ops.Profiles.BlasBatches
 public import NLAlib.Ops.Profiles.NearestMachine
 public import NLAlib.Ops.Profiles.RealKernels
 public import NLAlib.Ops.Profiles.BatchedOracle
@@ -39,6 +42,7 @@ public import NLAlib.Ops.Logic.EntryDiagonal
 public import NLAlib.Ops.Logic.IndexLog
 public import NLAlib.Ops.Logic.ViewBlock
 public import NLAlib.Ops.Profiles.SampledBinary
+public import NLAlib.Ops.Profiles.Sampling
 public import NLAlib.Ops.Profiles.ScalarArithmetic
 public import NLAlib.Ops.Profiles.ScalarIndex
 public import NLAlib.Ops.Profiles.SignedIndex

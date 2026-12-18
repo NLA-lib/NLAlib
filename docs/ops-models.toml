@@ -15,11 +15,11 @@ profiles = [
 
 [[profile_groups]]
 title = "Vector and matrix–vector operations"
-profiles = ["exact-blas", "blas", "pairwise-blas", "exact-matvec-oracle", "matvec-oracle", "exact-adjoint-access", "normwise-adjoint-access", "stored-matvec"]
+profiles = ["exact-blas", "blas-batched", "blas-batched-sampled", "blas-batched-indexed", "blas", "pairwise-blas", "exact-matvec-oracle", "matvec-oracle", "exact-adjoint-access", "normwise-adjoint-access", "stored-matvec"]
 
 [[profile_groups]]
 title = "Dense operations and factorizations"
-profiles = ["dense-level-two", "dense-products", "dense-factorizations", "dense-spectral-oracles"]
+profiles = ["dense-level-two", "dense-products", "dense-factorizations", "dense-spectral-oracles", "dense-spectral-batched", "dense-spectral-batched-sampled"]
 
 [profiles.exact-real]
 title = "Exact real scalar arithmetic"
@@ -483,6 +483,86 @@ queries = ["NLAlib.Ops.CmpTst"]
 contracts = { "NLAlib.Ops.ScalarOp" = "exact-standard", "NLAlib.Ops.Blas1Op" = "exact-real-vector", "NLAlib.Ops.RealKernels.LevelTwoOp" = "real-level-two", "NLAlib.Ops.CmpTst" = "compare", "NLAlib.Ops.RealKernels.ProductOp" = "real-products", "NLAlib.Ops.RealKernels.FactorOp" = "real-factors", "NLAlib.Ops.RealKernels.SpectralOp" = "real-spectral" }
 prices = { "NLAlib.Ops.ScalarOp" = "unit", "NLAlib.Ops.Blas1Op" = "vector", "NLAlib.Ops.RealKernels.LevelTwoOp" = "real-level-two", "NLAlib.Ops.CmpTst" = "unit", "NLAlib.Ops.RealKernels.ProductOp" = "real-products", "NLAlib.Ops.RealKernels.FactorOp" = "real-factors", "NLAlib.Ops.RealKernels.SpectralOp" = "real-spectral" }
 sources = ["NLAlib.Ops.RealKernels.denseSpectral", "NLAlib.Ops.RealKernels.Family.sum", "NLAlib.Ops.RealKernels.Family.model"]
+
+[operation_contracts.batched-products]
+forward = { name = "Forward block", guarantee = "For a fixed hidden matrix $\\mathbf A$ of size $m\\times n$, read $\\mathbf X$ of size $n\\times\\ell$ and return $\\mathbf A\\mathbf X$." }
+adjoint = { name = "Adjoint block", guarantee = "Read $\\mathbf Y$ of size $m\\times p$ and return $\\mathbf A^{\\mathsf T}\\mathbf Y$ for the same hidden matrix." }
+both = { name = "Joint forward and adjoint blocks", guarantee = "Fix both blocks before either answer is available. Return $\\mathbf A\\mathbf X$ and $\\mathbf A^{\\mathsf T}\\mathbf Y$ together." }
+
+[call_prices.batched-products]
+forward = "$T_{\\rm fwd}(\\ell)$ ops, one pass and $\\ell$ forward products"
+adjoint = "$T_{\\rm adj}(p)$ ops, one pass and $p$ adjoint products"
+both = "$T_{\\rm joint}(\\ell,p)$ ops, one pass, $\\ell$ forward products and $p$ adjoint products"
+
+[profiles.dense-spectral-batched]
+title = "Dense spectral operations with batched matrix access"
+imports = ["dense-spectral-oracles"]
+summary = "Use local dense spectral kernels and query a fixed hidden real matrix through forward, adjoint or joint batches."
+meaning = "Only the three batch calls can inspect the hidden input. Local kernels act on explicit buffers. Within a batch, all columns are fixed before any product is returned. Later batches may depend on earlier answers."
+accuracy_parameters = "Both directions use the same matrix and return exact products. A width-one batch gives ordinary vector access."
+accounting = "Count one pass per submitted batch, including an empty batch. Count columns in each direction separately. The access model also supplies work and scratch prices for each call at its actual widths. Local arithmetic contributes no passes."
+operations = ["NLAlib.Ops.ScalarOp", "NLAlib.Ops.Blas1Op", "NLAlib.Ops.RealKernels.LevelTwoOp", "NLAlib.Ops.RealKernels.ProductOp", "NLAlib.Ops.RealKernels.FactorOp", "NLAlib.Ops.RealKernels.SpectralOp", "NLAlib.Ops.BatchedOperatorOp"]
+queries = ["NLAlib.Ops.CmpTst"]
+contracts = { "NLAlib.Ops.ScalarOp" = "exact-standard", "NLAlib.Ops.Blas1Op" = "exact-real-vector", "NLAlib.Ops.RealKernels.LevelTwoOp" = "real-level-two", "NLAlib.Ops.CmpTst" = "compare", "NLAlib.Ops.RealKernels.ProductOp" = "real-products", "NLAlib.Ops.RealKernels.FactorOp" = "real-factors", "NLAlib.Ops.RealKernels.SpectralOp" = "real-spectral", "NLAlib.Ops.BatchedOperatorOp" = "batched-products" }
+prices = { "NLAlib.Ops.ScalarOp" = "unit", "NLAlib.Ops.Blas1Op" = "vector", "NLAlib.Ops.RealKernels.LevelTwoOp" = "real-level-two", "NLAlib.Ops.CmpTst" = "unit", "NLAlib.Ops.RealKernels.ProductOp" = "real-products", "NLAlib.Ops.RealKernels.FactorOp" = "real-factors", "NLAlib.Ops.RealKernels.SpectralOp" = "real-spectral", "NLAlib.Ops.BatchedOperatorOp" = "batched-products" }
+certificate_model = ["NLAlib.Ops.RealKernels.SpectralPrices.model"]
+sources = ["NLAlib.Ops.RealKernels.denseSpectralOracle", "NLAlib.Ops.RealKernels.SpectralPrices.model", "NLAlib.Ops.RealKernels.Family.oracleModel", "NLAlib.Ops.RealKernels.Family.oracles", "NLAlib.Ops.RealKernels.Family.isBatchedOracle", "NLAlib.Ops.BatchedOperatorOp.kernel", "NLAlib.Ops.BatchedOperatorOp.cost", "NLAlib.Ops.Count.oracleCost"]
+
+[profiles.dense-spectral-batched-sampled]
+title = "Dense spectral operations with batches and tape reads"
+imports = ["dense-spectral-batched"]
+summary = "Supply local sketches from a tape while keeping matrix access confined to block products."
+meaning = "Only batch requests can read the hidden matrix. Forward and adjoint products use the same matrix. The cursor advances once per sampled word."
+accuracy_parameters = "Local arithmetic and matrix products are exact. The tape is arbitrary. Distributional conclusions require a separate law."
+accounting = "A joint request costs one pass. Count columns separately in each direction and charge work and scratch at the supplied batch prices. Each draw costs the supplied per-word price and uses no scratch."
+operations = ["NLAlib.Ops.ScalarOp", "NLAlib.Ops.Blas1Op", "NLAlib.Ops.RealKernels.LevelTwoOp", "NLAlib.Ops.RealKernels.ProductOp", "NLAlib.Ops.RealKernels.FactorOp", "NLAlib.Ops.RealKernels.SpectralOp", "NLAlib.Ops.BatchedOperatorOp", "NLAlib.Ops.SampleOp"]
+queries = ["NLAlib.Ops.CmpTst"]
+contracts = { "NLAlib.Ops.ScalarOp" = "exact-standard", "NLAlib.Ops.Blas1Op" = "exact-real-vector", "NLAlib.Ops.RealKernels.LevelTwoOp" = "real-level-two", "NLAlib.Ops.CmpTst" = "compare", "NLAlib.Ops.RealKernels.ProductOp" = "real-products", "NLAlib.Ops.RealKernels.FactorOp" = "real-factors", "NLAlib.Ops.RealKernels.SpectralOp" = "real-spectral", "NLAlib.Ops.BatchedOperatorOp" = "batched-products", "NLAlib.Ops.SampleOp" = "samples" }
+prices = { "NLAlib.Ops.ScalarOp" = "unit", "NLAlib.Ops.Blas1Op" = "vector", "NLAlib.Ops.RealKernels.LevelTwoOp" = "real-level-two", "NLAlib.Ops.CmpTst" = "unit", "NLAlib.Ops.RealKernels.ProductOp" = "real-products", "NLAlib.Ops.RealKernels.FactorOp" = "real-factors", "NLAlib.Ops.RealKernels.SpectralOp" = "real-spectral", "NLAlib.Ops.BatchedOperatorOp" = "batched-products", "NLAlib.Ops.SampleOp" = "supplied" }
+sources = ["NLAlib.Ops.RealKernels.SpectralPrices.sampled_laws", "NLAlib.Ops.RealKernels.SpectralPrices.model", "NLAlib.Ops.AccessModel.withSamples", "NLAlib.Ops.Inputs.Oracles.withSamples"]
+certificate_model = ["NLAlib.Ops.AccessModel.withSamples", "NLAlib.Ops.RealKernels.SpectralPrices.model"]
+
+[profiles.blas-batched]
+title = "Exact BLAS with batched matrix access"
+imports = ["exact-blas"]
+summary = "Combine exact real scalar and vector operations with forward, adjoint and joint products."
+meaning = "Only batch requests can read the hidden matrix. Forward and adjoint products use the same matrix."
+accuracy_parameters = "Local arithmetic and matrix products are exact."
+accounting = "A joint request costs one pass. Count columns separately in each direction and charge work and scratch at the supplied batch prices."
+operations = ["NLAlib.Ops.ScalarOp", "NLAlib.Ops.Blas1Op", "NLAlib.Ops.BatchedOperatorOp"]
+queries = ["NLAlib.Ops.CmpTst"]
+contracts = { "NLAlib.Ops.ScalarOp" = "exact-standard", "NLAlib.Ops.Blas1Op" = "exact-real-vector", "NLAlib.Ops.CmpTst" = "compare", "NLAlib.Ops.BatchedOperatorOp" = "batched-products" }
+prices = { "NLAlib.Ops.ScalarOp" = "unit", "NLAlib.Ops.Blas1Op" = "vector", "NLAlib.Ops.CmpTst" = "unit", "NLAlib.Ops.BatchedOperatorOp" = "batched-products" }
+sources = ["NLAlib.Ops.BlasBatches.model", "NLAlib.Ops.BlasBatches.family", "NLAlib.Ops.BlasBatches.laws", "NLAlib.Ops.BlasBatches.oracles"]
+certificate_model = ["NLAlib.Ops.BlasBatches.model"]
+
+[profiles.blas-batched-sampled]
+title = "Exact BLAS with batches and tape reads"
+imports = ["blas-batched"]
+summary = "Read probe or starting vectors from tape and access the operator through batches."
+meaning = "Only batch requests can read the hidden matrix. Forward and adjoint products use the same matrix. The cursor advances once per sampled word."
+accuracy_parameters = "Local arithmetic and matrix products are exact. The tape is arbitrary. Distributional conclusions require a separate law."
+accounting = "A joint request costs one pass. Count columns separately in each direction and charge work and scratch at the supplied batch prices. Each draw costs the supplied per-word price and uses no scratch."
+operations = ["NLAlib.Ops.ScalarOp", "NLAlib.Ops.Blas1Op", "NLAlib.Ops.BatchedOperatorOp", "NLAlib.Ops.SampleOp"]
+queries = ["NLAlib.Ops.CmpTst"]
+contracts = { "NLAlib.Ops.ScalarOp" = "exact-standard", "NLAlib.Ops.Blas1Op" = "exact-real-vector", "NLAlib.Ops.CmpTst" = "compare", "NLAlib.Ops.BatchedOperatorOp" = "batched-products", "NLAlib.Ops.SampleOp" = "samples" }
+prices = { "NLAlib.Ops.ScalarOp" = "unit", "NLAlib.Ops.Blas1Op" = "vector", "NLAlib.Ops.CmpTst" = "unit", "NLAlib.Ops.BatchedOperatorOp" = "batched-products", "NLAlib.Ops.SampleOp" = "supplied" }
+sources = ["NLAlib.Ops.BlasBatches.sampled_laws", "NLAlib.Ops.BlasBatches.model", "NLAlib.Ops.AccessModel.withSamples"]
+certificate_model = ["NLAlib.Ops.AccessModel.withSamples", "NLAlib.Ops.BlasBatches.model"]
+
+[profiles.blas-batched-indexed]
+title = "Exact BLAS with batches, tape reads and index conversion"
+imports = ["blas-batched-sampled"]
+summary = "Convert dimensions to scalars in addition to the sampled BLAS and batch operations."
+meaning = "Only batch requests can read the hidden matrix. Forward and adjoint products use the same matrix. The cursor advances once per sampled word."
+accuracy_parameters = "Local arithmetic and matrix products are exact. The tape is arbitrary. Distributional conclusions require a separate law."
+accounting = "A joint request costs one pass. Count columns separately in each direction and charge work and scratch at the supplied batch prices. Each draw costs the supplied per-word price and uses no scratch."
+operations = ["NLAlib.Ops.ScalarOp", "NLAlib.Ops.Blas1Op", "NLAlib.Ops.BatchedOperatorOp", "NLAlib.Ops.SampleOp", "NLAlib.Ops.IndexOp"]
+queries = ["NLAlib.Ops.CmpTst"]
+contracts = { "NLAlib.Ops.ScalarOp" = "exact-standard", "NLAlib.Ops.Blas1Op" = "exact-real-vector", "NLAlib.Ops.CmpTst" = "compare", "NLAlib.Ops.BatchedOperatorOp" = "batched-products", "NLAlib.Ops.SampleOp" = "samples", "NLAlib.Ops.IndexOp" = "exact-index" }
+prices = { "NLAlib.Ops.ScalarOp" = "unit", "NLAlib.Ops.Blas1Op" = "vector", "NLAlib.Ops.CmpTst" = "unit", "NLAlib.Ops.BatchedOperatorOp" = "batched-products", "NLAlib.Ops.SampleOp" = "supplied", "NLAlib.Ops.IndexOp" = "unit" }
+sources = ["NLAlib.HutchPlusPlus.Oracle.Certification.model", "NLAlib.HutchPlusPlus.Oracle.Certification.family", "NLAlib.Ops.ElementaryTape.indices", "NLAlib.Ops.ElementaryTape.tapeReads"]
+certificate_model = ["NLAlib.HutchPlusPlus.Oracle.Certification.model"]
 
 [profiles.elementary-functions]
 title = "Real elementary functions"

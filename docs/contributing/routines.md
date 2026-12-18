@@ -479,6 +479,61 @@ OPS_CERTIFICATES_REPORT=sum2Algorithm lake env lean scripts/OpsPrograms.lean
 The fields are explained in the [Ops README](../../NLAlib/Ops/README.md), "What the model must
 also satisfy".
 
+### Batched oracle certificates
+
+For a new implementation follow the [batched model design](../design/Batched-Program-Models.md).
+Pick the smallest local family the routine uses. The exact Arnoldi basis
+uses BLAS alone for its local work. GMRES adds a local pseudoinverse.
+The linked block driver uses `Krylov.GolubKahan.Band.Oracle.CGS2.accessModel`
+and derives the extension cost from the concrete routine.
+
+In each row the input layout fixes the matrix dimensions, acceptable matrices
+and slots. The algorithm uses those inputs. The oracle witness identifies
+the operations allowed to inspect the matrix. Use the corresponding
+`_checked` theorem for total and finite execution under the backend conditions.
+
+The following names are shared by `LowRank.Oracle.Certification` and
+`LowRank.Gaussian.Certification`. Choose the former for supplied sketches
+and the latter for a tape. `LowRank.FactorInputs.Mat` abbreviates real
+matrices on finite row and column types.
+
+| Input layout | Weighted algorithm | Oracle witness |
+| --- | --- | --- |
+| `earlyGNInputs` | `earlyGNAlgorithm` | `earlyGNOracles` |
+| `earlyRSVDInputs` | `earlyRSVDAlgorithm` | `earlyRSVDOracles` |
+| `generalizedNystromInputs` | `generalizedNystromAlgorithm` | `generalizedNystromOracles` |
+| `rsvdInputs` | `rsvdAlgorithm` | `rsvdOracles` |
+| `nystromInputs` | `nystromAlgorithm` | `nystromOracles` |
+| `rsiInputs` | `rsiAlgorithm` | `rsiOracles` |
+| `nystromSIInputs` | `nystromSIAlgorithm` | `nystromSIOracles` |
+| `nystromBKIInputs` | `nystromBKIAlgorithm` | `nystromBKIOracles` |
+| `rbkiSumInputs` | `rbkiSumAlgorithm` | `rbkiSumOracles` |
+| `rbkiInputs` | `rbkiAlgorithm` | `rbkiOracles` |
+| `lateGNInputs` | `lateGNAlgorithm` | `lateGNOracles` |
+| `lateRSVDInputs` | `lateRSVDAlgorithm` | `lateRSVDOracles` |
+| `lateNystromInputs` | `lateNystromAlgorithm` | `lateNystromOracles` |
+| `lateRSIInputs` | `lateRSIAlgorithm` | `lateRSIOracles` |
+| `lateNystromSIInputs` | `lateNystromSIAlgorithm` | `lateNystromSIOracles` |
+| `lateNystromBKIInputs` | `lateNystromBKIAlgorithm` | `lateNystromBKIOracles` |
+| `lateRBKIInputs` | `lateRBKIAlgorithm` | `lateRBKIOracles` |
+| `lateRBKISumInputs` | `lateRBKISumAlgorithm` | `lateRBKISumOracles` |
+| `earlyLateRSVDInputs` | `earlyLateRSVDAlgorithm` | `earlyLateRSVDOracles` |
+
+The solver names are in `Krylov.OracleSolvers.Certification`.
+Its `Mat` abbreviation uses the same matrix type. The Arnoldi entry gives
+the spectral specialization used alongside the projected solvers.
+For the smaller family see `Krylov.Arnoldi.Certification.algorithm`.
+
+| Input layout | Weighted algorithm | Oracle witness |
+| --- | --- | --- |
+| `gmresInputs` | `gmresAlgorithm` | `gmresOracles` |
+| `arnoldiInputs` | `arnoldiAlgorithm` | `arnoldiOracles` |
+| `fomInputs` | `fomAlgorithm` | `fomOracles` |
+| `blockCGInputs` | `blockCGAlgorithm` | `blockCGOracles` |
+| `lsqrInputs` | `lsqrAlgorithm` | `lsqrOracles` |
+| `lsmrInputs` | `lsmrAlgorithm` | `lsmrOracles` |
+| `minresInputs` | `minresAlgorithm` | `minresOracles` |
+
 ### Choosing control flow
 
 For the execution models, worked examples, and command to run their regressions, see

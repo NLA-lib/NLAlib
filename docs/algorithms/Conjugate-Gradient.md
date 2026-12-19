@@ -129,7 +129,6 @@ executes.
 
 | Algorithm | Distinguishing choice | Exact total result |
 |---|---|---|
-| Fixed-horizon Hestenes–Stiefel CG | Recomputes the old residual self-product each round; executes the prescribed horizon | The CG state after k rounds, assuming k does not exceed the initial Krylov grade |
 | Carried Hestenes–Stiefel CG | Retains the residual self-product between rounds and tests it before the next round | The CG state at the earlier of the cap and exact convergence |
 | Full residual reorthogonalization | Sweeps each new residual against the archived nonzero residuals before forming the next direction | The same exact CG state at the earlier of the cap and exact convergence |
 | Preconditioned CG (PCG) | Applies a separately declared inverse preconditioner B to each residual | The PCG state after k rounds under the corresponding grade bound |
@@ -140,9 +139,8 @@ rule changes the actual program and can change its rounded behavior. Choosing ex
 rounded arithmetic is a separate operation-model choice.
 
 The **Krylov grade** is the dimension at which the initial residual's Krylov space stops
-growing. For an SPD system, exact CG converges by that grade. A fixed-horizon theorem uses
-`k ≤ grade` to justify all executed divisions. The carried and reorthogonalized solvers
-instead test the computed residual self-product before another round; their exact theorems
+growing. For an SPD system, exact CG converges by that grade. The carried and reorthogonalized solvers
+test the computed residual self-product before another round; their exact theorems
 allow any cap and stop at `min(cap, grade)`. A zero initial residual therefore needs no round.
 
 ## CG pseudocode
@@ -168,9 +166,7 @@ repeat at most cap times, while rho > 0:
 return x, r, p, rho
 ```
 
-The [fixed-horizon program](../../NLAlib/Krylov/CG/HSCG/Alg.lean) computes `dot(r,r)` at
-the beginning of each round and uses a fixed loop. The
-[carried program](../../NLAlib/Krylov/CG/HSCG/Carried/Alg.lean) stores `rho` and tests it.
+The [carried program](../../NLAlib/Krylov/CG/HSCG/Carried/Alg.lean) stores `rho` and tests it.
 The actual direction update uses a temporary vector and counted copies. Initialization
 still executes its declared matrix application even when the canonical initial iterate is zero.
 
@@ -252,12 +248,11 @@ that some successful run has a good iterate.
 
 For stored inputs, SPD and grade assumptions concern the decoder of the actual raw words.
 The admitted size domain has a genuine joint raw-input witness. This witnesses nonemptiness;
-it neither initializes the algorithm's output nor assumes a run succeeds. The fixed-horizon
-and PCG grade restrictions differ from the unrestricted caps of carried and reorthogonalized CG.
+it neither initializes the algorithm's output nor assumes a run succeeds. PCG requires a horizon within the grade.
+Carried and reorthogonalized CG accept arbitrary caps.
 
 | Stored endpoint | Supplied resident payload before scratch |
 |---|---:|
-| Fixed-horizon CG | `n² + 4n` |
 | Carried CG | `n² + 4n + 1` |
 | Reorthogonalized CG | `n² + 4n` |
 | PCG with both dense matrices | `2n² + 5n` |
@@ -340,12 +335,10 @@ smallest admissible `E`, a floating-point evaluation of the two conditions gives
 
 ## Checked sources
 
-- Matrix-free exact certificates: [fixed horizon](../../NLAlib/Krylov/CG/HSCG/Certification.lean),
-  [carried](../../NLAlib/Krylov/CG/HSCG/Carried/Certification.lean),
+- Matrix-free exact certificates: [carried](../../NLAlib/Krylov/CG/HSCG/Carried/Certification.lean),
   [reorthogonalized](../../NLAlib/Krylov/CG/Reorth/Certification.lean),
   [PCG](../../NLAlib/Krylov/CG/HSPCG/Certification.lean).
-- Exact stored certificates: [fixed horizon](../../NLAlib/Krylov/CG/HSCG/StoredCertification.lean),
-  [carried](../../NLAlib/Krylov/CG/HSCG/Carried/StoredCertification.lean),
+- Exact stored certificates: [carried](../../NLAlib/Krylov/CG/HSCG/Carried/StoredCertification.lean),
   [reorthogonalized](../../NLAlib/Krylov/CG/Reorth/StoredCertification.lean),
   [PCG](../../NLAlib/Krylov/CG/HSPCG/StoredCertification.lean).
 - [Exact scalar/vector operation model](../../NLAlib/Ops/Profiles/ExactBlas.lean) and

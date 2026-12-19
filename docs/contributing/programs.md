@@ -285,7 +285,7 @@ One name for each thing, in every family:
 - **A linked or stored routine** meets the specification of the routine it is built from: a
   routine linked through a table is `R.link T`, one on stored data is `R.withData …`. The solver
   on stored data is named as the matrix-free one, in the namespace `X.Stored`
-  (`HSCG.Stored.solveRoutine`, `HSCG.Stored.zeroStartRoutine`).
+  (`HSCG.Carried.Stored.solveRoutine`, `HSCG.Carried.Stored.zeroStartRoutine`).
 - **Namespaces of variants** are nested in one order: the family, its algorithmic variant
   (`Carried`, `Reorth`), `Rounded`, then `Stored`, `Linked` or `Scalar` (the solver on stored
   data, linked through a table, or linked down to scalar operations), then `Certification`,

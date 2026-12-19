@@ -183,7 +183,7 @@ claim, so it is proved), `admits`, `interprets`, the event and the bound.
 `OPS_CERTIFICATES_REPORT_FILE=path` writes the report to a file.
 
 ```
-OPS_CERTIFICATES_REPORT=HSCG.Certification.algorithm lake env lean scripts/OpsPrograms.lean
+OPS_CERTIFICATES_REPORT=HSCG.Carried.Certification.algorithm lake env lean scripts/OpsPrograms.lean
 ```
 
 `OperationCount.lean` gives the closed forms. `Program.countPoly` computes from the fixed
@@ -365,7 +365,7 @@ The tactics (`Logic/RoutineIntro.lean`):
   gives. Separation by block, or an admission that does not state it buffer by buffer, is left
   as a goal.
 - Inside a rule that wants the body of a loop in operand form, the judgment is applied to the
-  named operands directly: `hstep [n] [x, r, p] τ m' _ rfl rfl …` (`Krylov/CG/HSCG/Rounds.lean`).
+  named operands directly: `hstep [n] [x, r, z, p] τ m' _ rfl rfl …` (`Krylov/CG/HSPCG/Rounds.lean`).
 
 The interface in detail:
 
@@ -506,7 +506,7 @@ The interface in detail:
   Golub–Kahan declares its matrix as an unstored input reached through the two products
   (`GolubKahan.Band.Certification.oracles`); matrix-free conjugate gradient, with and without
   a preconditioner, takes its matrices as unstored inputs, with positive definiteness in
-  `accepts`, and declares their products (`HSCG.Certification.oracles`,
+  `accepts`, and declares their products (`HSCG.Carried.Certification.oracles`,
   `HSPCG.Certification.oracles`). A standard model (`Profiles/Standard.lean`) reaches its
   operator only through its product: when it reads the operator of the unstored input
   (`Standard.Model.ReadsOperator`), the product is its one oracle (`Standard.Model.oracles`,
@@ -783,9 +783,9 @@ the declaration is compiled (no declaration of the library is in that case). `St
 as `run name [dims] (operands)` in place of the tree of the routine:
 
 ```lean
-#eval IO.println (noted_of% Krylov.CG.HSCG.roundsRoutine : Routine Signature Empty).pretty
+#eval IO.println (noted_of% Krylov.CG.HSPCG.roundsRoutine : Routine Krylov.CG.HSPCG.Signature Empty).pretty
 -- for i < k {
---   run NLAlib.Krylov.CG.HSCG.stepRoutine [n] (X, R, P)
+--   run NLAlib.Krylov.CG.HSPCG.stepRoutine [n] (X, R, Z, P)
 -- }
 ```
 

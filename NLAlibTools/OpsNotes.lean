@@ -3,7 +3,7 @@ Copyright (c) 2026 NLAlib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: NLAlib contributors
 -/
-import NLAlib.Krylov.CG.HSCG.Alg
+import NLAlib.Krylov.CG.HSCG.Carried.Alg
 import NLAlib.Krylov.CG.HSPCG.Alg
 import NLAlib.Matrix.Factorizations.MGS.Alg
 import NLAlib.Estimation.Trace.HutchPlusPlus.Alg
@@ -37,30 +37,29 @@ deriving instance Repr for CmpTst
 deriving instance Repr for Krylov.CG.HSPCG.Signature
 
 /-- info: for i < k {
-  run NLAlib.Krylov.CG.HSCG.stepRoutine [n] (X, R, P)
+  run NLAlib.Krylov.CG.HSPCG.stepRoutine [n] (X, R, Z, P)
 } -/
 #guard_msgs in
 #eval IO.println
-  (noted_of% Krylov.CG.HSCG.roundsRoutine : Routine Krylov.CG.HSPCG.Signature Empty).pretty
+  (noted_of% Krylov.CG.HSPCG.roundsRoutine : Routine Krylov.CG.HSPCG.Signature Empty).pretty
 
 /-- info: let Q ← alloc n
-let Z ← alloc n
-let t ← alloc 4
-call blas (NLAlib.Ops.Blas1Op.dot) [n] (R, R) → (t)
+let t ← alloc 3
 call operator [n, n] (P) → (Q)
-call blas (NLAlib.Ops.Blas1Op.dot) [n] (P, Q) → (t@(1))
-call scalar (NLAlib.Ops.ScalarOp.div) [] (t, t@(1)) → (t@(2))
-call blas (NLAlib.Ops.Blas1Op.axpy) [n] (t@(2), P, X) → (X)
-call scalar (NLAlib.Ops.ScalarOp.neg) [] (t@(2)) → (t@(2))
-call blas (NLAlib.Ops.Blas1Op.axpy) [n] (t@(2), Q, R) → (R)
-call blas (NLAlib.Ops.Blas1Op.dot) [n] (R, R) → (t@(3))
-call scalar (NLAlib.Ops.ScalarOp.div) [] (t@(3), t) → (t@(3))
-call blas (NLAlib.Ops.Blas1Op.copy) [n] (R) → (Z)
-call blas (NLAlib.Ops.Blas1Op.axpy) [n] (t@(3), P, Z) → (Z)
-call blas (NLAlib.Ops.Blas1Op.copy) [n] (Z) → (P) -/
+call blas (NLAlib.Ops.Blas1Op.dot) [n] (P, Q) → (t)
+call scalar (NLAlib.Ops.ScalarOp.div) [] (rho, t) → (t@(1))
+call blas (NLAlib.Ops.Blas1Op.axpy) [n] (t@(1), P, X) → (X)
+call scalar (NLAlib.Ops.ScalarOp.neg) [] (t@(1)) → (t@(1))
+call blas (NLAlib.Ops.Blas1Op.axpy) [n] (t@(1), Q, R) → (R)
+call blas (NLAlib.Ops.Blas1Op.dot) [n] (R, R) → (t@(2))
+call scalar (NLAlib.Ops.ScalarOp.div) [] (t@(2), rho) → (t)
+call blas (NLAlib.Ops.Blas1Op.copy) [n] (R) → (Q)
+call blas (NLAlib.Ops.Blas1Op.axpy) [n] (t, P, Q) → (Q)
+call blas (NLAlib.Ops.Blas1Op.copy) [n] (Q) → (P)
+call scalar (NLAlib.Ops.ScalarOp.copy) [] (t@(2)) → (rho) -/
 #guard_msgs in
 #eval IO.println
-  (noted_of% Krylov.CG.HSCG.stepRoutine : Routine Krylov.CG.HSPCG.Signature Empty).pretty
+  (noted_of% Krylov.CG.HSCG.Carried.stepRoutine : Routine Krylov.CG.HSPCG.Signature Empty).pretty
 
 /-- info: let t ← alloc 2
 run NLAlib.MGS.factorWithScratch [n, k] (Y, t) -/

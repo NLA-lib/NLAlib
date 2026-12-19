@@ -22,7 +22,7 @@ Stored-matrix CG, PCG and Lanczos use a shared context-forwarding transformation
 declared raw data operands to the relevant calls and forwards them through frames and
 allocation scopes. The transformed program is instrumented after transformation, so the
 additional operand and frame work is counted. The matrix-free certificates alone do not
-establish these stored-input guarantees. Fixed-horizon CG, PCG and reorthogonalized CG have exact stored endpoints. Carried CG,
+establish these stored-input guarantees. PCG and reorthogonalized CG have exact stored endpoints. Carried CG,
 ordinary Lanczos and reorthogonalized Lanczos additionally have rounded stored scalar-only
 certificates: both dense matvec and sequential BLAS execute actual scalar loops, with accuracy
 derived from `StdModel` and resources recomputed on the final tree. Their input spectral and

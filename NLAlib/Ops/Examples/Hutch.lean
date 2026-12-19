@@ -202,11 +202,16 @@ theorem sum_quadForm_window [Inhabited K] (dec : K → ℝ) {n : ℕ} (A : Matri
     omega
   rw [vec_window τ Stream.gauss p this, probe, Nat.add_assoc]
 
-/-- **The run of `hutch`**, for every interpretation satisfying the contracts and every tape: the
+/-- The run of `hutch`, for every interpretation satisfying the contracts and every tape: the
 cell `est` receives a word that decodes to its old value plus the sum of the quadratic forms of
 the `N` probes, the position advances by `N n`, nothing else is written. -/
-theorem hutch_wp {dec : K → ℝ} {n : ℕ} {A : Matrix (Fin n) (Fin n) ℝ} {J : Interp ROp Tst K}
-    (hJ : IsRandLin dec A J) {τ : Tape K} {N : ℕ} {e : ℕ × ℕ} {m : Mem K} {z₀ : K}
+theorem hutch_wp_of_calls {dec : K → ℝ} {n : ℕ} {A : Matrix (Fin n) (Fin n) ℝ}
+    {J : Interp ROp Tst K}
+    (gauss : J.Satisfies .total .gauss ((drawRel Stream.gauss).spec (OutApart (· = n))))
+    (matvec : IsExactMatvec dec A J)
+    (dot : J.Satisfies .total .dot ((dotExactRel dec).spec (OutApart (· = n))))
+    (add : J.Satisfies .total .add ((addExRel dec).spec AnyOperands))
+    {τ : Tape K} {N : ℕ} {e : ℕ × ℕ} {m : Mem K} {z₀ : K}
     (he : m.store.get e.1 e.2 = some z₀) :
     Wp .total J τ hutch (Env.frame [N, n] [e, e]) (fun m' => ∃ v,
       m' = (m.upd e v).advance (N * n) ∧ dec v = dec z₀ + hutchF dec A τ m.pos N) m := by
@@ -236,15 +241,15 @@ theorem hutch_wp {dec : K → ℝ} {n : ℕ} {A : Matrix (Fin n) (Fin n) ℝ} {J
       rw [hfr.len_eq, Store.len_push_of_lt (by simp; omega),
         Store.len_push_of_lt (by simp; omega), Store.len_push_of_lt hbe]
     -- the probe into `g`, the product into `y`, the quadratic form into `t`, the accumulation
-    wp_call hJ.gauss with ws hwl hws
+    wp_call gauss with ws hwl hws
     obtain rfl : ws = τ.window Stream.gauss (p + i * n) n := (List.cons.inj hws).1
-    wp_call hJ.matvec [List.getD_cons_succ, List.getD_cons_zero] with ys hyl hys
-    wp_call hJ.dot with t ht
+    wp_call matvec [List.getD_cons_succ, List.getD_cons_zero] with ys hyl hys
+    wp_call dot with t ht
     have hdot : dec t =
         ∑ j : Fin n, decv dec n (τ.window Stream.gauss (p + i * n) n) j * decv dec n ys j := by
       exact ht.trans (Fin.sum_univ_eq_sum_range (fun j : ℕ =>
         dec (vec (τ.window Stream.gauss (p + i * n) n) j) * dec (vec ys j)) n).symm
-    wp_call hJ.add with v' hv'
+    wp_call add with v' hv'
     refine ⟨_, v', _, rfl, by simp [Mem.advance, Mem.upd, Mem.updBlock]; ring,
       (((hfr.updBlock fun _ _ => Or.inl (Or.inl (Or.inr rfl))).updBlock
         fun _ _ => Or.inl (Or.inr rfl)).upd (Or.inr rfl) _).upd
@@ -261,6 +266,14 @@ theorem hutch_wp {dec : K → ℝ} {n : ℕ} {A : Matrix (Fin n) (Fin n) ℝ} {J
           Store.get_pop_of_lt (by omega), hv])
     exact ⟨v, by simp [Mem.upd, Mem.advance, h3.eq_updBlock hg], hdv⟩
 
+/-- Specialization to the full randomized linear algebra interface. -/
+theorem hutch_wp {dec : K → ℝ} {n : ℕ} {A : Matrix (Fin n) (Fin n) ℝ} {J : Interp ROp Tst K}
+    (hJ : IsRandLin dec A J) {τ : Tape K} {N : ℕ} {e : ℕ × ℕ} {m : Mem K} {z₀ : K}
+    (he : m.store.get e.1 e.2 = some z₀) :
+    Wp .total J τ hutch (Env.frame [N, n] [e, e]) (fun m' => ∃ v,
+      m' = (m.upd e v).advance (N * n) ∧ dec v = dec z₀ + hutchF dec A τ m.pos N) m :=
+  hutch_wp_of_calls hJ.gauss hJ.matvec hJ.dot hJ.add he
+
 /-- `hutch` as a routine: `[N, n] (est : update 1)`, drawing `N n` positions. The tree has two
 buffer variables for the cell. -/
 def hutchRoutine (n : ℕ) : Routine ROp Tst :=
@@ -268,8 +281,12 @@ def hutchRoutine (n : ℕ) : Routine ROp Tst :=
 
 /-- `hutch` meets the specification read off its relation, over every interpretation satisfying the
 contracts of the randomized linear operations. -/
-theorem hutchRoutine_meets {dec : K → ℝ} {n : ℕ} {A : Matrix (Fin n) (Fin n) ℝ}
-    {J : Interp ROp Tst K} (hJ : IsRandLin dec A J) :
+theorem hutchRoutine_meets_of_calls {dec : K → ℝ} {n : ℕ} {A : Matrix (Fin n) (Fin n) ℝ}
+    {J : Interp ROp Tst K}
+    (gauss : J.Satisfies .total .gauss ((drawRel Stream.gauss).spec (OutApart (· = n))))
+    (matvec : IsExactMatvec dec A J)
+    (dot : J.Satisfies .total .dot ((dotExactRel dec).spec (OutApart (· = n))))
+    (add : J.Satisfies .total .add ((addExRel dec).spec AnyOperands)) :
     (hutchRoutine (Tst := Tst) n).Meets J
       (Routine.Spec.ofRel (hutchRel dec A) fun d => d.getD 1 0 = n) := by
   refine Routine.meets_ofRel_of_post (fun d => by rcases d with _ | ⟨_, _⟩ <;> rfl)
@@ -284,11 +301,18 @@ theorem hutchRoutine_meets {dec : K → ℝ} {n : ℕ} {A : Matrix (Fin n) (Fin 
   obtain ⟨z₀, rfl⟩ := List.length_eq_one_iff.mp (Store.length_of_readBlock hx)
   have he : m.store.get e.1 e.2 = some z₀ := by
     simpa using Store.get_of_readBlock hx Nat.zero_lt_one z₀
-  refine (hutch_wp hJ (τ := τ) (N := N) he).mono ?_
+  refine (hutch_wp_of_calls gauss matvec dot add (τ := τ) (N := N) he).mono ?_
   rintro m' ⟨v, rfl, hv⟩
   exact ⟨[[v]], rfl, ⟨z₀, v, rfl, rfl, by
     rw [hv]
     exact congrArg _ (sum_quadForm_window dec A τ m.pos N).symm⟩, rfl⟩
+
+/-- Specialization to the full randomized linear algebra interface. -/
+theorem hutchRoutine_meets {dec : K → ℝ} {n : ℕ} {A : Matrix (Fin n) (Fin n) ℝ}
+    {J : Interp ROp Tst K} (hJ : IsRandLin dec A J) :
+    (hutchRoutine (Tst := Tst) n).Meets J
+      (Routine.Spec.ofRel (hutchRel dec A) fun d => d.getD 1 0 = n) :=
+  hutchRoutine_meets_of_calls hJ.gauss hJ.matvec hJ.dot hJ.add
 
 /-- The routine of `hutch` implements its contract: its operand is the input. -/
 theorem hutchRoutine_implements (dec : K → ℝ) {n : ℕ} (A : Matrix (Fin n) (Fin n) ℝ) :

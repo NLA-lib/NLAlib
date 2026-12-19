@@ -285,7 +285,7 @@ A loop over a routine:
 lemma about values (`iterate_bound`). A loop that is the last statement of a routine ends in
 `case exit`, which proves the final obligation directly, as in both examples; otherwise the
 proof continues after the loop and ends with **routine_exit**. Another loop over a routine is
-`NLAlib/Krylov/CG/HSCG/Rounds.lean`. The loops of `NLAlib/Ops/Blas/Sum.lean`,
+`NLAlib/Krylov/CG/HSPCG/Rounds.lean`. The loops of `NLAlib/Ops/Blas/Sum.lean`,
 `NLAlib/Ops/Blas/Level1.lean` and `NLAlib/Ops/Examples/Strided.lean` are proved with the rules
 below these tactics (the weakest-precondition rules of a loop and of a call); they are not the
 model for a new routine.
@@ -326,7 +326,7 @@ admitted size and one admitted input at each size, so that the certificate is no
 A restriction on the inputs goes in `accepts`, where the `_checked` theorem shows it as a
 hypothesis. An input that no buffer holds (the matrix of a matrix-free solver) is declared
 `Unstored`, and the certificate then states `Inputs.Oracles`
-(`NLAlib/Krylov/CG/HSCG/Certification.lean`; [programs](programs.md), item 7).
+(`NLAlib/Krylov/CG/HSPCG/Certification.lean`; [programs](programs.md), item 7).
 
 ### 2.5 The certificate
 
@@ -383,7 +383,7 @@ contracts of the model into the hypotheses of the judgment; its first component 
 `Routine.Domain.certify` is for a certificate that states exactly the specification of its
 routine. A solver whose certificate states a different `Specification` (a residual bound read
 on values, a count in calls of an oracle) uses `Routine.Domain.algorithm`, and
-`(…).withCountPoly` for its closed-form work; `NLAlib/Krylov/CG/HSCG/Certification.lean` is
+`(…).withCountPoly` for its closed-form work; `NLAlib/Krylov/CG/HSPCG/Certification.lean` is
 the model for that.
 
 ### 2.6 The readable statement
@@ -478,6 +478,83 @@ OPS_CERTIFICATES_REPORT=sum2Algorithm lake env lean scripts/OpsPrograms.lean
 
 The fields are explained in the [Ops README](../../NLAlib/Ops/README.md), "What the model must
 also satisfy".
+
+### Batched oracle certificates
+
+For a new implementation follow the [batched model design](../design/Batched-Program-Models.md).
+Pick the smallest local family the routine uses. The exact Arnoldi basis
+uses BLAS alone for its local work. GMRES adds a local pseudoinverse.
+The linked block driver uses `Krylov.GolubKahan.Band.Oracle.CGS2.accessModel`
+and derives the extension cost from the concrete routine.
+
+In each row the input layout fixes the matrix dimensions, acceptable matrices
+and slots. The algorithm uses those inputs. The oracle witness identifies
+the operations allowed to inspect the matrix. Use the corresponding
+`_checked` theorem for total and finite execution under the backend conditions.
+
+The following names are shared by `LowRank.Oracle.Certification` and
+`LowRank.Gaussian.Certification`. Choose the former for supplied sketches
+and the latter for a tape. `LowRank.FactorInputs.Mat` abbreviates real
+matrices on finite row and column types.
+
+| Input layout | Weighted algorithm | Oracle witness |
+| --- | --- | --- |
+| `earlyGNInputs` | `earlyGNAlgorithm` | `earlyGNOracles` |
+| `earlyRSVDInputs` | `earlyRSVDAlgorithm` | `earlyRSVDOracles` |
+| `generalizedNystromInputs` | `generalizedNystromAlgorithm` | `generalizedNystromOracles` |
+| `rsvdInputs` | `rsvdAlgorithm` | `rsvdOracles` |
+| `nystromInputs` | `nystromAlgorithm` | `nystromOracles` |
+| `rsiInputs` | `rsiAlgorithm` | `rsiOracles` |
+| `nystromSIInputs` | `nystromSIAlgorithm` | `nystromSIOracles` |
+| `nystromBKIInputs` | `nystromBKIAlgorithm` | `nystromBKIOracles` |
+| `rbkiSumInputs` | `rbkiSumAlgorithm` | `rbkiSumOracles` |
+| `rbkiInputs` | `rbkiAlgorithm` | `rbkiOracles` |
+| `lateGNInputs` | `lateGNAlgorithm` | `lateGNOracles` |
+| `lateRSVDInputs` | `lateRSVDAlgorithm` | `lateRSVDOracles` |
+| `lateNystromInputs` | `lateNystromAlgorithm` | `lateNystromOracles` |
+| `lateRSIInputs` | `lateRSIAlgorithm` | `lateRSIOracles` |
+| `lateNystromSIInputs` | `lateNystromSIAlgorithm` | `lateNystromSIOracles` |
+| `lateNystromBKIInputs` | `lateNystromBKIAlgorithm` | `lateNystromBKIOracles` |
+| `lateRBKIInputs` | `lateRBKIAlgorithm` | `lateRBKIOracles` |
+| `lateRBKISumInputs` | `lateRBKISumAlgorithm` | `lateRBKISumOracles` |
+| `earlyLateRSVDInputs` | `earlyLateRSVDAlgorithm` | `earlyLateRSVDOracles` |
+
+The solver names are in `Krylov.OracleSolvers.Certification`.
+Its `Mat` abbreviation uses the same matrix type. The Arnoldi entry gives
+the spectral specialization used alongside the projected solvers.
+For the smaller family see `Krylov.Arnoldi.Certification.algorithm`.
+
+| Input layout | Weighted algorithm | Oracle witness |
+| --- | --- | --- |
+| `gmresInputs` | `gmresAlgorithm` | `gmresOracles` |
+| `arnoldiInputs` | `arnoldiAlgorithm` | `arnoldiOracles` |
+| `fomInputs` | `fomAlgorithm` | `fomOracles` |
+| `blockCGInputs` | `blockCGAlgorithm` | `blockCGOracles` |
+| `lsqrInputs` | `lsqrAlgorithm` | `lsqrOracles` |
+| `lsmrInputs` | `lsmrAlgorithm` | `lsmrOracles` |
+| `minresInputs` | `minresAlgorithm` | `minresOracles` |
+
+### Adding a cost bound to an existing certificate
+
+Use [additive measures](../design/Additive-Resources.md) when each executed
+instruction contributes a price determined by its tag and dimensions.
+For a price on the instrumented alphabet, `alg.boundedBy_price d price`
+already bounds the accepted execution by the price of its certified budget.
+Use `alg.boundedBy_budget` to simplify that bound.
+
+For a routine with a formula for `stmtCost`, apply
+`Algorithm.boundedBy_original` to reuse that proof. For example,
+[the two RSVD proofs](../../NLAlib/LowRank/Structural/Arithmetic.lean)
+use the model's SVD price, and only the tape version charges for draws.
+State which kernels your measure covers and which costs are separate.
+
+[The trace estimator](../../NLAlib/Ops/Examples/HutchResources.lean)
+shows how to change the scalar weights or count reads and writes together.
+A length-`n` dot product costs `n * (weight .mul + weight .add)` under the
+zero-initialized reduction convention. Give the dot kernel a direct price
+to model fused operations. Use `Price.traffic` with width 1 for words or
+the element size for bytes. Keep peak storage and span in the original
+resource model because both depend on the program structure.
 
 ### Choosing control flow
 

@@ -552,6 +552,7 @@ public import NLAlib.Estimation.Trace.HutchPlusPlus.Evaluate
 public import NLAlib.Estimation.Trace.HutchPlusPlus.Finish
 public import NLAlib.Estimation.Trace.HutchPlusPlus.Math
 public import NLAlib.Estimation.Trace.HutchPlusPlus.Oracle
+public import NLAlib.Estimation.Trace.HutchPlusPlus.OracleArithmetic
 public import NLAlib.Estimation.Trace.HutchPlusPlus.OracleCertification
 public import NLAlib.Estimation.Trace.HutchPlusPlus.Prepare
 public import NLAlib.Estimation.Trace.HutchPlusPlus.Probability
@@ -859,6 +860,7 @@ public import NLAlib.Krylov.GolubKahan.Band.Alg
 public import NLAlib.Krylov.GolubKahan.Band.Certification
 public import NLAlib.Krylov.GolubKahan.Band.Linked
 public import NLAlib.Krylov.GolubKahan.Band.Oracle
+public import NLAlib.Krylov.GolubKahan.Band.OracleArithmetic
 public import NLAlib.Krylov.GolubKahan.Band.OracleCGS2
 public import NLAlib.Krylov.GolubKahan.Band.Run
 public import NLAlib.Krylov.GolubKahan.Band.Solve

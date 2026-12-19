@@ -273,6 +273,7 @@ review list [V7], unless the explorer marks it as supporting infrastructure.
 | vector and product arithmetic | `Ops.Price.blasWeighted`, `Ops.Price.blasFlops`, `Ops.Price.gemmFlops` | The standard specialization uses scalar flop prices and zero-initialized reductions. |
 | local spectral prices | `SpectralKernels.weightedPrice`, `SpectralKernels.arithmeticPrice`, `SpectralKernels.localWork` | `Ops.RealKernels.SpectralPrices.svdWork` reads the configured SVD work at each shape. |
 | dense product and pseudoinverse costs | `SpectralKernels.gemmWork`, `SpectralKernels.inverseWork`, `SpectralKernels.inverseSpace` | Local arithmetic and temporary storage. |
+| block Golub–Kahan extension arithmetic | `Krylov.GolubKahan.Band.Oracle.CGS2.extensionWork` | Two classical passes, two norms, a threshold test and at most one normalization per column. |
 | Gaussian sketch wrapper budget | `LowRank.Gaussian.budgetCost`, `LowRank.Gaussian.Budget` | Combine tape draws and the supplied-sketch routine. |
 | resource configuration | `Ops.ResourceModel` fixes allowed formats, operand signatures, operation/query workspace and operation/query/core work/span | `Ops.ResourceModel.span_le_work`, `Ops.ResourceModel.queryWorkspace_le`; source spans compose sequentially |
 | allocation-free source tree | `Ops.Stmt.allocationFree` checks that no explicit allocation occurs, including inside frames and branches | `Ops.stmtPeak_zero_of_allocationFree` gives zero payload peak when opaque primitives also declare zero workspace |

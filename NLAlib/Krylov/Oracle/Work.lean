@@ -34,7 +34,7 @@ theorem fom_localWork (n k b x : ℕ) :
   simp [fom, stmtCost, useCost, price_one,
     transpose, (Arnoldi.basis_resources sv n k b 0 0).1,
     (pseudoinverse_resources sv k k 0 0).1]
-  simp [Has.inj, arithmeticPrice, gemmWork]
+  simp [Has.inj, arithmeticPrice, gemmWork, Price.gemmFlops_eq]
   ring
 
 /-- Static local arithmetic budget under the spectral kernel price schedule. -/
@@ -44,7 +44,7 @@ theorem blockCG_localWork (n l k b x : ℕ) :
         4 * l ^ 3 + 6 * n * l) := by
   simp [blockCG, stmtCost, useCost, price_one, map_sum, -Finset.sum_const,
     transpose, clear, blockUpdate, (pseudoinverse_resources sv l l 0 0).1]
-  simp [Has.inj, arithmeticPrice, gemmWork]
+  simp [Has.inj, arithmeticPrice, gemmWork, Price.gemmFlops_eq]
   ring
 
 
@@ -98,7 +98,8 @@ private theorem price_sqrt :
     arithmeticPrice sv (.inl (Has.inj ScalarOp.sqrt)) [] = 1 := rfl
 
 private theorem price_scalV (n : ℕ) :
-    arithmeticPrice sv (.inl (Has.inj Blas1Op.scal)) [n] = n := rfl
+    arithmeticPrice sv (.inl (Has.inj Blas1Op.scal)) [n] = n := by
+  exact one_mul n
 
 private theorem price_dotV (n : ℕ) :
     arithmeticPrice sv (.inl (Has.inj Blas1Op.dot)) [n] = 2 * n := rfl

@@ -8,6 +8,7 @@ module
 public import NLAlib.Eigensolvers.SpectralBisection.AutomaticAccuracy
 public import NLAlib.Eigensolvers.SpectralSubdivision.Scalar
 public import NLAlib.Ops.Profiles.StdModelCalls
+public import NLAlib.Ops.Profiles.Prices
 
 /-!
 # Scalar linking for automatic Hermitian bisection
@@ -156,11 +157,9 @@ theorem AutomaticProfile.scalarRun_map_mem (F : AutomaticProfile)
 contribute one flop. The other operations have separate prices or counts. -/
 noncomputable def automaticScalarFlops :
     Count (AutomaticScalarOp ⊕ Bookkeeping) ScalarIndex.Queries →+ ℕ :=
-  Count.lift fun o _ => match o with
-    | .inl (.inl (.inl (.inl (.inl q)))) => match q with
-        | .add | .sub | .mul | .div => 1
-        | _ => 0
-    | _ => 0
+  Count.lift (Price.operations fun o _ => match o with
+    | .inl (.inl (.inl (.inl q))) => Price.binaryFlops q
+    | _ => 0)
 
 /-- Total work, rounded real flops, and peak resident cells for the whole linked call.
 Its static count already includes the bodies of the linked kernels. -/

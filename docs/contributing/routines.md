@@ -534,6 +534,28 @@ For the smaller family see `Krylov.Arnoldi.Certification.algorithm`.
 | `lsmrInputs` | `lsmrAlgorithm` | `lsmrOracles` |
 | `minresInputs` | `minresAlgorithm` | `minresOracles` |
 
+### Adding a cost bound to an existing certificate
+
+Use [additive measures](../design/Additive-Resources.md) when each executed
+instruction contributes a price determined by its tag and dimensions.
+For a price on the instrumented alphabet, `alg.boundedBy_price d price`
+already bounds the accepted execution by the price of its certified budget.
+Use `alg.boundedBy_budget` to simplify that bound.
+
+For a routine with a formula for `stmtCost`, apply
+`Algorithm.boundedBy_original` to reuse that proof. For example,
+[the two RSVD proofs](../../NLAlib/LowRank/Structural/Arithmetic.lean)
+use the model's SVD price, and only the tape version charges for draws.
+State which kernels your measure covers and which costs are separate.
+
+[The trace estimator](../../NLAlib/Ops/Examples/HutchResources.lean)
+shows how to change the scalar weights or count reads and writes together.
+A length-`n` dot product costs `n * (weight .mul + weight .add)` under the
+zero-initialized reduction convention. Give the dot kernel a direct price
+to model fused operations. Use `Price.traffic` with width 1 for words or
+the element size for bytes. Keep peak storage and span in the original
+resource model because both depend on the program structure.
+
 ### Choosing control flow
 
 For the execution models, worked examples, and command to run their regressions, see

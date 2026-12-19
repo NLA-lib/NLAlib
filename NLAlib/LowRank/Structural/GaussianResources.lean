@@ -38,10 +38,8 @@ noncomputable def budgetCost (u : ℕ) (c : Count Core CmpTst) : Count Operation
   u • Count.one (.inr (.draw Stream.gauss)) [] + Count.substitute embed c
 
 /-- Extend the dense prices by the cost of one Gaussian draw. -/
-def price (sv : ℕ → ℕ → ℕ) (w : ℕ) : Operation ⊕ CmpTst → List ℕ → ℕ
-  | .inl (.inl o), d => SpectralKernels.arithmeticPrice sv (.inl o) d
-  | .inl (.inr _), _ => w
-  | .inr q, d => SpectralKernels.arithmeticPrice sv (.inr q) d
+def price (sv : ℕ → ℕ → ℕ) (w : ℕ) : Price Operation CmpTst ℕ :=
+  Price.withSamples (SpectralKernels.arithmeticPrice sv) (fun _ => w)
 
 /-- The only additional charge is the chosen price per draw. -/
 theorem budgetCost_prices (u : ℕ) (c : Count Core CmpTst) (sv : ℕ → ℕ → ℕ) (w : ℕ) :
@@ -56,11 +54,11 @@ theorem budgetCost_prices (u : ℕ) (c : Count Core CmpTst) (sv : ℕ → ℕ �
     | single k n =>
       obtain ⟨o | q, d⟩ := k
       · simp [Count.substitute, Count.lift_single, embed, Count.one, Count.oracleCost,
-          SpectralKernels.localWork, price, Has.proj]
+          SpectralKernels.localWork, price, Price.withSamples, Has.proj]
       · simp [Count.substitute, Count.lift_single, Count.test, Count.oracleCost,
-          SpectralKernels.localWork, price]
+          SpectralKernels.localWork, price, Price.withSamples]
   rw [budgetCost, map_add, map_add, (h c).1, (h c).2, map_nsmul, map_nsmul]
-  simp [Count.oracleCost, Count.one, Count.lift_single, price, Has.proj]
+  simp [Count.oracleCost, Count.one, Count.lift_single, price, Price.withSamples, Has.proj]
 
 /-- The input sketches are internal. The core is called with zero operand offsets.
 Scratch counts explicit allocations and excludes kernel-private workspace. -/

@@ -7,6 +7,7 @@ module
 
 public import NLAlib.Ops.Profiles.BatchedOracle
 public import NLAlib.Ops.Profiles.Confined
+public import NLAlib.Ops.Profiles.Prices
 public import NLAlib.Ops.Profiles.Sampling
 
 /-!
@@ -39,6 +40,23 @@ abbrev Sampled := Operation ⊕ SampleOp
 instance : Has ScalarOp Sampled := Has.sumLeft _ _ _ inferInstance
 instance : Has Blas1Op Sampled := Has.sumLeft _ _ _ inferInstance
 instance : Has BatchedOperatorOp Sampled := Has.sumLeft _ _ _ inferInstance
+
+/-- Logical traffic at the program interface, including the input and output
+blocks of each request. The zero matrix supplies only the dimensions. -/
+noncomputable def sampledTraffic (width m n : ℕ) : Price Sampled CmpTst (ℕ × ℕ) :=
+  Price.operations fun o => match o with
+    | .inl (.inl (.inl s)) => Price.traffic width ((RCLikeBlas.machine : Machine ℝ).fn s)
+    | .inl (.inl (.inr b)) => Price.traffic width (RCLikeBlas.functions (𝕜 := ℝ) b)
+    | .inl (.inr b) => Price.traffic width (BatchedOperatorOp.kernel
+        (0 : Matrix (Fin m) (Fin n) ℝ) b)
+    | .inr s => Price.traffic width (BlockFn.draw (K := ℝ) (sampleStream s))
+
+/-- Logical oracle traffic is independent of the entries of the hidden matrix. -/
+theorem sampledTraffic_batch {m n : ℕ} (width : ℕ) (A : Matrix (Fin m) (Fin n) ℝ)
+    (o : BatchedOperatorOp) (d : List ℕ) :
+    sampledTraffic width m n (.inl (Has.inj o)) d =
+      Price.traffic width (BatchedOperatorOp.kernel A o) d := by
+  cases o <;> rfl
 
 /-- Independent operation prices for local vectors and the hidden matrix. -/
 structure Prices where

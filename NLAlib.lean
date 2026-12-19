@@ -698,6 +698,7 @@ public import NLAlib.ForMathlib.Topology.MetricSpace.Lipschitz
 public import NLAlib.ForMathlib.Topology.MetricSpace.PathSubdivision
 public import NLAlib.ForMathlib.Topology.Order.IntermediateValue
 public import NLAlib.ForMathlib.Topology.UniformSpace.UniformApproximation
+public import NLAlib.Krylov.Arnoldi.Arithmetic
 public import NLAlib.Krylov.Arnoldi.GMRES
 public import NLAlib.Krylov.Arnoldi.Oracle
 public import NLAlib.Krylov.Arnoldi.OracleCertification
@@ -974,6 +975,7 @@ public import NLAlib.Krylov.LinearSystems.PCGRecurrence
 public import NLAlib.Krylov.LinearSystems.Richardson
 public import NLAlib.Krylov.LinearSystems.WorstCase
 public import NLAlib.Krylov.Oracle
+public import NLAlib.Krylov.Oracle.Arithmetic
 public import NLAlib.Krylov.Oracle.Bidiagonal
 public import NLAlib.Krylov.Oracle.BlockCG
 public import NLAlib.Krylov.Oracle.BlockExecution
@@ -1062,6 +1064,7 @@ public import NLAlib.LowRank.Oblivious.SubGaussian
 public import NLAlib.LowRank.Oblivious.WithoutReplacement
 public import NLAlib.LowRank.Random.Nystrom
 public import NLAlib.LowRank.Random.RangeFinder
+public import NLAlib.LowRank.Structural.Arithmetic
 public import NLAlib.LowRank.Structural.BatchedSketch
 public import NLAlib.LowRank.Structural.BlockKrylov
 public import NLAlib.LowRank.Structural.BlockKrylovSum
@@ -1717,6 +1720,7 @@ public import NLAlib.Matrix.Subspaces.Tangent
 public import NLAlib.Ops.Adaptive
 public import NLAlib.Ops.AdaptiveExecution
 public import NLAlib.Ops.AdaptiveLoop
+public import NLAlib.Ops.AdditiveResources
 public import NLAlib.Ops.AllocationFree
 public import NLAlib.Ops.ArithmeticError
 public import NLAlib.Ops.Attr
@@ -1841,6 +1845,7 @@ public import NLAlib.Ops.Examples.GramSchmidt
 public import NLAlib.Ops.Examples.Hutch
 public import NLAlib.Ops.Examples.HutchBatches
 public import NLAlib.Ops.Examples.HutchLinked
+public import NLAlib.Ops.Examples.HutchResources
 public import NLAlib.Ops.Examples.Integrator
 public import NLAlib.Ops.Examples.IntegratorLink
 public import NLAlib.Ops.Examples.Liberal
@@ -1979,6 +1984,7 @@ public import NLAlib.Ops.Profiles.ExactLinearScalar
 public import NLAlib.Ops.Profiles.ExactScalarLinear
 public import NLAlib.Ops.Profiles.IndexedOracle
 public import NLAlib.Ops.Profiles.NearestMachine
+public import NLAlib.Ops.Profiles.Prices
 public import NLAlib.Ops.Profiles.RCLikeScalar
 public import NLAlib.Ops.Profiles.RCLikeScalarTrees
 public import NLAlib.Ops.Profiles.Random

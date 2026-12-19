@@ -6,6 +6,7 @@ Authors: NLAlib contributors
 module
 
 public import NLAlib.Matrix.Factorizations.SpectralRoutines
+public import NLAlib.Ops.Profiles.Prices
 
 /-!
 # Shared arithmetic and workspace accounting for dense spectral routines
@@ -29,21 +30,24 @@ local notation "Op" => DenseSpectralOracleOp
 local notation "Counts" => Count Op CmpTst
 
 /-- Dense product charge, including the accumulation into zero. -/
-def gemmWork (a b c : ℕ) := 2 * a * b * c
+def gemmWork (a b c : ℕ) := Price.gemmFlops a b c
 
-/-- Local arithmetic price for the primitives used by these routines. -/
-def arithmeticPrice (sv : ℕ → ℕ → ℕ) : Op ⊕ CmpTst → List ℕ → ℕ
+@[simp] theorem gemmWeighted_scalarFlops (a b c : ℕ) :
+    Price.gemmWeighted Price.scalarFlops a b c = gemmWork a b c := rfl
+
+/-- Local prices for the dense product, thin SVD, real scalar and level-one
+kernels used by the factor and solver routines. Other primitives, including
+the matrix oracle and comparisons, are outside this arithmetic measure. -/
+@[simp] def weightedPrice (weight : ScalarOp → ℕ) (sv : ℕ → ℕ → ℕ) : Price Op CmpTst ℕ
   | .inl (.inl (.inr .svd)), [a, b] => sv a b
-  | .inl (.inl (.inl (.inl (.inr .mul)))), [a, b, c] => gemmWork a b c
-  | .inl (.inl (.inl (.inl (.inl (.inl (.inl .mul)))))), [] => 1
-  | .inl (.inl (.inl (.inl (.inl (.inl (.inl .div)))))), [] => 1
-  | .inl (.inl (.inl (.inl (.inl (.inl (.inl .neg)))))), [] => 1
-  | .inl (.inl (.inl (.inl (.inl (.inl (.inl .sqrt)))))), [] => 1
-  | .inl (.inl (.inl (.inl (.inl (.inl (.inl .add)))))), [] => 1
-  | .inl (.inl (.inl (.inl (.inl (.inl (.inr .dot)))))), [n] => 2 * n
-  | .inl (.inl (.inl (.inl (.inl (.inl (.inr .axpy)))))), [n] => 2 * n
-  | .inl (.inl (.inl (.inl (.inl (.inl (.inr .scal)))))), [n] => n
+  | .inl (.inl (.inl (.inl (.inr .mul)))), [a, b, c] => Price.gemmWeighted weight a b c
+  | .inl (.inl (.inl (.inl (.inl (.inl (.inl o)))))), [] => weight o
+  | .inl (.inl (.inl (.inl (.inl (.inl (.inr o)))))), [n] => Price.blasWeighted weight o n
   | _, _ => 0
+
+/-- Standard local arithmetic convention with a supplied thin SVD cost. -/
+def arithmeticPrice (sv : ℕ → ℕ → ℕ) : Price Op CmpTst ℕ :=
+  weightedPrice Price.scalarFlops sv
 
 /-- Add up local arithmetic in a static call count. -/
 noncomputable def localWork (sv : ℕ → ℕ → ℕ) : Counts →+ ℕ :=
@@ -53,13 +57,14 @@ variable (sv : ℕ → ℕ → ℕ)
 
 /-- Price one primitive by its dimensions. -/
 theorem price_one (o : Op) (ds : List ℕ) :
-    localWork sv (Count.one o ds) = arithmeticPrice sv (.inl o) ds := by
-  simp [localWork, Count.one, Count.lift_single]
+    localWork sv (Count.one o ds) = arithmeticPrice sv (.inl o) ds := Price.lift_one _ _ _
 
 /-- Tests are separate from arithmetic. -/
 theorem price_test (q : CmpTst) (ds : List ℕ) :
     localWork sv (Count.test q ds) = 0 := by
-  simp [localWork, Count.test, Count.lift_single, arithmeticPrice]
+  unfold localWork
+  rw [Price.lift_test]
+  rfl
 
 private theorem price_guard (l : ℕ) :
     localWork sv ((l • Count.one (Has.inj (ScalarOp.lit 0) : Op) []) ⊔

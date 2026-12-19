@@ -51,6 +51,14 @@ noncomputable def model : AccessModel DenseSpectralOracleOp CmpTst D.problem :=
     (fun o => p.work (Has.inj o)) (fun o => p.scratch (Has.inj o))
     (fun o => p.work (.inr o)) (fun o => p.scratch (.inr o))
 
+/-- The SVD charge selected by this model at a rectangular shape. -/
+def svdWork (a b : ℕ) : ℕ := p.work (Has.inj SpectralOp.svd) [a, b]
+
+/-- Reading the SVD price from the model gives the same symbolic charge. -/
+theorem operationWork_svd (a b : ℕ) :
+    (p.model D A).resources.operationWork (Has.inj SpectralOp.svd) [a, b] =
+      p.svdWork a b := rfl
+
 /-- The three batched calls are the entire interface to the unstored matrix. -/
 noncomputable def oracles : D.Oracles (p.model D A) :=
   Family.oracles (denseSpectral p.vectors

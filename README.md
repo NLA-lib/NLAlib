@@ -10,6 +10,7 @@ Everything reachable from `import NLAlib` is sorry-free and uses only Lean's sta
 - **Website:** [nla-lib.org](https://nla-lib.org)
 - **Explorer:** [nla-lib.org/explore](https://nla-lib.org/explore/) lists the definitions and theorems, with their statements and sources.
 - **Design:** [nla-lib.org/design](https://nla-lib.org/design/) explains how the library states results, from quantifiers and constants to programs and models of computation.
+- **Whitepaper:** [NLA-lib: a Lean 4 library for numerical linear algebra](https://zenodo.org/records/25550023)
 
 ## Building
 
